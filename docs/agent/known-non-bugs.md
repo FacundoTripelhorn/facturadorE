@@ -310,6 +310,31 @@ Until then, see [`repo-map.md`](repo-map.md) § Emisor entity / multi-emisor.
 
 ---
 
+## macOS app: Cmd+Q closes the window, launcher stays light
+
+**Symptom:** In the macOS app, Cmd+Q (or Quit in the Dock) closes the
+window first and the process exits a moment later, after the backend stops;
+quitting during logout cancels the logout once. The launcher windows
+(chooser, Producción confirmation, progress, error) stay in the light theme
+when the Mac is in dark mode, while the app window follows the system.
+Opening the app again from the Finder or the Dock brings the open window to
+the front instead of starting a second launcher.
+
+**Expected.** If Cocoa terminated the process on Cmd+Q, the supervised
+backend (its own process group) would keep running; the window closes
+instead and the launcher stops the backend (`docs/design.md`, macOS app).
+The launcher's dark theme reads only the Windows registry; dark mode on
+macOS is not supported. One app instance per Mac is how macOS
+opens apps; `open -n` starts a second launcher, which reuses the session.
+
+**Do not:**
+
+- Let the macOS app quit from `applicationShouldTerminate` without closing
+  the window: it leaves an orphan backend.
+- Treat the light launcher on macOS as a theme-detection bug.
+
+---
+
 ## Quick triage
 
 | Observation | Likely cause | Action |

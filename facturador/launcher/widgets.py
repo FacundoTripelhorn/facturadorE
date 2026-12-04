@@ -15,6 +15,7 @@ Importa ``tkinter`` al cargarse: los callers lo importan dentro de un
 
 from __future__ import annotations
 
+import sys
 import tkinter as tk
 import tkinter.font as tkfont
 from collections.abc import Callable
@@ -25,6 +26,7 @@ from PIL import Image, ImageTk
 from ..constants import ArcaEnvironment
 from ..marca import ICONO_SVG, WORDMARK_SVG, rasterizar
 from .frozen import set_window_icon
+from .plataforma import Platform
 from .theme import (
     FUENTES_MONO,
     FUENTES_TEXTO,
@@ -40,6 +42,10 @@ from .theme import (
 )
 
 TITULO = "FacturadorE"
+# Window manager protocol of the title bar's close button (X / red button).
+WM_DELETE_WINDOW = "WM_DELETE_WINDOW"
+# Tk command that macOS runs for Cmd+Q and Quit in the app or Dock menu.
+TK_MAC_QUIT = "::tk::mac::Quit"
 # Medidas del board, en px a 96 dpi; ``Ventana.px`` las escala.
 ANCHO_VENTANA = 460
 ALTO_MINIMO = 388  # 420 con la barra de título
@@ -85,6 +91,10 @@ def cerrar_ventana() -> None:
         _abierta = None
 
 
+def _nada() -> None:
+    """Close action between views: the X does nothing."""
+
+
 class Ventana:
     """La ventana del launcher. Cada vista se monta con ``ventana()`` y
     ``ejecutar`` bloquea hasta que la vista llama a ``terminar``; la ventana
@@ -121,6 +131,11 @@ class Ventana:
         self._pendientes: list[str] = []
         self._visible = False
         self.foco_inicial: tk.Misc | None = None
+        self._al_cerrar: Callable[[], object] = _nada
+        if sys.platform == Platform.MACOS:
+            # Without this, Tk exits the process on Cmd+Q, even while the
+            # progress view is starting a backend that would be left running.
+            self.root.createcommand(TK_MAC_QUIT, self.cerrar_como_la_x)
 
         fondo = self.color("fondo")
         self.root.title(TITULO)
@@ -297,7 +312,17 @@ class Ventana:
         self._fotos = []
         self.foco_inicial = None
         # Entre vistas, la X no hace nada: cada vista define la suya.
-        self.root.protocol("WM_DELETE_WINDOW", lambda: None)
+        self.al_cerrar(_nada)
+
+    def al_cerrar(self, accion: Callable[[], object]) -> None:
+        """Lo que hace cerrar la ventana en la vista actual: la X (el botón
+        rojo en macOS) y, en macOS, también Cmd+Q."""
+        self._al_cerrar = accion
+        self.root.protocol(WM_DELETE_WINDOW, accion)
+
+    def cerrar_como_la_x(self) -> None:
+        """Cierra como la X de la vista actual (Cmd+Q en macOS)."""
+        self._al_cerrar()
 
     def viva(self) -> bool:
         try:

@@ -127,6 +127,6 @@ def show_browser_fallback_window(
         ).pack(side="right", padx=(0, v.px(8 - 2 * MARGEN)))
 
     v.tecla("<Escape>", lambda _e: v.terminar())
-    v.root.protocol("WM_DELETE_WINDOW", v.terminar)
+    v.al_cerrar(v.terminar)
     v.foco_inicial = abrir
     v.ejecutar()

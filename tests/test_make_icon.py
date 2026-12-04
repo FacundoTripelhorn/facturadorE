@@ -1,4 +1,4 @@
-"""Ícono de la app: ``packaging/windows/make_icon.py`` arma el .ico desde
+"""Ícono de la app: ``packaging/make_icon.py`` arma el .ico y el .icns desde
 ``static/brand/icon.svg`` y el 16 px desde el mapa dibujado a mano."""
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location(
-    "make_icon", ROOT / "packaging" / "windows" / "make_icon.py"
+    "make_icon", ROOT / "packaging" / "make_icon.py"
 )
 assert _spec and _spec.loader
 make_icon = importlib.util.module_from_spec(_spec)
@@ -86,3 +86,31 @@ def test_path_aplana_arcos_y_cierra_subpaths():
     for x, y in arco[1:]:
         assert abs((x - 10) ** 2 + (y - 10) ** 2 - 100) < 1e-6
     assert arco[-1] == pytest.approx((10, 0))
+
+
+@pytest.fixture(scope="module")
+def icns(tmp_path_factory) -> Image.Image:
+    salida = tmp_path_factory.mktemp("icono") / "facturadore.icns"
+    assert make_icon.main([str(salida)]) == 0
+    return Image.open(salida)
+
+
+def test_icns_trae_los_tamanios_de_macos(icns):
+    assert icns.format == "ICNS"
+    # Pillow lists (side, side, scale): 512 at 2x is the 1024 px image.
+    pixeles = {lado * escala for lado, _, escala in icns.info["sizes"]}
+    assert pixeles == set(make_icon.TAMANIOS_ICNS)
+
+
+def test_icns_sale_del_svg_de_la_marca(icns):
+    """Same design as the .ico: the 1024 px image is the SVG render."""
+    esperado = make_icon.frames([make_icon.LADO])[make_icon.LADO]
+    assert icns.size == (make_icon.LADO, make_icon.LADO)
+    assert icns.convert("RGBA").tobytes() == esperado.tobytes()
+
+
+def test_extension_no_soportada_no_escribe_nada(tmp_path, capsys):
+    salida = tmp_path / "icono.png"
+    assert make_icon.main([str(salida)]) == 2
+    assert not salida.exists()
+    assert ".icns" in capsys.readouterr().err

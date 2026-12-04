@@ -24,7 +24,8 @@ confidence (or before opening a PR):
 `uv sync --locked`, then `just check` and `just test`.
 
 CI runs the same recipes in `.github/workflows/ci.yml` (`check`, `test` and
-`build` jobs), plus the shared `standards` job and the Windows workflow.
+`build` jobs), plus the shared `standards` job and the Windows and macOS
+workflows.
 
 Offline work without real ARCA credentials: tests use a test profile root
 (`EnvironmentProfile.for_testing` and the fixtures in `tests/conftest.py`) and
@@ -60,7 +61,8 @@ finishing.
 | Seed backup trigger / retry | `facturador/seed_backup_sync.py`, `facturador/api/backup.py`, `facturador/service.py` | `uv run pytest tests/test_seed_backup_sync.py` |
 | Schema / migrations | `facturador/schema.sql`, `facturador/migrations/`, `facturador/db.py` | `uv run pytest tests/test_migrations.py` then full `uv run pytest` (many modules touch the DB) |
 | Docker / launchers / profiles | `Dockerfile`, `docker-compose.yml`, `docker/`, `facturador/launcher/`, `facturador/profile.py`, `scripts/launch.*` | `uv run pytest tests/test_launcher.py tests/test_launcher_tema.py tests/test_launcher_progreso.py tests/test_launcher_ventanas.py tests/test_profile.py tests/test_profile_isolation.py` (the window tests skip without Tk or a display; run them under Xvfb with a Python that has Tk); `docker build -t facturador:ci .` if image/entrypoint changed |
-| Windows exe packaging | `packaging/windows/`, `facturador/launcher/frozen.py`, `.github/workflows/windows.yml` | `uv run pytest tests/test_launcher_frozen.py tests/test_launcher.py`; the real build, the headless smoke and the installer check (install, upgrade, uninstall) only run on the Windows CI job; manual checklist in `docs/windows-smoke-test.md` |
+| Windows exe packaging | `packaging/windows/`, `packaging/*` (shared: entry, icon, smoke, release), `facturador/launcher/frozen.py`, `.github/workflows/windows.yml` | `uv run pytest tests/test_launcher_frozen.py tests/test_launcher.py tests/test_packaging.py tests/test_make_icon.py`; the real build, the headless smoke and the installer check (install, upgrade, uninstall) only run on the Windows CI job; manual checklist in `docs/smoke-test.md` (common part and Windows section) |
+| macOS app packaging | `packaging/macos/`, `packaging/*` (shared: entry, icon, smoke, release), `facturador/launcher/frozen.py`, `facturador/launcher/window.py` (Cmd+Q), `facturador/launcher/widgets.py`, `.github/workflows/macos.yml` | `uv run pytest tests/test_launcher_frozen.py tests/test_launcher_macos.py tests/test_packaging.py tests/test_make_icon.py`, plus `tests/test_launcher_ventanas.py` under Xvfb with a Python that has Tk; the real `.app` and `.dmg` build, the headless smoke and the `.dmg` check only run on the macOS CI job (Apple Silicon); Gatekeeper, the window, Cmd+Q and the PDF downloads in WebKit only on the owner's Mac with `docs/smoke-test.md` (common part and macOS section) |
 | Agent / design docs only | `docs/agent/`, `AGENTS.md`, `docs/design.md`, `docs/adr/` | None required; spot-check links and Mermaid diagrams |
 
 **Lint/types scope:** `ruff` and `mypy` run on the whole tree; there is no

@@ -245,7 +245,7 @@ def prompt_environment_gui(
     v.tecla("<Return>", lambda _e: _abrir())
     v.tecla("<KP_Enter>", lambda _e: _abrir())
     v.tecla("<Escape>", lambda _e: v.terminar())
-    v.root.protocol("WM_DELETE_WINDOW", v.terminar)
+    v.al_cerrar(v.terminar)
 
     _seleccionar(indice[0])
     v.foco_inicial = tarjetas[indice[0]]

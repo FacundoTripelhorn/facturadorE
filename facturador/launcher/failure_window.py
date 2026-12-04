@@ -151,7 +151,7 @@ def show_failure_window(
         boton.pack(side="right", padx=(0, 0 if i == 0 else v.px(8 - 2 * MARGEN)))
 
     v.tecla("<Escape>", lambda _e: _terminar(salida))
-    v.root.protocol("WM_DELETE_WINDOW", lambda: _terminar(salida))
+    v.al_cerrar(lambda: _terminar(salida))
     v.foco_inicial = botones[-1]
     v.ejecutar()
     return accion[0]
