@@ -65,6 +65,18 @@ def test_bundle_de_macos_usa_las_rutas_de_la_app():
     )
 
 
+def test_bundle_de_macos_usa_la_ruta_absoluta(tmp_path, monkeypatch):
+    """ps muestra el argv[0] de cada proceso: el launcher tiene que
+    arrancar con la misma ruta absoluta que usa el backend (sys.executable)."""
+    monkeypatch.chdir(tmp_path)
+
+    bundle = smoke_macos.bundle(Path("dist") / "FacturadorE.app")
+
+    assert bundle.executable == (
+        tmp_path / "dist" / "FacturadorE.app" / "Contents" / "MacOS" / "FacturadorE"
+    )
+
+
 def test_bundle_de_windows_sigue_igual(tmp_path):
     bundle = smoke_windows.bundle(tmp_path)
 

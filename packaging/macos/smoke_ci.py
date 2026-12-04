@@ -89,6 +89,9 @@ def _interrupt(launcher: subprocess.Popen[bytes]) -> None:
 
 
 def bundle(app: Path) -> smoke_common.Bundle:
+    # Absolute, like the sys.executable the backend is relaunched with:
+    # ps shows each process's argv[0] and both have to match.
+    app = app.resolve()
     executable = executable_of(app)
     return smoke_common.Bundle(
         executable=executable,
