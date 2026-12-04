@@ -53,6 +53,7 @@ flowchart TB
     LAUNCH_PY["facturador/launcher/<br/>process supervisor"]
     LAUNCH["scripts/launch.cmd<br/>scripts/launch.command"]
     PKG["packaging/windows/<br/>PyInstaller exe + installer + smoke"]
+    PKG_MAC["packaging/macos/<br/>PyInstaller .app + .dmg + smoke"]
   end
 
   subgraph scripts["Local ARCA scripts"]
@@ -255,7 +256,9 @@ which one operates; PV selection when more than one is enabled. See
 | Process supervisor + chooser + switch | `facturador/launcher/` |
 | Launcher windows (one Tk window from the chooser until the app opens; theme from `app.css` tokens, Tk + Pillow) | `facturador/launcher/theme.py`, `widgets.py` (the shared window and its views), `chooser.py`, `production_ack.py`, `progress.py` (start/stop in a worker thread, cancel without orphans), `failure_window.py`, `fallback_window.py` (notice shown before falling back to the system browser when the native window cannot open), `last_environment.py`; brand SVG renderer shared with the exe icon: `facturador/marca.py` |
 | Double-click Docker helpers | `scripts/launch.cmd`, `scripts/launch.command` |
-| Windows exe (primary Windows path) | `packaging/windows/` (spec, `build.ps1`, icon, Inno Setup installer `FacturadorE.iss`, CI smoke `smoke_ci.py`, CI installer check `installer_ci.py`), `facturador/launcher/frozen.py` (exe entry: backend mode, log, bundled age), `.github/workflows/windows.yml` (build, smoke, installer check, Release of the installer on `v*`) |
+| Windows exe (primary Windows path) | `packaging/windows/` (spec, `build.ps1`, Inno Setup installer `FacturadorE.iss`, CI smoke adapter `smoke_ci.py`, CI installer check `installer_ci.py`), `facturador/launcher/frozen.py` (exe entry: backend mode, log, bundled age and its per-OS names), `.github/workflows/windows.yml` (build, smoke, installer check, Release of the installer on `v*`) |
+| macOS app (primary macOS path, Apple Silicon) | `packaging/macos/` (spec, `build.sh` with pinned age, CI smoke adapter `smoke_ci.py` with the `.dmg` check), `facturador/launcher/window.py` (Cmd+Q closes the window instead of quitting), `facturador/launcher/widgets.py` (Cmd+Q in the Tk views), `.github/workflows/macos.yml` (build, smoke, `.dmg` artifact, Release on `v*`) |
+| Packaging shared by Windows and macOS | `packaging/entry.py` (PyInstaller entry), `packaging/make_icon.py` + `icono_16.txt` (`.ico` and `.icns` from the brand SVG), `packaging/smoke_common.py` (headless smoke checks), `packaging/release.sh` (create the Release or add to it), `facturador/launcher/plataforma.py` (`Platform`), `tests/test_packaging.py`, `tests/test_make_icon.py` |
 | Encrypted seed backup | `facturador/seed_backup.py`, `facturador/backup.py` |
 | S3 seed adapter (`seed.age` + `recipients.txt`) | `facturador/s3_seed.py`, `tests/test_s3_seed.py` |
 | Profile diagnostics page | `facturador/diagnostics.py`, `facturador/web/templates/diagnostico.html`, `tests/test_diagnostics.py` |

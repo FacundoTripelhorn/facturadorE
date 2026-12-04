@@ -1,0 +1,105 @@
+# Build de la app de macOS (PyInstaller, Apple Silicon), su .dmg y el smoke
+# sin ventana.
+#
+# PRs y master: construye FacturadorE.app y FacturadorE-macOS-<versión>.dmg,
+# corre el smoke sin ventana sobre la app (packaging/macos/smoke_ci.py, con
+# los chequeos compartidos con Windows en packaging/smoke_common.py), monta
+# el .dmg para verificarlo y lo sube como artifact.
+# Tag v*: además publica el .dmg en el mismo GitHub Release que el
+# instalador de Windows (packaging/release.sh).
+# El chooser, la ventana, el cambio de ambiente, Cmd+Q y Gatekeeper se
+# prueban a mano en la Mac (docs/smoke-test.md).
+name: macOS
+
+# Sin permisos por defecto: cada job declara los suyos.
+permissions: {}
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "facturador/**"
+      - "packaging/*"
+      - "packaging/macos/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/macos.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    # macos-latest es Apple Silicon (arm64), la arquitectura que se publica.
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          # Misma versión que el resto del proyecto: el build no depende de
+          # qué Python traiga el runner.
+          python-version: "3.12"
+      - name: Versión
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then v="$REF_NAME"; else v="dev-${SHA:0:7}"; fi
+          echo "value=$v" >> "$GITHUB_OUTPUT"
+      - name: Build
+        run: packaging/macos/build.sh "${{ steps.version.outputs.value }}"
+      - name: Smoke headless
+        run: >
+          uv run python packaging/macos/smoke_ci.py
+          packaging/macos/dist/FacturadorE.app
+          "packaging/macos/dist/FacturadorE-macOS-${{ steps.version.outputs.value }}.dmg"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: FacturadorE-macOS-${{ steps.version.outputs.value }}
+          path: packaging/macos/dist/FacturadorE-macOS-${{ steps.version.outputs.value }}.dmg
+          if-no-files-found: error
+
+  release:
+    # Solo este job puede escribir en el repo (crear o completar el Release)
+    # y firmar la atestación de procedencia del .dmg.
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: packaging/release.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: FacturadorE-macOS-${{ needs.build.outputs.version }}
+      # Prueba verificable de que el .dmg salió de este workflow y este
+      # commit: gh attestation verify <dmg> --repo <owner>/<repo>.
+      # GitHub solo emite atestaciones en repos públicos (o Enterprise).
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: ${{ !github.event.repository.private }}
+        with:
+          subject-path: FacturadorE-macOS-${{ github.ref_name }}.dmg
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          packaging/release.sh "${{ github.ref_name }}"
+          "FacturadorE-macOS-${{ github.ref_name }}.dmg"
+          "${{ github.repository }}"

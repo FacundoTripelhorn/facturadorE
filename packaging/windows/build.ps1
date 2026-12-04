@@ -32,7 +32,7 @@ try {
     uv sync --frozen --group packaging
     if ($LASTEXITCODE -ne 0) { throw "uv sync falló" }
 
-    uv run python packaging/windows/make_icon.py (Join-Path $Build "facturadore.ico")
+    uv run python packaging/make_icon.py (Join-Path $Build "facturadore.ico")
     if ($LASTEXITCODE -ne 0) { throw "No se pudo generar el ícono" }
 
     $AgeZip = Join-Path $Build "age.zip"

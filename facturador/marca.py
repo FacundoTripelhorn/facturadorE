@@ -1,6 +1,6 @@
 """Dibuja los SVG de la marca (``web/static/brand``) con Pillow.
 
-Un solo renderer para el ícono del .exe (``packaging/windows/make_icon.py``)
+Un solo renderer para los íconos de la app (``packaging/make_icon.py``)
 y para el ícono y el wordmark de las ventanas del launcher. Interpreta los
 paths del SVG, los dibuja con la regla par-impar (los huecos de las letras
 quedan vacíos) y, para que los bordes no salgan dentados, dibuja más grande

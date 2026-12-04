@@ -289,7 +289,7 @@ class _VistaProgreso:
         self._cancelar_boton = Boton(v, v.pie, "Cancelar", command=self._cancelar)
         self._cancelar_boton.pack(side="right")
         v.tecla("<Escape>", lambda _e: self._cancelar())
-        v.root.protocol("WM_DELETE_WINDOW", self._cancelar)
+        v.al_cerrar(self._cancelar)
         v.foco_inicial = self._cancelar_boton
 
         self._arranque: _Arranque[Any] | None = None

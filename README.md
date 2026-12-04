@@ -16,9 +16,10 @@ Qué incluye:
   el cliente habitual, revisión antes de enviar, listado y detalle read-only.
 - **PDF del comprobante** con QR según RG 4892 (fpdf2, Python puro, sin browser).
 - **SQLite** como única fuente de verdad local; sin servicios externos.
-- **App de Windows con instalador**: se instala por usuario, sin
-  administrador y sin Python ni Docker (ver
-  [Uso en Windows](#uso-en-windows-recomendado)).
+- **App de Windows con instalador** y **app de macOS** (Apple Silicon, en un
+  `.dmg`): se instalan por usuario, sin administrador y sin Python ni Docker
+  (ver [Uso en Windows](#uso-en-windows-recomendado) y
+  [Uso en macOS](#uso-en-macos)).
 - **Empaquetado Docker** (misma imagen para Windows y macOS) con el puerto
   publicado solo en `127.0.0.1`, y launchers de doble click.
 - **Seed cifrado** del lado del cliente ([age](https://age-encryption.org)):
@@ -31,7 +32,9 @@ Qué incluye:
 
 - **Windows:** solo el instalador de FacturadorE (Windows 10/11 de 64 bits). Ver
   [Uso en Windows](#uso-en-windows-recomendado).
-- **macOS / desarrollo:** **Docker Desktop**, o bien **Python ≥ 3.12** +
+- **macOS:** solo la app de FacturadorE (Mac con Apple Silicon, M1 o
+  posterior). Ver [Uso en macOS](#uso-en-macos).
+- **Docker / desarrollo:** **Docker Desktop**, o bien **Python ≥ 3.12** +
   [uv](https://docs.astral.sh/uv/) para correr sin Docker. El PDF no necesita
   nada más que `uv sync`: se genera con fpdf2 en Python puro.
 - **Desarrollo:** **[just](https://just.systems) 1.59.0**, la misma versión
@@ -103,7 +106,7 @@ armarlo a mano en una PC con Windows, uv e
 [Inno Setup](https://jrsoftware.org/isinfo.php):
 `powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1`.
 Prueba manual antes de usar una versión nueva:
-[`docs/windows-smoke-test.md`](docs/windows-smoke-test.md).
+[`docs/smoke-test.md`](docs/smoke-test.md).
 
 ### La ventana no abre y se abre el navegador
 
@@ -125,6 +128,45 @@ Causas conocidas y qué hacer:
 Si ninguna aplica, **Copiar detalle técnico** en el aviso junta el motivo, el
 ambiente y la versión para reportarlo. Revisalo antes de compartirlo: incluye
 rutas con tu usuario de Windows.
+
+## Uso en macOS
+
+1. Descargar `FacturadorE-macOS-<versión>.dmg` del último **Release** del
+   repo (Mac con Apple Silicon).
+2. Abrir el `.dmg` y arrastrar **FacturadorE** sobre **Applications**.
+3. Abrir **FacturadorE** desde Aplicaciones. Como no está firmada ni
+   notarizada, la primera vez macOS avisa que no puede verificarla y no la
+   abre: **Listo**, después **Ajustes del Sistema → Privacidad y seguridad
+   → Abrir igual** y confirmar. Las veces siguientes abre directo.
+   Descargándola con
+   `gh release download <versión> --repo FacundoTripelhorn/facturadorE --pattern 'FacturadorE-macOS-*.dmg'`
+   no aparece ese aviso (el archivo no queda marcado como venido de
+   internet).
+
+Funciona igual que en Windows: selector Homologación / Producción y después
+la ventana de la app (WebKit). **Cerrar la ventana o Cmd+Q cierra todo**.
+
+- **Datos:** todo vive en `~/Library/Application Support/FacturadorE` (un
+  perfil por ambiente, más `launcher.log`). La app no guarda nada adentro
+  de sí misma.
+- **Actualizar:** con la app cerrada, arrastrar la versión nueva sobre
+  **Applications** → **Reemplazar**. Los datos no se tocan.
+- **Desinstalar:** arrastrar FacturadorE a la Papelera. Borra solo la app:
+  `~/Library/Application Support/FacturadorE` queda como estaba.
+- **Backups:** la app trae `age` y `age-keygen`; no hace falta instalarlos.
+  La identidad de la Mac queda en
+  `~/Library/Application Support/FacturadorE/age/key.txt`, solo legible
+  por tu usuario.
+- **Si algo falla al abrir:** un diálogo explica el error. El detalle queda
+  en `~/Library/Application Support/FacturadorE/launcher.log` y en los logs
+  del perfil.
+
+El `.dmg` lo arma CI en macOS y un tag `v*` lo publica en el mismo Release
+que el instalador de Windows
+([`.github/workflows/macos.yml`](.github/workflows/macos.yml)). Para armarlo
+a mano en una Mac con Apple Silicon y uv: `packaging/macos/build.sh`. Prueba
+manual antes de usar una versión nueva:
+[`docs/smoke-test.md`](docs/smoke-test.md).
 
 ## Uso con Docker
 
@@ -359,7 +401,7 @@ facturador/
   pdf/          # render del comprobante + QR RG 4892
   repo/         # acceso a datos (SQLite)
   launcher/     # chooser Homologación/Producción + supervisor de proceso
-                #   (frozen.py: entrada del exe de Windows)
+                #   (frozen.py: entrada de la app de Windows y macOS)
   profile.py    # perfiles aislados (paths de runtime por ambiente)
   service.py    # lógica de dominio: numeración, idempotencia, estados
   config.py     # arranque: ambiente inyectado, certificados del perfil
@@ -375,7 +417,9 @@ facturador/
   schema.sql    # baseline del esquema (migración v1)
   migrations/   # runner versionado + schema_migrations
 docker/         # entrypoint del contenedor (ver Dockerfile y docker-compose.yml)
-packaging/windows/ # build del exe (PyInstaller), ícono, smoke de CI
+packaging/      # ícono, entrada de PyInstaller, smoke de CI compartido
+  windows/      # build del exe (PyInstaller) e instalador
+  macos/        # build de FacturadorE.app (PyInstaller) y el .dmg
 scripts/        # diagnóstico, flujo de homologación y launchers Docker
 tests/          # pytest (incluye ARCA falso en tests/arca_fake.py)
 docs/
