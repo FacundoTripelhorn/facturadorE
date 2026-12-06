@@ -70,6 +70,17 @@ def count_in_ps(ps_output: str, executable: Path) -> int:
 
 # Every process with its full command line, untruncated and without a header.
 PS_ALL_COMMANDS: tuple[str, ...] = ("ps", "-axww", "-o", "command=")
+# Architectures inside a Mach-O executable, space-separated.
+LIPO_ARCHS: tuple[str, ...] = ("lipo", "-archs")
+# Mount a disk image read-only, hidden from the Finder, at a given folder.
+HDIUTIL_ATTACH: tuple[str, ...] = (
+    "hdiutil",
+    "attach",
+    "-nobrowse",
+    "-readonly",
+    "-mountpoint",
+)
+HDIUTIL_DETACH: tuple[str, ...] = ("hdiutil", "detach")
 
 
 def _process_counter(executable: Path) -> Callable[[], int]:
@@ -108,7 +119,7 @@ def bundle(app: Path) -> smoke_common.Bundle:
 
 def check_architecture(executable: Path) -> None:
     archs = subprocess.run(
-        ["lipo", "-archs", str(executable)],
+        [*LIPO_ARCHS, str(executable)],
         capture_output=True,
         text=True,
         check=True,
@@ -154,22 +165,14 @@ def check_dmg_layout(volume: Path) -> None:
 def check_dmg(dmg: Path) -> None:
     with tempfile.TemporaryDirectory() as mount:
         subprocess.run(
-            [
-                "hdiutil",
-                "attach",
-                "-nobrowse",
-                "-readonly",
-                "-mountpoint",
-                mount,
-                str(dmg),
-            ],
+            [*HDIUTIL_ATTACH, mount, str(dmg)],
             capture_output=True,
             check=True,
         )
         try:
             check_dmg_layout(Path(mount))
         finally:
-            subprocess.run(["hdiutil", "detach", mount], check=True)
+            subprocess.run([*HDIUTIL_DETACH, mount], check=True)
 
 
 def main(app: Path, dmg: Path | None = None) -> int:

@@ -28,6 +28,12 @@ EXE_NAME = "FacturadorE.exe"
 # PyInstaller one-folder: the resources (sys._MEIPASS) next to the exe.
 RESOURCES_DIRNAME = "_internal"
 STOP_TIMEOUT_S = 30
+# Processes with a given image name, as CSV rows without a header.
+TASKLIST_COMMAND = "tasklist"
+TASKLIST_FORMAT_ARGS: tuple[str, ...] = ("/FO", "CSV", "/NH")
+TASKLIST_FILTER_FLAG = "/FI"
+# Force-kill a process and its whole tree by PID.
+TASKKILL_TREE: tuple[str, ...] = ("taskkill", "/T", "/F", "/PID")
 
 
 def count_in_tasklist(csv_output: str, image: str) -> int:
@@ -37,7 +43,12 @@ def count_in_tasklist(csv_output: str, image: str) -> int:
 
 def _count_processes() -> int:
     output = subprocess.run(
-        ["tasklist", "/FI", f"IMAGENAME eq {EXE_NAME}", "/FO", "CSV", "/NH"],
+        [
+            TASKLIST_COMMAND,
+            TASKLIST_FILTER_FLAG,
+            f"IMAGENAME eq {EXE_NAME}",
+            *TASKLIST_FORMAT_ARGS,
+        ],
         capture_output=True,
         text=True,
         check=True,
@@ -47,9 +58,7 @@ def _count_processes() -> int:
 
 def _stop_tree(launcher: subprocess.Popen[bytes]) -> None:
     """Kills the launcher with its tree: the backend goes with it."""
-    subprocess.run(
-        ["taskkill", "/T", "/F", "/PID", str(launcher.pid)], capture_output=True
-    )
+    subprocess.run([*TASKKILL_TREE, str(launcher.pid)], capture_output=True)
     launcher.wait(timeout=STOP_TIMEOUT_S)
 
 
