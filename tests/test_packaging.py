@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -334,3 +335,28 @@ def test_release_sin_argumentos_explica_el_uso(gh_falso):
 
     assert resultado.returncode == 2
     assert "Uso" in resultado.stderr
+
+
+def test_wait_for_log_line_espera_la_linea_que_llega_tarde(tmp_path):
+    log = tmp_path / "launcher.log"
+    log.write_text("arrancando\n", encoding="utf-8")
+
+    def escribir_tarde() -> None:
+        time.sleep(0.3)
+        with log.open("a", encoding="utf-8") as fh:
+            fh.write(f"{smoke_common.READY_LINE}:8411/\n")
+
+    hilo = threading.Thread(target=escribir_tarde)
+    hilo.start()
+    try:
+        texto = smoke_common.wait_for_log_line(log, smoke_common.READY_LINE, 5)
+    finally:
+        hilo.join()
+    assert smoke_common.READY_LINE in texto
+
+
+def test_wait_for_log_line_falla_si_la_linea_no_llega(tmp_path):
+    log = tmp_path / "launcher.log"
+    log.write_text("arrancando\n", encoding="utf-8")
+    with pytest.raises(AssertionError, match="launcher.log"):
+        smoke_common.wait_for_log_line(log, smoke_common.READY_LINE, 0.5)

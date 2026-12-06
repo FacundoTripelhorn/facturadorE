@@ -68,6 +68,7 @@ PRIVATE_KEY_MODE = 0o600
 _PUBLIC_KEY_PREFIX = "age1"
 # Lines the launcher writes to launcher.log.
 READY_LINE = "listo en http://127.0.0.1"
+LOG_POLL_INTERVAL_S = 0.2
 REUSED_LINE = "ya estaba en marcha"
 
 
@@ -238,6 +239,20 @@ def check_port_busy(bundle: Bundle) -> None:
     print("puerto ocupado: mensaje claro")
 
 
+def wait_for_log_line(path: Path, line: str, timeout: float) -> str:
+    """The launcher writes its ready line after its own health check, which
+    can finish after ours: poll the log until the line is there."""
+    deadline = time.monotonic() + timeout
+    text = ""
+    while time.monotonic() < deadline:
+        if path.is_file():
+            text = path.read_text(encoding="utf-8")
+            if line in text:
+                return text
+        time.sleep(LOG_POLL_INTERVAL_S)
+    raise AssertionError(f"{path.name} sin {line!r} en {timeout:.0f} s: {text}")
+
+
 def check_session(bundle: Bundle) -> None:
     """Start, second launch reusing the session, log, stop without orphans."""
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
@@ -251,13 +266,15 @@ def check_session(bundle: Bundle) -> None:
 
             # Launcher + backend (the same executable with --backend).
             assert bundle.count_processes() == 2, bundle.count_processes()
+            log = Path(tmp) / LAUNCHER_LOG
+            wait_for_log_line(log, READY_LINE, STARTUP_TIMEOUT_S)
 
             second = subprocess.run(argv, env=env, timeout=LAUNCH_TIMEOUT_S)
             assert second.returncode == 0, second.returncode
             assert bundle.count_processes() == 2, "el segundo launch creó otro backend"
             print("segundo launch: reusó la sesión")
 
-            text = (Path(tmp) / LAUNCHER_LOG).read_text(encoding="utf-8")
+            text = log.read_text(encoding="utf-8")
             assert READY_LINE in text, text
             assert REUSED_LINE in text, text
             print("launcher.log: ok")
