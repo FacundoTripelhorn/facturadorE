@@ -41,6 +41,8 @@ INFO_PLIST_ICON_KEY = "CFBundleIconFile"
 STOP_TIMEOUT_S = 60
 # Native Tk on macOS; "x11" would need XQuartz and the chooser would not open.
 TK_WINDOWING_SYSTEM = "aqua"
+# Run the next argument as a Python program.
+PYTHON_RUN_CODE_FLAG = "-c"
 _TK_PROBE = (
     "import tkinter; root = tkinter.Tk(); "
     "print(root.tk.call('tk', 'windowingsystem')); root.destroy()"
@@ -140,7 +142,7 @@ def check_tk_windowing_system() -> None:
     """PyInstaller bundles the Tcl/Tk of the Python that built the app (this
     one): it has to draw native macOS windows."""
     system = subprocess.run(
-        [sys.executable, "-c", _TK_PROBE],
+        [sys.executable, PYTHON_RUN_CODE_FLAG, _TK_PROBE],
         capture_output=True,
         text=True,
         check=True,
