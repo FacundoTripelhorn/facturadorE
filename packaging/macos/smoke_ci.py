@@ -68,10 +68,14 @@ def count_in_ps(ps_output: str, executable: Path) -> int:
     )
 
 
+# Every process with its full command line, untruncated and without a header.
+PS_ALL_COMMANDS: tuple[str, ...] = ("ps", "-axww", "-o", "command=")
+
+
 def _process_counter(executable: Path) -> Callable[[], int]:
     def count() -> int:
         output = subprocess.run(
-            ["ps", "-axww", "-o", "command="],
+            list(PS_ALL_COMMANDS),
             capture_output=True,
             text=True,
             check=True,

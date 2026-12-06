@@ -27,7 +27,7 @@ import webbrowser
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
+from typing import Any, Protocol
 
 from .plataforma import Platform
 
@@ -181,7 +181,13 @@ def _enable_downloads(webview: Any) -> None:
         )
 
 
-def _close_instead_of_quitting(window: Any) -> None:
+class _DestroyableWindow(Protocol):
+    """The part of a pywebview window this module needs to close it."""
+
+    def destroy(self) -> None: ...
+
+
+def _close_instead_of_quitting(window: _DestroyableWindow) -> None:
     """Turn every close request of the window into destroying it.
 
     pywebview's Cocoa backend asks the ``closing`` handlers both when the
