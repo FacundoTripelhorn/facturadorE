@@ -45,6 +45,10 @@ class Formato(StrEnum):
     ICNS = ".icns"
 
 
+# Pillow's name for each output format.
+PILLOW_FORMAT = {Formato.ICO: "ICO", Formato.ICNS: "ICNS"}
+
+
 # El intérprete de paths vive en facturador.marca; se reexporta para los tests.
 __all__ = [
     "COLORES_16",
@@ -91,7 +95,7 @@ def _guardar_ico(salida: Path) -> None:
     # Cada tamaño va tal cual (sin que Pillow lo reescale desde el de 256).
     imagenes[256].save(
         salida,
-        format="ICO",
+        format=PILLOW_FORMAT[Formato.ICO],
         sizes=[(t, t) for t in TAMANIOS],
         append_images=[imagenes[t] for t in TAMANIOS if t != 256],
     )
@@ -103,7 +107,7 @@ def _guardar_icns(salida: Path) -> None:
     # instead of resizing the base image itself.
     imagenes[LADO].save(
         salida,
-        format="ICNS",
+        format=PILLOW_FORMAT[Formato.ICNS],
         append_images=[imagenes[t] for t in TAMANIOS_ICNS if t != LADO],
     )
 

@@ -47,14 +47,22 @@ _TK_PROBE = (
 )
 
 
+# Layout of a macOS .app bundle.
+BUNDLE_CONTENTS = "Contents"
+BUNDLE_EXECUTABLES = "MacOS"
+BUNDLE_FRAMEWORKS = "Frameworks"
+BUNDLE_RESOURCES = "Resources"
+BUNDLE_INFO_PLIST = "Info.plist"
+
+
 def executable_of(app: Path) -> Path:
-    return app / "Contents" / "MacOS" / EXECUTABLE_NAME
+    return app / BUNDLE_CONTENTS / BUNDLE_EXECUTABLES / EXECUTABLE_NAME
 
 
 def resources_of(app: Path) -> Path:
     """``sys._MEIPASS`` of a PyInstaller .app: binaries, with the data
     files linked in from ``Contents/Resources``."""
-    return app / "Contents" / "Frameworks"
+    return app / BUNDLE_CONTENTS / BUNDLE_FRAMEWORKS
 
 
 def count_in_ps(ps_output: str, executable: Path) -> int:
@@ -144,11 +152,12 @@ def check_tk_windowing_system() -> None:
 
 def check_icon(app: Path) -> None:
     """The Finder and the Dock take the icon named in Info.plist."""
-    with (app / "Contents" / "Info.plist").open("rb") as fh:
+    with (app / BUNDLE_CONTENTS / BUNDLE_INFO_PLIST).open("rb") as fh:
         info = plistlib.load(fh)
     icon = info.get(INFO_PLIST_ICON_KEY)
     assert icon == ICON_NAME, f"Info.plist: {INFO_PLIST_ICON_KEY}={icon!r}"
-    assert (app / "Contents" / "Resources" / ICON_NAME).is_file(), "falta el .icns"
+    icon_file = app / BUNDLE_CONTENTS / BUNDLE_RESOURCES / ICON_NAME
+    assert icon_file.is_file(), "falta el .icns"
     print(f"ícono: {ICON_NAME}")
 
 

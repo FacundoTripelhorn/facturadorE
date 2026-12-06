@@ -38,6 +38,7 @@ from facturador.launcher.frozen import (
 from facturador.launcher.plataforma import Platform
 
 PORT = 8411
+LOOPBACK_HOST = "127.0.0.1"
 PORT_BUSY = 8412
 STARTUP_TIMEOUT_S = 120
 LAUNCH_TIMEOUT_S = 60
@@ -216,7 +217,7 @@ def check_port_busy(bundle: Bundle) -> None:
     message. Tests the real path: the backend (same executable, --backend,
     no console) writes the bind error to the pipe the supervisor reads."""
     occupant = socket.socket()
-    occupant.bind(("127.0.0.1", PORT_BUSY))
+    occupant.bind((LOOPBACK_HOST, PORT_BUSY))
     occupant.listen()
     try:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
