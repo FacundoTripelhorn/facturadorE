@@ -21,38 +21,54 @@ TOOLS_DEST = "bin"
 DEVELOPMENT_REGION = "es"
 APP_CATEGORY = "public.app-category.business"
 TAG_PREFIX = "v"
+# Files build.sh leaves in build/ before running this spec.
+BUILD_DIRNAME = "build"
+ICON_FILENAME = "facturadore.icns"
+VERSION_FILENAME = "version.txt"
+VERSION_ENCODING = "ascii"
+AGE_LICENSE_FILENAME = "age-LICENSE.txt"
+BUNDLE_ROOT = "."
+APP_PACKAGE = "facturador"
+ENTRY_SCRIPT = "entry.py"
+SERVER_PACKAGE = "uvicorn"
+# Imported lazily by the launcher windows, so PyInstaller cannot see them.
+GUI_HIDDEN_IMPORTS = ["tkinter", "tkinter.font", "PIL.ImageTk"]
+# Tests and dev tools only. pypdf does travel: it joins the payment order
+# PDFs (smoke_ci.py checks it).
+DEV_ONLY_PACKAGES = ["pytest", "mypy", "ruff"]
+
+# Info.plist keys (Apple's names).
+PLIST_DISPLAY_NAME = "CFBundleDisplayName"
+PLIST_NAME = "CFBundleName"
+PLIST_HIGH_RESOLUTION = "NSHighResolutionCapable"
+PLIST_DEVELOPMENT_REGION = "CFBundleDevelopmentRegion"
+PLIST_CATEGORY = "LSApplicationCategoryType"
 
 HERE = Path(SPECPATH)
-BUILD = HERE / "build"
-TOOLS = BUILD / "bin"
-ICON = BUILD / "facturadore.icns"
+BUILD = HERE / BUILD_DIRNAME
+TOOLS = BUILD / TOOLS_DEST
+ICON = BUILD / ICON_FILENAME
 # Written by build.sh: the release tag or dev-<sha>.
-VERSION = (BUILD / "version.txt").read_text(encoding="ascii").strip()
+VERSION_FILE = BUILD / VERSION_FILENAME
+VERSION = VERSION_FILE.read_text(encoding=VERSION_ENCODING).strip()
 
-datas = collect_data_files("facturador")  # templates, static, fonts, schema.sql
+datas = collect_data_files(APP_PACKAGE)  # templates, static, fonts, schema.sql
 # Build version for the error window ("Copiar detalle técnico").
-datas += [(str(BUILD / "version.txt"), ".")]
-datas += [(str(TOOLS / "age-LICENSE.txt"), TOOLS_DEST)]
+datas += [(str(VERSION_FILE), BUNDLE_ROOT)]
+datas += [(str(TOOLS / AGE_LICENSE_FILENAME), TOOLS_DEST)]
 # age and age-keygen are Mach-O executables: as binaries they land in
 # Contents/Frameworks/bin and are signed with the rest of the bundle.
 binaries = [(str(TOOLS / name), TOOLS_DEST) for name in AGE_TOOLS]
 
-hiddenimports = collect_submodules("uvicorn") + [
-    "tkinter",
-    "tkinter.font",
-    # Launcher windows: shapes and brand drawn with Pillow.
-    "PIL.ImageTk",
-]
+hiddenimports = collect_submodules(SERVER_PACKAGE) + GUI_HIDDEN_IMPORTS
 
 a = Analysis(
-    [str(HERE.parent / "entry.py")],
+    [str(HERE.parent / ENTRY_SCRIPT)],
     pathex=[str(HERE.parent.parent)],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    # Tests and dev tools only. pypdf does travel: it joins the payment
-    # order PDFs (smoke_ci.py checks it).
-    excludes=["pytest", "mypy", "ruff"],
+    excludes=DEV_ONLY_PACKAGES,
     noarchive=False,
 )
 pyz = PYZ(a.pure)
@@ -85,10 +101,10 @@ app = BUNDLE(
     bundle_identifier=BUNDLE_IDENTIFIER,
     version=VERSION.removeprefix(TAG_PREFIX),
     info_plist={
-        "CFBundleDisplayName": APP_NAME,
-        "CFBundleName": APP_NAME,
-        "NSHighResolutionCapable": True,
-        "CFBundleDevelopmentRegion": DEVELOPMENT_REGION,
-        "LSApplicationCategoryType": APP_CATEGORY,
+        PLIST_DISPLAY_NAME: APP_NAME,
+        PLIST_NAME: APP_NAME,
+        PLIST_HIGH_RESOLUTION: True,
+        PLIST_DEVELOPMENT_REGION: DEVELOPMENT_REGION,
+        PLIST_CATEGORY: APP_CATEGORY,
     },
 )
