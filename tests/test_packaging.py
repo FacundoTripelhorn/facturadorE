@@ -54,7 +54,7 @@ def _no_detener(_launcher: subprocess.Popen[bytes]) -> None:
 # ---- rutas de cada bundle ----
 
 
-def test_bundle_de_macos_usa_las_rutas_de_la_app():
+def test_bundle_de_macos_usa_las_rutas_de_la_app() -> None:
     bundle = smoke_macos.bundle(APP)
 
     assert bundle.executable == EXE
@@ -66,7 +66,9 @@ def test_bundle_de_macos_usa_las_rutas_de_la_app():
     )
 
 
-def test_bundle_de_macos_usa_la_ruta_absoluta(tmp_path, monkeypatch):
+def test_bundle_de_macos_usa_la_ruta_absoluta(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """ps muestra el argv[0] de cada proceso: el launcher tiene que
     arrancar con la misma ruta absoluta que usa el backend (sys.executable)."""
     monkeypatch.chdir(tmp_path)
@@ -78,7 +80,7 @@ def test_bundle_de_macos_usa_la_ruta_absoluta(tmp_path, monkeypatch):
     )
 
 
-def test_bundle_de_windows_sigue_igual(tmp_path):
+def test_bundle_de_windows_sigue_igual(tmp_path: Path) -> None:
     bundle = smoke_windows.bundle(tmp_path)
 
     assert bundle.executable == tmp_path / "FacturadorE.exe"
@@ -92,7 +94,7 @@ def test_bundle_de_windows_sigue_igual(tmp_path):
     assert callable(smoke_windows.main)
 
 
-def test_argv_del_launcher_es_homologacion_sin_ventana():
+def test_argv_del_launcher_es_homologacion_sin_ventana() -> None:
     argv = smoke_common.launcher_argv(EXE, 8411, "--timeout", "60")
 
     assert argv == [
@@ -107,7 +109,7 @@ def test_argv_del_launcher_es_homologacion_sin_ventana():
     ]
 
 
-def test_entorno_de_la_app_aisla_el_app_data(tmp_path):
+def test_entorno_de_la_app_aisla_el_app_data(tmp_path: Path) -> None:
     env = smoke_common.app_env(tmp_path)
 
     assert env["FACTURADOR_APP_DATA"] == str(tmp_path)
@@ -118,7 +120,7 @@ def test_entorno_de_la_app_aisla_el_app_data(tmp_path):
 # ---- conteo de procesos ----
 
 
-def test_ps_cuenta_el_ejecutable_con_y_sin_argumentos():
+def test_ps_cuenta_el_ejecutable_con_y_sin_argumentos() -> None:
     salida = "\n".join(
         [
             f"{EXE} --env homo --no-browser --port 8411",
@@ -133,7 +135,7 @@ def test_ps_cuenta_el_ejecutable_con_y_sin_argumentos():
     assert smoke_macos.count_in_ps(salida, EXE) == 3
 
 
-def test_tasklist_cuenta_solo_la_imagen_pedida():
+def test_tasklist_cuenta_solo_la_imagen_pedida() -> None:
     salida = (
         '"FacturadorE.exe","1234","Console","1","50.000 K"\n'
         '"FacturadorE.exe","5678","Console","1","80.000 K"\n'
@@ -147,7 +149,7 @@ def test_tasklist_cuenta_solo_la_imagen_pedida():
 # ---- contenido del bundle y del .dmg ----
 
 
-def test_tcl_tk_en_el_bundle(tmp_path):
+def test_tcl_tk_en_el_bundle(tmp_path: Path) -> None:
     bundle = smoke_common.Bundle(
         executable=tmp_path / "exe",
         resources=tmp_path,
@@ -169,7 +171,7 @@ def _app_con_icono(app: Path, icono: str | None) -> None:
         plistlib.dump(info, fh)
 
 
-def test_icono_del_info_plist(tmp_path):
+def test_icono_del_info_plist(tmp_path: Path) -> None:
     app = tmp_path / "FacturadorE.app"
     _app_con_icono(app, "facturadore.icns")
     with pytest.raises(AssertionError, match="icns"):
@@ -178,7 +180,7 @@ def test_icono_del_info_plist(tmp_path):
     smoke_macos.check_icon(app)
 
 
-def test_info_plist_sin_icono_falla(tmp_path):
+def test_info_plist_sin_icono_falla(tmp_path: Path) -> None:
     app = tmp_path / "FacturadorE.app"
     _app_con_icono(app, None)
     with pytest.raises(AssertionError, match="CFBundleIconFile"):
@@ -186,7 +188,7 @@ def test_info_plist_sin_icono_falla(tmp_path):
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="enlaces simbólicos POSIX")
-def test_dmg_trae_la_app_y_el_acceso_a_aplicaciones(tmp_path):
+def test_dmg_trae_la_app_y_el_acceso_a_aplicaciones(tmp_path: Path) -> None:
     exe = tmp_path / "FacturadorE.app" / "Contents" / "MacOS" / "FacturadorE"
     exe.parent.mkdir(parents=True)
     exe.write_bytes(b"")
@@ -202,7 +204,7 @@ def test_dmg_trae_la_app_y_el_acceso_a_aplicaciones(tmp_path):
     smoke_macos.check_dmg_layout(tmp_path)
 
 
-def test_dmg_sin_la_app_falla(tmp_path):
+def test_dmg_sin_la_app_falla(tmp_path: Path) -> None:
     with pytest.raises(AssertionError, match="FacturadorE.app"):
         smoke_macos.check_dmg_layout(tmp_path)
 
@@ -214,7 +216,7 @@ def test_dmg_sin_la_app_falla(tmp_path):
     shutil.which("age") is None or shutil.which("age-keygen") is None,
     reason="age/age-keygen no están en PATH (CI los instala; ver workflow)",
 )
-def test_backup_con_age_ida_y_vuelta(tmp_path):
+def test_backup_con_age_ida_y_vuelta(tmp_path: Path) -> None:
     age = Path(shutil.which("age") or "")
     keygen = Path(shutil.which("age-keygen") or "")
 
@@ -251,14 +253,14 @@ def servidor_health() -> Iterator[int]:
         servidor.server_close()
 
 
-def test_health_devuelve_el_cuerpo(servidor_health):
+def test_health_devuelve_el_cuerpo(servidor_health: int) -> None:
     assert smoke_common.health(servidor_health, timeout=5) == {
         "status": "ok",
         "environment": "homo",
     }
 
 
-def test_health_sin_backend_falla_con_mensaje():
+def test_health_sin_backend_falla_con_mensaje() -> None:
     with pytest.raises(AssertionError, match="/health no respondió"):
         smoke_common.health(1, timeout=0.5)
 
@@ -267,7 +269,9 @@ def test_health_sin_backend_falla_con_mensaje():
 
 
 @pytest.fixture
-def gh_falso(tmp_path, monkeypatch) -> Iterator[tuple[Path, Path]]:
+def gh_falso(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[tuple[Path, Path]]:
     """Un ``gh`` que anota cada llamada y falla los subcomandos listados en
     ``fallan.txt``."""
     if shutil.which("bash") is None:
@@ -301,7 +305,7 @@ def _subcomandos(llamadas: Path) -> list[str]:
     return [linea.split()[1] for linea in llamadas.read_text().splitlines()]
 
 
-def test_release_nuevo_se_crea_con_el_archivo(gh_falso):
+def test_release_nuevo_se_crea_con_el_archivo(gh_falso: tuple[Path, Path]) -> None:
     llamadas, _ = gh_falso
 
     resultado = _release("v1.2.3", "FacturadorE-macOS-v1.2.3.dmg", "dueno/repo")
@@ -311,7 +315,7 @@ def test_release_nuevo_se_crea_con_el_archivo(gh_falso):
     assert "--generate-notes" in llamadas.read_text()
 
 
-def test_release_que_ya_existe_recibe_el_archivo(gh_falso):
+def test_release_que_ya_existe_recibe_el_archivo(gh_falso: tuple[Path, Path]) -> None:
     """El otro workflow creó el Release primero: se le suma el archivo."""
     llamadas, fallan = gh_falso
     fallan.write_text("create\n", encoding="utf-8")
@@ -323,21 +327,23 @@ def test_release_que_ya_existe_recibe_el_archivo(gh_falso):
     assert "FacturadorE-Setup-v1.2.3.exe" in llamadas.read_text().splitlines()[1]
 
 
-def test_release_falla_si_no_se_puede_crear_ni_subir(gh_falso):
+def test_release_falla_si_no_se_puede_crear_ni_subir(
+    gh_falso: tuple[Path, Path],
+) -> None:
     _, fallan = gh_falso
     fallan.write_text("create\nupload\n", encoding="utf-8")
 
     assert _release("v1.2.3", "x.dmg", "dueno/repo").returncode != 0
 
 
-def test_release_sin_argumentos_explica_el_uso(gh_falso):
+def test_release_sin_argumentos_explica_el_uso(gh_falso: tuple[Path, Path]) -> None:
     resultado = _release()
 
     assert resultado.returncode == 2
     assert "Uso" in resultado.stderr
 
 
-def test_wait_for_log_line_espera_la_linea_que_llega_tarde(tmp_path):
+def test_wait_for_log_line_espera_la_linea_que_llega_tarde(tmp_path: Path) -> None:
     log = tmp_path / "launcher.log"
     log.write_text("arrancando\n", encoding="utf-8")
 
@@ -355,7 +361,7 @@ def test_wait_for_log_line_espera_la_linea_que_llega_tarde(tmp_path):
     assert smoke_common.READY_LINE in texto
 
 
-def test_wait_for_log_line_falla_si_la_linea_no_llega(tmp_path):
+def test_wait_for_log_line_falla_si_la_linea_no_llega(tmp_path: Path) -> None:
     log = tmp_path / "launcher.log"
     log.write_text("arrancando\n", encoding="utf-8")
     with pytest.raises(AssertionError, match="launcher.log"):

@@ -89,27 +89,29 @@ def test_path_aplana_arcos_y_cierra_subpaths():
 
 
 @pytest.fixture(scope="module")
-def icns(tmp_path_factory) -> Image.Image:
+def icns(tmp_path_factory: pytest.TempPathFactory) -> Image.Image:
     salida = tmp_path_factory.mktemp("icono") / "facturadore.icns"
     assert make_icon.main([str(salida)]) == 0
     return Image.open(salida)
 
 
-def test_icns_trae_los_tamanios_de_macos(icns):
+def test_icns_trae_los_tamanios_de_macos(icns: Image.Image) -> None:
     assert icns.format == "ICNS"
     # Pillow lists (side, side, scale): 512 at 2x is the 1024 px image.
     pixeles = {lado * escala for lado, _, escala in icns.info["sizes"]}
     assert pixeles == set(make_icon.TAMANIOS_ICNS)
 
 
-def test_icns_sale_del_svg_de_la_marca(icns):
+def test_icns_sale_del_svg_de_la_marca(icns: Image.Image) -> None:
     """Same design as the .ico: the 1024 px image is the SVG render."""
     esperado = make_icon.frames([make_icon.LADO])[make_icon.LADO]
     assert icns.size == (make_icon.LADO, make_icon.LADO)
     assert icns.convert("RGBA").tobytes() == esperado.tobytes()
 
 
-def test_extension_no_soportada_no_escribe_nada(tmp_path, capsys):
+def test_extension_no_soportada_no_escribe_nada(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     salida = tmp_path / "icono.png"
     assert make_icon.main([str(salida)]) == 2
     assert not salida.exists()

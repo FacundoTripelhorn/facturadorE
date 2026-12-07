@@ -272,7 +272,7 @@ def test_cambio_cancelado_espera_el_cierre_del_actual(programar):
 
 
 @pytest.fixture
-def en_macos(monkeypatch) -> None:
+def en_macos(monkeypatch: pytest.MonkeyPatch) -> None:
     from facturador.launcher.plataforma import Platform
 
     monkeypatch.setattr(
@@ -287,17 +287,23 @@ def _cmd_q(root: tkinter.Tk) -> None:
     root.tk.call(TK_MAC_QUIT)
 
 
-def test_cmd_q_en_el_selector_cierra_como_la_x(programar, en_macos):
+def test_cmd_q_en_el_selector_cierra_como_la_x(
+    programar: Callable[[Callable[[tkinter.Tk], None]], None], en_macos: None
+) -> None:
     programar(_cmd_q)
     assert prompt_environment_gui(ENVIRONMENT_OPTIONS) is None
 
 
-def test_cmd_q_en_la_confirmacion_cancela(programar, en_macos):
+def test_cmd_q_en_la_confirmacion_cancela(
+    programar: Callable[[Callable[[tkinter.Tk], None]], None], en_macos: None
+) -> None:
     programar(_cmd_q)
     assert prompt_production_confirm_gui() is False
 
 
-def test_cmd_q_mientras_arranca_cancela_y_apaga_el_backend(programar, en_macos):
+def test_cmd_q_mientras_arranca_cancela_y_apaga_el_backend(
+    programar: Callable[[Callable[[tkinter.Tk], None]], None], en_macos: None
+) -> None:
     """Sin esto Tk termina el proceso y el backend que arrancaba queda vivo."""
     soltar = threading.Event()
     detenidos: list[str] = []
@@ -316,7 +322,9 @@ def test_cmd_q_mientras_arranca_cancela_y_apaga_el_backend(programar, en_macos):
     assert detenidos and set(detenidos) == {"stop"}
 
 
-def test_entre_vistas_cmd_q_no_hace_nada(programar, en_macos):
+def test_entre_vistas_cmd_q_no_hace_nada(
+    programar: Callable[[Callable[[tkinter.Tk], None]], None], en_macos: None
+) -> None:
     from facturador.launcher.widgets import cerrar_ventana, ventana
 
     llamadas: list[str] = []

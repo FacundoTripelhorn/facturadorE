@@ -11,6 +11,17 @@ from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
+APP_NAME = "FacturadorE"
+APP_BUNDLE = f"{APP_NAME}.app"
+BUNDLE_IDENTIFIER = "io.github.facundotripelhorn.facturadore"
+TARGET_ARCH = "arm64"
+AGE_TOOLS = ("age", "age-keygen")
+TOOLS_DEST = "bin"
+# Spanish menus and dialogs from the system (Cocoa, Tk, WebKit).
+DEVELOPMENT_REGION = "es"
+APP_CATEGORY = "public.app-category.business"
+TAG_PREFIX = "v"
+
 HERE = Path(SPECPATH)
 BUILD = HERE / "build"
 TOOLS = BUILD / "bin"
@@ -21,10 +32,10 @@ VERSION = (BUILD / "version.txt").read_text(encoding="ascii").strip()
 datas = collect_data_files("facturador")  # templates, static, fonts, schema.sql
 # Build version for the error window ("Copiar detalle técnico").
 datas += [(str(BUILD / "version.txt"), ".")]
-datas += [(str(TOOLS / "age-LICENSE.txt"), "bin")]
+datas += [(str(TOOLS / "age-LICENSE.txt"), TOOLS_DEST)]
 # age and age-keygen are Mach-O executables: as binaries they land in
 # Contents/Frameworks/bin and are signed with the rest of the bundle.
-binaries = [(str(TOOLS / name), "bin") for name in ("age", "age-keygen")]
+binaries = [(str(TOOLS / name), TOOLS_DEST) for name in AGE_TOOLS]
 
 hiddenimports = collect_submodules("uvicorn") + [
     "tkinter",
@@ -50,12 +61,12 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="FacturadorE",
+    name=APP_NAME,
     # Window app: no Terminal. Output goes to launcher.log
     # (facturador.launcher.frozen).
     console=False,
     argv_emulation=False,
-    target_arch="arm64",
+    target_arch=TARGET_ARCH,
     codesign_identity=None,
     entitlements_file=None,
     upx=False,
@@ -65,20 +76,19 @@ coll = COLLECT(
     a.binaries,
     a.datas,
     upx=False,
-    name="FacturadorE",
+    name=APP_NAME,
 )
 app = BUNDLE(
     coll,
-    name="FacturadorE.app",
+    name=APP_BUNDLE,
     icon=str(ICON),
-    bundle_identifier="io.github.facundotripelhorn.facturadore",
-    version=VERSION.removeprefix("v"),
+    bundle_identifier=BUNDLE_IDENTIFIER,
+    version=VERSION.removeprefix(TAG_PREFIX),
     info_plist={
-        "CFBundleDisplayName": "FacturadorE",
-        "CFBundleName": "FacturadorE",
+        "CFBundleDisplayName": APP_NAME,
+        "CFBundleName": APP_NAME,
         "NSHighResolutionCapable": True,
-        # Spanish menus and dialogs from the system (Cocoa, Tk, WebKit).
-        "CFBundleDevelopmentRegion": "es",
-        "LSApplicationCategoryType": "public.app-category.business",
+        "CFBundleDevelopmentRegion": DEVELOPMENT_REGION,
+        "LSApplicationCategoryType": APP_CATEGORY,
     },
 )

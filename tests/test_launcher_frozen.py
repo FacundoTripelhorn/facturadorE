@@ -231,11 +231,15 @@ def test_log_que_no_se_puede_recortar_sigue_agregando(monkeypatch, tmp_path):
         ("linux", ("age", "age-keygen")),
     ],
 )
-def test_nombres_de_age_en_el_bundle_por_sistema(platform, esperado):
+def test_nombres_de_age_en_el_bundle_por_sistema(
+    platform: str, esperado: tuple[str, str]
+) -> None:
     assert frozen.bundled_tool_names(platform) == esperado
 
 
-def test_nombres_de_age_por_defecto_son_los_del_sistema_actual(monkeypatch):
+def test_nombres_de_age_por_defecto_son_los_del_sistema_actual(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(sys, "platform", Platform.WINDOWS.value)
     assert frozen.bundled_tool_names() == ("age.exe", "age-keygen.exe")
     monkeypatch.setattr(sys, "platform", Platform.MACOS.value)
@@ -254,7 +258,9 @@ class _Terminal(io.StringIO):
         return True
 
 
-def test_sin_terminal_se_redirige_solo_si_se_pide(monkeypatch, tmp_path):
+def test_sin_terminal_se_redirige_solo_si_se_pide(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     """La app de macOS abierta desde el Finder tiene stdout en /dev/null."""
     salida, errores = _NoTerminal(), _NoTerminal()
     monkeypatch.setattr(sys, "stdout", salida)
@@ -271,7 +277,9 @@ def test_sin_terminal_se_redirige_solo_si_se_pide(monkeypatch, tmp_path):
     sys.stdout.close()
 
 
-def test_con_terminal_no_se_redirige_aunque_se_pida(monkeypatch, tmp_path):
+def test_con_terminal_no_se_redirige_aunque_se_pida(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     """Abierta desde Terminal (Contents/MacOS/FacturadorE) la salida queda ahí."""
     salida, errores = _Terminal(), _Terminal()
     monkeypatch.setattr(sys, "stdout", salida)
@@ -281,7 +289,9 @@ def test_con_terminal_no_se_redirige_aunque_se_pida(monkeypatch, tmp_path):
     assert (sys.stdout, sys.stderr) == (salida, errores)
 
 
-def test_stream_cerrado_cuenta_como_sin_terminal(monkeypatch, tmp_path):
+def test_stream_cerrado_cuenta_como_sin_terminal(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     cerrado = io.StringIO()
     cerrado.close()
     monkeypatch.setattr(sys, "stdout", cerrado)
@@ -307,8 +317,12 @@ def test_stream_cerrado_cuenta_como_sin_terminal(monkeypatch, tmp_path):
     ],
 )
 def test_main_redirige_sin_terminal_solo_el_launcher_de_macos(
-    monkeypatch, tmp_path, platform, argv, pide_redirigir
-):
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    platform: str,
+    argv: list[str],
+    pide_redirigir: bool,
+) -> None:
     monkeypatch.setenv("FACTURADOR_APP_DATA", str(tmp_path))
     monkeypatch.setattr(sys, "platform", platform.value)
     pedidos: list[bool] = []
@@ -325,7 +339,9 @@ def test_main_redirige_sin_terminal_solo_el_launcher_de_macos(
     assert pedidos == [pide_redirigir]
 
 
-def test_identidad_age_de_la_app_de_macos_en_application_support(monkeypatch, tmp_path):
+def test_identidad_age_de_la_app_de_macos_en_application_support(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     """Sin FACTURADOR_APP_DATA, la identidad de la Mac queda en
     ~/Library/Application Support/FacturadorE/age/key.txt, solo para el dueño."""
     if shutil.which(KEYGEN_BIN) is None:

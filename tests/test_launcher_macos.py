@@ -56,14 +56,23 @@ class _Webview:
         self.window = _Window()
         self.cancelled: list[bool] = []
 
-    def create_window(self, title: str, url: str | None = None, **_kwargs: object):
+    def create_window(
+        self, title: str, url: str | None = None, **_kwargs: object
+    ) -> _Window:
         return self.window
 
-    def start(self, func=None, args=None, **_kwargs: object) -> None:
+    def start(
+        self,
+        func: Callable[..., object] | None = None,
+        args: object = None,
+        **_kwargs: object,
+    ) -> None:
         self.cancelled.append(self.window.events.closing.set())
 
 
-def _abrir(monkeypatch, platform: str) -> tuple[_Webview, UiEndReason]:
+def _abrir(
+    monkeypatch: pytest.MonkeyPatch, platform: str
+) -> tuple[_Webview, UiEndReason]:
     monkeypatch.setattr("facturador.launcher.window.sys.platform", platform)
     webview = _Webview()
     result = open_app_ui(
@@ -75,7 +84,9 @@ def _abrir(monkeypatch, platform: str) -> tuple[_Webview, UiEndReason]:
     return webview, result.reason
 
 
-def test_en_macos_salir_cierra_la_ventana_en_vez_de_terminar(monkeypatch):
+def test_en_macos_salir_cierra_la_ventana_en_vez_de_terminar(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     webview, reason = _abrir(monkeypatch, Platform.MACOS.value)
 
     # Cocoa no termina el proceso (pedido cancelado) y la ventana se destruye:
@@ -86,7 +97,9 @@ def test_en_macos_salir_cierra_la_ventana_en_vez_de_terminar(monkeypatch):
 
 
 @pytest.mark.parametrize("platform", [Platform.WINDOWS.value, "linux"])
-def test_fuera_de_macos_el_cierre_no_cambia(monkeypatch, platform):
+def test_fuera_de_macos_el_cierre_no_cambia(
+    monkeypatch: pytest.MonkeyPatch, platform: str
+) -> None:
     webview, reason = _abrir(monkeypatch, platform)
 
     assert webview.window.events.closing.handlers == []
@@ -95,12 +108,14 @@ def test_fuera_de_macos_el_cierre_no_cambia(monkeypatch, platform):
     assert reason is UiEndReason.CLOSED
 
 
-def test_ventana_sin_events_abre_igual_en_macos(monkeypatch, caplog):
+def test_ventana_sin_events_abre_igual_en_macos(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
     """Un pywebview (o doble) sin ``events`` no impide abrir la UI."""
     monkeypatch.setattr("facturador.launcher.window.sys.platform", Platform.MACOS.value)
 
     class _SinEvents:
-        def create_window(self, *_args: object, **_kwargs: object):
+        def create_window(self, *_args: object, **_kwargs: object) -> object:
             return object()
 
         def start(self, *_args: object, **_kwargs: object) -> None:
