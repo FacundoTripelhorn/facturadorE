@@ -1,7 +1,8 @@
-"""Ejecutable empaquetado de Windows: modo backend, streams, PATH, ícono.
+"""Ejecutable empaquetado de Windows y macOS: modo backend, streams, PATH,
+nombres de age, ícono.
 
-El build real (PyInstaller) corre en CI de Windows
-(.github/workflows/windows.yml); acá se prueba la lógica de
+El build real (PyInstaller) corre en CI de Windows y macOS
+(.github/workflows/windows.yml, macos.yml); acá se prueba la lógica de
 ``facturador.launcher.frozen`` simulando el entorno congelado.
 """
 
@@ -9,14 +10,20 @@ from __future__ import annotations
 
 import io
 import os
+import shutil
+import stat
 import sys
 from pathlib import Path
 
 import pytest
 
+from facturador.age_identity import KEYGEN_BIN, MachineIdentity
+from facturador.constants import ArcaEnvironment
 from facturador.launcher import __main__ as launcher_main
 from facturador.launcher import frozen
 from facturador.launcher.command import build_backend_command
+from facturador.launcher.plataforma import Platform
+from facturador.profile import ProfilePaths, resolve_profile_root
 
 
 @pytest.fixture
@@ -214,3 +221,143 @@ def test_log_que_no_se_puede_recortar_sigue_agregando(monkeypatch, tmp_path):
     print("sigue", flush=True)
     assert log.read_text(encoding="utf-8").endswith("sigue\n")
     sys.stdout.close()
+
+
+@pytest.mark.parametrize(
+    ("platform", "esperado"),
+    [
+        (Platform.WINDOWS, ("age.exe", "age-keygen.exe")),
+        (Platform.MACOS, ("age", "age-keygen")),
+        ("linux", ("age", "age-keygen")),
+    ],
+)
+def test_nombres_de_age_en_el_bundle_por_sistema(
+    platform: str, esperado: tuple[str, str]
+) -> None:
+    assert frozen.bundled_tool_names(platform) == esperado
+
+
+def test_nombres_de_age_por_defecto_son_los_del_sistema_actual(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(sys, "platform", Platform.WINDOWS.value)
+    assert frozen.bundled_tool_names() == ("age.exe", "age-keygen.exe")
+    monkeypatch.setattr(sys, "platform", Platform.MACOS.value)
+    assert frozen.bundled_tool_names() == ("age", "age-keygen")
+
+
+class _NoTerminal(io.StringIO):
+    """/dev/null or a pipe: a stream that is not a terminal."""
+
+    def isatty(self) -> bool:
+        return False
+
+
+class _Terminal(io.StringIO):
+    def isatty(self) -> bool:
+        return True
+
+
+def test_sin_terminal_se_redirige_solo_si_se_pide(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """La app de macOS abierta desde el Finder tiene stdout en /dev/null."""
+    salida, errores = _NoTerminal(), _NoTerminal()
+    monkeypatch.setattr(sys, "stdout", salida)
+    monkeypatch.setattr(sys, "stderr", errores)
+
+    assert frozen.redirect_missing_streams(tmp_path) is None
+    assert (sys.stdout, sys.stderr) == (salida, errores)
+
+    log = frozen.redirect_missing_streams(tmp_path, replace_non_tty=True)
+
+    assert log == tmp_path / frozen.LAUNCHER_LOG
+    print("hola", flush=True)
+    assert log.read_text(encoding="utf-8") == "hola\n"
+    sys.stdout.close()
+
+
+def test_con_terminal_no_se_redirige_aunque_se_pida(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Abierta desde Terminal (Contents/MacOS/FacturadorE) la salida queda ahí."""
+    salida, errores = _Terminal(), _Terminal()
+    monkeypatch.setattr(sys, "stdout", salida)
+    monkeypatch.setattr(sys, "stderr", errores)
+
+    assert frozen.redirect_missing_streams(tmp_path, replace_non_tty=True) is None
+    assert (sys.stdout, sys.stderr) == (salida, errores)
+
+
+def test_stream_cerrado_cuenta_como_sin_terminal(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    cerrado = io.StringIO()
+    cerrado.close()
+    monkeypatch.setattr(sys, "stdout", cerrado)
+    monkeypatch.setattr(sys, "stderr", _Terminal())
+
+    log = frozen.redirect_missing_streams(tmp_path, replace_non_tty=True)
+
+    assert log == tmp_path / frozen.LAUNCHER_LOG
+    assert isinstance(sys.stderr, _Terminal)
+    sys.stdout.close()
+
+
+@pytest.mark.parametrize(
+    ("platform", "argv", "pide_redirigir"),
+    [
+        # El launcher de macOS lleva su salida a launcher.log...
+        (Platform.MACOS, ["--env", "homo"], True),
+        # ...pero el backend no: su salida es la pipe que lee el supervisor.
+        (Platform.MACOS, [frozen.BACKEND_FLAG], False),
+        # Windows sin cambios: solo los streams None.
+        (Platform.WINDOWS, ["--env", "homo"], False),
+        (Platform.WINDOWS, [frozen.BACKEND_FLAG], False),
+    ],
+)
+def test_main_redirige_sin_terminal_solo_el_launcher_de_macos(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    platform: str,
+    argv: list[str],
+    pide_redirigir: bool,
+) -> None:
+    monkeypatch.setenv("FACTURADOR_APP_DATA", str(tmp_path))
+    monkeypatch.setattr(sys, "platform", platform.value)
+    pedidos: list[bool] = []
+    monkeypatch.setattr(
+        frozen,
+        "redirect_missing_streams",
+        lambda _dir, *, replace_non_tty=False: pedidos.append(replace_non_tty),
+    )
+    monkeypatch.setattr("facturador.__main__.main", lambda: None)
+    monkeypatch.setattr(launcher_main, "main", lambda _argv: 0)
+
+    frozen.main(argv)
+
+    assert pedidos == [pide_redirigir]
+
+
+def test_identidad_age_de_la_app_de_macos_en_application_support(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Sin FACTURADOR_APP_DATA, la identidad de la Mac queda en
+    ~/Library/Application Support/FacturadorE/age/key.txt, solo para el dueño."""
+    if shutil.which(KEYGEN_BIN) is None:
+        pytest.skip("age-keygen no está en PATH (CI lo instala; ver workflow)")
+    monkeypatch.delenv("FACTURADOR_APP_DATA", raising=False)
+    monkeypatch.setattr("facturador.profile.sys.platform", Platform.MACOS.value)
+    monkeypatch.setattr(
+        "facturador.profile.Path.home", classmethod(lambda cls: tmp_path)
+    )
+    paths = ProfilePaths(root=resolve_profile_root(ArcaEnvironment.HOMO))
+
+    identidad = MachineIdentity.for_profile(paths)
+    identidad.create()
+
+    esperado = (
+        tmp_path / "Library" / "Application Support" / "FacturadorE" / "age" / "key.txt"
+    )
+    assert identidad.path == esperado
+    assert stat.S_IMODE(esperado.stat().st_mode) == 0o600

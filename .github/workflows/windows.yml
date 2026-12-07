@@ -2,12 +2,14 @@
 # y las pruebas sin pantalla.
 #
 # PRs y master: construye la carpeta empaquetada y el instalador, corre el
-# smoke sin pantalla (packaging/windows/smoke_ci.py) y la prueba del
+# smoke sin pantalla (packaging/windows/smoke_ci.py, con los chequeos
+# compartidos con macOS en packaging/smoke_common.py) y la prueba del
 # instalador (packaging/windows/installer_ci.py), y sube el instalador y el
 # zip de la carpeta como artifacts.
-# Tag v*: además publica FacturadorE-Setup-<tag>.exe en un GitHub Release.
+# Tag v*: además publica FacturadorE-Setup-<tag>.exe en el GitHub Release,
+# el mismo al que macos.yml sube el .dmg (packaging/release.sh).
 # El chooser, la ventana, el cambio de ambiente y el cierre se prueban a
-# mano en la PC (docs/windows-smoke-test.md).
+# mano en la PC (docs/smoke-test.md).
 name: Windows
 
 # Sin permisos por defecto: cada job declara los suyos.
@@ -20,6 +22,7 @@ on:
   pull_request:
     paths:
       - "facturador/**"
+      - "packaging/*"
       - "packaging/windows/**"
       - "pyproject.toml"
       - "uv.lock"
@@ -80,8 +83,8 @@ jobs:
           if-no-files-found: error
 
   release:
-    # Solo este job puede escribir en el repo (crear el Release) y firmar
-    # la atestación de procedencia del instalador.
+    # Solo este job puede escribir en el repo (crear o completar el Release)
+    # y firmar la atestación de procedencia del instalador.
     if: github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-latest
@@ -90,6 +93,10 @@ jobs:
       id-token: write
       attestations: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: packaging/release.sh
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: FacturadorE-Setup-${{ needs.build.outputs.version }}
@@ -104,8 +111,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "${{ github.ref_name }}"
+          packaging/release.sh "${{ github.ref_name }}"
           "FacturadorE-Setup-${{ github.ref_name }}.exe"
-          --repo "${{ github.repository }}"
-          --title "FacturadorE ${{ github.ref_name }}"
-          --generate-notes
+          "${{ github.repository }}"

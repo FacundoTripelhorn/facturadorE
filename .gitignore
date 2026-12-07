@@ -17,3 +17,4 @@ __pycache__/
 *.egg-info/
 dist/
 packaging/windows/build/
+packaging/macos/build/

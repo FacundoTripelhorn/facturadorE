@@ -10,17 +10,26 @@ navegador, se avisa al usuario (``fallback_notice``).
 ventana (o ``interrupt_check`` fuerza ``destroy``). El caller (supervisor /
 ``__main__``) usa ese retorno para apagar el backend o atender un cambio de
 ambiente.
+
+En macOS, Cmd+Q (o Salir desde el menú o el Dock) le pide a Cocoa terminar
+el proceso entero: ``webview.start()`` nunca vuelve y el backend
+supervisado quedaría corriendo. Ahí todo pedido de cierre se convierte en
+cerrar la ventana (``_close_instead_of_quitting``), así el launcher apaga el
+backend igual que cuando se cierra la ventana.
 """
 
 from __future__ import annotations
 
 import logging
+import sys
 import time
 import webbrowser
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
+from typing import Any, Protocol
+
+from .plataforma import Platform
 
 _log = logging.getLogger(__name__)
 
@@ -110,6 +119,8 @@ def open_app_ui(
         )
         if window is None:
             raise RuntimeError("webview.create_window devolvió None")
+        if sys.platform == Platform.MACOS:
+            _close_instead_of_quitting(window)
 
         def _watch(win: Any) -> None:
             nonlocal interrupted
@@ -168,6 +179,33 @@ def _enable_downloads(webview: Any) -> None:
             "pywebview no acepta ALLOW_DOWNLOADS; las descargas quedan bloqueadas",
             exc_info=True,
         )
+
+
+class _DestroyableWindow(Protocol):
+    """The part of a pywebview window this module needs to close it."""
+
+    def destroy(self) -> None: ...
+
+
+def _close_instead_of_quitting(window: _DestroyableWindow) -> None:
+    """Turn every close request of the window into destroying it.
+
+    pywebview's Cocoa backend asks the ``closing`` handlers both when the
+    window closes and when the app is told to quit; a handler returning
+    False cancels the request. Cancelling and destroying the window instead
+    makes ``webview.start()`` return in both cases, so the caller stops the
+    backend. Destroying does not ask ``closing`` again, so there is no loop.
+    """
+    events = getattr(window, "events", None)
+    if events is None:
+        _log.warning("pywebview sin 'events'; Cmd+Q puede dejar el backend en marcha")
+        return
+
+    def _on_closing() -> bool:
+        window.destroy()
+        return False
+
+    events.closing += _on_closing
 
 
 def _notify_fallback(notice: Callable[[str], Any] | None, motivo: str) -> None:

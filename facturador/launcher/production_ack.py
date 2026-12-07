@@ -172,7 +172,7 @@ def prompt_production_confirm_gui() -> bool:
     cancelar.pack(side="right", padx=(0, v.px(8 - 2 * MARGEN)))
 
     v.tecla("<Escape>", lambda _e: _cancel())
-    v.root.protocol("WM_DELETE_WINDOW", _cancel)
+    v.al_cerrar(_cancel)
     v.foco_inicial = cancelar
     v.ejecutar()
     return selection[0]

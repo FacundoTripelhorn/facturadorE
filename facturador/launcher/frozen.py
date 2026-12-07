@@ -1,17 +1,22 @@
-"""Entrada del ejecutable empaquetado (PyInstaller) de Windows.
+"""Entrada del ejecutable empaquetado (PyInstaller) de Windows y macOS.
 
-Un solo ``FacturadorE.exe`` hace de launcher y, con ``--backend``, de
-backend supervisado: en el build no hay ``python -m facturador`` que el
-supervisor pueda lanzar, así que se relanza el mismo exe en ese modo.
+Un solo ejecutable (``FacturadorE.exe`` en Windows,
+``FacturadorE.app/Contents/MacOS/FacturadorE`` en macOS) hace de launcher y,
+con ``--backend``, de backend supervisado: en el build no hay
+``python -m facturador`` que el supervisor pueda lanzar, así que se relanza
+el mismo ejecutable en ese modo.
 
-El exe es una app de ventana (sin consola): ``sys.stdout``/``sys.stderr``
-llegan en ``None``. Acá se redirigen a ``launcher.log`` en el app-data para
-que los prints y el logging del launcher no se pierdan ni fallen. El hijo
-backend escribe a la pipe que drena el supervisor y a su log de perfil.
+El exe de Windows es una app de ventana (sin consola): ``sys.stdout``/
+``sys.stderr`` llegan en ``None``. La app de macOS abierta desde el Finder
+los tiene apuntando a ``/dev/null``. En los dos casos el launcher los manda a
+``launcher.log`` en el app-data para que los prints y el logging no se
+pierdan ni fallen. El hijo backend escribe a la pipe que drena el supervisor
+y a su log de perfil.
 
-``age.exe`` / ``age-keygen.exe`` viajan dentro del bundle (``bin/``); se
-agregan al ``PATH`` del proceso (y por herencia al del backend) para que
-el backup cifrado funcione sin instalar nada.
+``age`` y ``age-keygen`` (con ``.exe`` en Windows, ``bundled_tool_names``)
+viajan dentro del bundle (``bin/``); se agregan al ``PATH`` del proceso (y
+por herencia al del backend) para que el backup cifrado funcione sin
+instalar nada.
 """
 
 from __future__ import annotations
@@ -21,11 +26,18 @@ import sys
 from pathlib import Path
 from typing import TextIO
 
+from ..age_identity import KEYGEN_BIN
+from .plataforma import Platform
+
 BACKEND_FLAG = "--backend"
 LAUNCHER_LOG = "launcher.log"
 ICON_NAME = "facturadore.ico"
-# La escribe build.ps1: el tag del release o dev-<sha>.
+# La escriben build.ps1 y build.sh: el tag del release o dev-<sha>.
 VERSION_NAME = "version.txt"
+# Folder of the bundle that holds age and age-keygen.
+BUNDLED_TOOLS_DIRNAME = "bin"
+AGE_BIN = "age"
+WINDOWS_EXE_SUFFIX = ".exe"
 # El log del launcher se recorta al abrir si pasó este tamaño.
 _LOG_MAX_BYTES = 1_000_000
 
@@ -95,12 +107,20 @@ def set_window_icon(root: object) -> None:
         return
 
 
+def bundled_tool_names(platform: str | None = None) -> tuple[str, str]:
+    """File names of age and age-keygen in ``<bundle>/bin`` for a platform
+    (``sys.platform`` by default): Windows needs the ``.exe`` suffix."""
+    current = sys.platform if platform is None else platform
+    suffix = WINDOWS_EXE_SUFFIX if current == Platform.WINDOWS else ""
+    return (f"{AGE_BIN}{suffix}", f"{KEYGEN_BIN}{suffix}")
+
+
 def add_bundled_tools_to_path(environ: dict[str, str] | None = None) -> None:
-    """Antepone ``<bundle>/bin`` al PATH (age.exe, age-keygen.exe)."""
+    """Antepone ``<bundle>/bin`` al PATH (``bundled_tool_names``)."""
     base = bundle_dir()
     if base is None:
         return
-    tools = base / "bin"
+    tools = base / BUNDLED_TOOLS_DIRNAME
     if not tools.is_dir():
         return
     env = os.environ if environ is None else environ
@@ -109,13 +129,36 @@ def add_bundled_tools_to_path(environ: dict[str, str] | None = None) -> None:
         env["PATH"] = os.pathsep.join(p for p in (str(tools), current) if p)
 
 
-def redirect_missing_streams(log_dir: Path) -> Path | None:
+def _stream_missing(stream: TextIO | None, *, replace_non_tty: bool) -> bool:
+    """True if the stream has to go to the log: it is None or, with
+    ``replace_non_tty``, it is not a terminal (``/dev/null`` from the
+    Finder, a pipe from a script)."""
+    if stream is None:
+        return True
+    if not replace_non_tty:
+        return False
+    try:
+        return not stream.isatty()
+    except (AttributeError, ValueError):
+        # Closed or a stream without isatty: nobody reads it.
+        return True
+
+
+def redirect_missing_streams(
+    log_dir: Path, *, replace_non_tty: bool = False
+) -> Path | None:
     """Si stdout/stderr son None (exe de ventana), los manda a un archivo.
+
+    Con ``replace_non_tty`` también manda al archivo los que no son una
+    terminal: la app de macOS abierta desde el Finder los recibe apuntando
+    a ``/dev/null``.
 
     Devuelve la ruta del log si redirigió. Si no se puede abrir el
     archivo, usa ``os.devnull``: mejor perder la salida que fallar.
     """
-    if sys.stdout is not None and sys.stderr is not None:
+    stdout_missing = _stream_missing(sys.stdout, replace_non_tty=replace_non_tty)
+    stderr_missing = _stream_missing(sys.stderr, replace_non_tty=replace_non_tty)
+    if not stdout_missing and not stderr_missing:
         return None
     path = log_dir / LAUNCHER_LOG
     stream: TextIO
@@ -126,9 +169,9 @@ def redirect_missing_streams(log_dir: Path) -> Path | None:
     except OSError:
         stream = open(os.devnull, "w", encoding="utf-8")
         path = Path(os.devnull)
-    if sys.stdout is None:
+    if stdout_missing:
         sys.stdout = stream
-    if sys.stderr is None:
+    if stderr_missing:
         sys.stderr = stream
     return path
 
@@ -161,9 +204,13 @@ def launcher_log_path() -> Path | None:
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    redirect_missing_streams(_log_dir())
+    backend = args[:1] == [BACKEND_FLAG]
+    # The backend keeps its streams: they are the supervisor's pipe.
+    redirect_missing_streams(
+        _log_dir(), replace_non_tty=not backend and sys.platform == Platform.MACOS
+    )
     add_bundled_tools_to_path()
-    if args[:1] == [BACKEND_FLAG]:
+    if backend:
         from ..__main__ import main as backend_main
 
         backend_main()

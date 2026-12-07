@@ -26,7 +26,7 @@ hiddenimports = collect_submodules("uvicorn") + [
 ]
 
 a = Analysis(
-    [str(HERE / "entry.py")],
+    [str(HERE.parent / "entry.py")],
     pathex=[str(HERE.parent.parent)],
     datas=datas,
     hiddenimports=hiddenimports,

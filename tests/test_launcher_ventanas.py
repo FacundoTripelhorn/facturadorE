@@ -269,3 +269,73 @@ def test_cambio_cancelado_espera_el_cierre_del_actual(programar):
     )
     assert cancelado is True
     assert cerrado.is_set()
+
+
+@pytest.fixture
+def en_macos(monkeypatch: pytest.MonkeyPatch) -> None:
+    from facturador.launcher.plataforma import Platform
+
+    monkeypatch.setattr(
+        "facturador.launcher.widgets.sys.platform", Platform.MACOS.value
+    )
+
+
+def _cmd_q(root: tkinter.Tk) -> None:
+    """Lo que hace Tk en macOS con Cmd+Q o Salir del menú de la app."""
+    from facturador.launcher.widgets import TK_MAC_QUIT
+
+    root.tk.call(TK_MAC_QUIT)
+
+
+def test_cmd_q_en_el_selector_cierra_como_la_x(
+    programar: Callable[[Callable[[tkinter.Tk], None]], None], en_macos: None
+) -> None:
+    programar(_cmd_q)
+    assert prompt_environment_gui(ENVIRONMENT_OPTIONS) is None
+
+
+def test_cmd_q_en_la_confirmacion_cancela(
+    programar: Callable[[Callable[[tkinter.Tk], None]], None], en_macos: None
+) -> None:
+    programar(_cmd_q)
+    assert prompt_production_confirm_gui() is False
+
+
+def test_cmd_q_mientras_arranca_cancela_y_apaga_el_backend(
+    programar: Callable[[Callable[[tkinter.Tk], None]], None], en_macos: None
+) -> None:
+    """Sin esto Tk termina el proceso y el backend que arrancaba queda vivo."""
+    soltar = threading.Event()
+    detenidos: list[str] = []
+
+    def _start() -> str:
+        soltar.wait(5)
+        return "listo"
+
+    def _stop() -> None:
+        detenidos.append("stop")
+        soltar.set()
+
+    programar(_cmd_q)
+    with pytest.raises(StartupCancelled):
+        _ConVentana().start(ArcaEnvironment.HOMO, _start, _stop)
+    assert detenidos and set(detenidos) == {"stop"}
+
+
+def test_entre_vistas_cmd_q_no_hace_nada(
+    programar: Callable[[Callable[[tkinter.Tk], None]], None], en_macos: None
+) -> None:
+    from facturador.launcher.widgets import cerrar_ventana, ventana
+
+    llamadas: list[str] = []
+    v = ventana()
+    try:
+        v.al_cerrar(lambda: llamadas.append("x"))
+        v.limpiar()
+        _cmd_q(v.root)
+        assert llamadas == []
+        v.al_cerrar(lambda: llamadas.append("x"))
+        _cmd_q(v.root)
+        assert llamadas == ["x"]
+    finally:
+        cerrar_ventana()

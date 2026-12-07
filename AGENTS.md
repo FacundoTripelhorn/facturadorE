@@ -57,7 +57,7 @@ Here `just build` builds the Docker image, and `just test` needs `age` and
 |---|---|
 | `docs/setup-homologacion.md` | Operator setup for homologación. |
 | `docs/setup-produccion.md` | Operator setup for production. |
-| `docs/windows-smoke-test.md` | The manual Windows checks CI cannot do. |
+| `docs/smoke-test.md` | The manual Windows and macOS checks CI cannot do. |
 | `docs/wsfex-gap-vs-error.md` | How the rebuild tells a missing voucher from an error. |
 | `docs/agent/architecture-graphs.md` | Mermaid diagrams for orientation; `docs/design.md` is authoritative. |
 | `skills/README.md`, `skills/arca-kb/` | Portable ARCA protocol knowledge, with sources. |
