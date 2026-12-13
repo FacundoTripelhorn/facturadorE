@@ -333,11 +333,18 @@ todas ellas. Todo se hace desde **Configuración → Backups**, sin terminal:
    ambientes. La parte privada nunca se muestra, no entra al seed y no sube
    a S3.
 2. **Agregar esta máquina** suma su clave pública a la lista del perfil.
-3. Para darle acceso a otra PC: copiar su clave pública (en esa PC,
+3. **Máquinas con acceso → Crear clave de recuperación.** Es una identidad
+   aparte de las PCs. La clave privada se muestra una sola vez: guardarla
+   fuera de la PC (gestor de contraseñas o impresa). La app no la guarda.
+   Solo la pública queda en la lista, con el comentario `# Recuperación`.
+   Sin ella, perder esta PC deja el backup de S3 sin poder abrirse. Generar
+   una nueva saca la anterior de los backups nuevos; las versiones viejas
+   del bucket todavía se abren con la clave anterior.
+4. Para darle acceso a otra PC: copiar su clave pública (en esa PC,
    Configuración → Backups → Esta máquina) y pegarla en **Máquinas con acceso
    al backup** de la PC que ya tiene el perfil. Cada clave lleva su nombre en
    la línea `# nombre` de arriba.
-4. **Hacer backup ahora** (o esperar: cada cambio en la lista dispara un
+5. **Hacer backup ahora** (o esperar: cada cambio en la lista dispara un
    backup). El estado muestra el último backup y si subió a S3 o quedó local.
 
 La lista local (`backups/recipients.txt` del perfil) es la que manda: cada
@@ -412,8 +419,9 @@ facturador/
   reconstruct.py # loop FEXGetCMP full/catch-up
   seed_import.py # identidad cert→env→CUIT→schema→integrity
   diagnostics.py # chequeos de la página Diagnóstico (¿se puede emitir?)
-  age_identity.py    # identidad age de esta máquina (app-data, nunca se lee la privada)
+  age_identity.py    # identidad age de esta máquina y clave de recuperación en memoria
   backup_machines.py # máquinas con acceso: alta/baja en recipients.txt
+  backup_access.py   # escribe la lista y genera la clave de recuperación
   schema.sql    # baseline del esquema (migración v1)
   migrations/   # runner versionado + schema_migrations
 docker/         # entrypoint del contenedor (ver Dockerfile y docker-compose.yml)

@@ -55,17 +55,22 @@ requires_age_keygen = pytest.mark.skipif(
 )
 
 
-def _backup_al_dia(api, *, con_identidad: bool = False) -> None:
+def _backup_al_dia(
+    api, *, con_identidad: bool = False, con_recuperacion: bool = True
+) -> None:
     conn = api.conn
     save_settings(
         conn, dataclasses.replace(load_settings(conn), backup_s3_bucket="mi-bucket")
     )
-    claves = [AGE_KEY]
+    partes: list[str] = []
+    if con_recuperacion:
+        partes.append(f"# Recuperación\n{AGE_KEY}\n")
+    else:
+        partes.append(f"{AGE_KEY}\n")
     if con_identidad:
-        claves.append(MachineIdentity.for_profile(_profile(api).paths).create())
-    recipients_path(_profile(api).paths).write_text(
-        "".join(f"{c}\n" for c in claves), encoding="utf-8"
-    )
+        clave = MachineIdentity.for_profile(_profile(api).paths).create()
+        partes.append(f"{clave}\n")
+    recipients_path(_profile(api).paths).write_text("".join(partes), encoding="utf-8")
     _write_settings(
         conn, {STATUS_KEY: "ok", LAST_SUCCESS_KEY: "2026-09-20T10:00:00+00:00"}
     )
@@ -181,6 +186,37 @@ def test_backup_fallido_es_aviso_sin_mostrar_el_error(api):
     assert backup.nivel is Nivel.AVISO
     assert "Falló el último intento" in backup.detalle
     assert "/ruta/secreta" not in api.get("/diagnostico").text
+
+
+def test_sin_s3_la_clave_de_recuperacion_no_avisa(api):
+    chequeo = _chequeo(
+        diagnosticar_perfil(_profile(api), api.conn), "Clave de recuperación"
+    )
+    assert chequeo.nivel is Nivel.OK
+    assert "Sin backup en S3" in chequeo.detalle
+
+
+def test_s3_sin_clave_de_recuperacion_es_aviso(api):
+    _backup_al_dia(api, con_recuperacion=False)
+    chequeo = _chequeo(
+        diagnosticar_perfil(_profile(api), api.conn), "Clave de recuperación"
+    )
+    assert chequeo.nivel is Nivel.AVISO
+    assert "no vas a poder abrir el backup" in chequeo.detalle
+    assert chequeo.accion is not None
+    assert chequeo.accion.enlace == "/configuracion?tab=maquinas"
+    pagina = api.get("/diagnostico")
+    assert "Si perdés esta PC, no vas a poder abrir el backup." in pagina.text
+    assert 'href="/configuracion?tab=maquinas"' in pagina.text
+
+
+def test_s3_con_clave_de_recuperacion_esta_ok(api):
+    _backup_al_dia(api)
+    chequeo = _chequeo(
+        diagnosticar_perfil(_profile(api), api.conn), "Clave de recuperación"
+    )
+    assert chequeo.nivel is Nivel.OK
+    assert "Guardada fuera de esta PC" in chequeo.detalle
 
 
 def test_backup_sin_recipients_es_aviso(api):

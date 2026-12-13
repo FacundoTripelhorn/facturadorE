@@ -24,6 +24,7 @@ from .age_identity import AgeIdentityError, MachineIdentity
 from .arca.events import load_events
 from .arca.wsaa import WsaaError
 from .arca.wsfex import WsfexClient, WsfexError
+from .backup_machines import clave_de_recuperacion
 from .certs import CertificateError, load_certificate_metadata
 from .constants import CBTE_TIPO_FACTURA_E, InvoiceStatus
 from .fiscal_identity import get_sealed_fiscal_cuit
@@ -101,6 +102,10 @@ def diagnosticar_perfil(
         _base_de_datos(conn),
         *_protegido("Comprobantes a reconciliar", lambda: _pendientes(conn)),
         *_protegido("Backup", lambda: _backup(profile, conn)),
+        *_protegido(
+            "Clave de recuperación",
+            lambda: _clave_de_recuperacion(profile, conn),
+        ),
         _identidad_de_esta_maquina(profile),
         _avisos_arca(profile),
     ]
@@ -343,6 +348,37 @@ def _backup(profile: EnvironmentProfile, conn: sqlite3.Connection) -> Chequeo:
         titulo,
         Nivel.AVISO,
         "Todavía no se subió ningún backup: se sube al cambiar la configuración.",
+    )
+
+
+def _hay_clave_de_recuperacion(profile: EnvironmentProfile) -> bool:
+    try:
+        texto = recipients_path(profile.paths).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    try:
+        return clave_de_recuperacion(texto) is not None
+    except SeedBackupError:
+        return False
+
+
+def _clave_de_recuperacion(
+    profile: EnvironmentProfile, conn: sqlite3.Connection
+) -> Chequeo:
+    """Aviso si el backup sale de la PC y no hay con qué abrirlo después."""
+    titulo = "Clave de recuperación"
+    if not load_settings(conn).backup_s3_bucket.strip():
+        return Chequeo(titulo, Nivel.OK, "Sin backup en S3.")
+    if _hay_clave_de_recuperacion(profile):
+        return Chequeo(titulo, Nivel.OK, "Guardada fuera de esta PC.")
+    return Chequeo(
+        titulo,
+        Nivel.AVISO,
+        "Si perdés esta PC, no vas a poder abrir el backup.",
+        Accion(
+            "Crear una clave de recuperación.",
+            enlace="/configuracion?tab=maquinas",
+        ),
     )
 
 

@@ -161,7 +161,10 @@ perfil nativo y no ve los `cert.*` que copiaste bajo `profiles/prod/`.
   difiere.
 - **Backups (seed).** ARCA es autoritativo; la DB y los PDFs son regenerables.
   El backup es un seed de configuración cifrado con `age` a las claves de
-  `backups/recipients.txt` (sin DB, sin secretos, sin comprobantes). Nativo:
+  `backups/recipients.txt` (sin DB, sin secretos, sin comprobantes). Además de
+  las PCs, una clave de recuperación —la privada se muestra una sola vez y no
+  se guarda en la PC— permite abrir ese backup si se pierde la máquina.
+  Nativo:
   `uv run python -m facturador.backup --env prod`; Docker:
   `uv run python -m facturador.backup --root ~/facturador/profiles/prod`.
   Escribe `backups/seed.age` (overwrite) y no sube nada: el upload a S3 lo

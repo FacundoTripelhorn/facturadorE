@@ -128,6 +128,62 @@ def agregar_maquina(
     )
 
 
+@router.post("/ui/configuracion/backup/recuperacion", response_class=HTMLResponse)
+def crear_clave_recuperacion(
+    request: Request,
+    service: ServiceDep,
+    reemplazar: str = Form(""),
+):
+    """Genera la clave y la muestra en esta respuesta. No redirige: la
+    privada no puede ir en la URL ni quedar guardada para un GET posterior."""
+    try:
+        if reemplazar:
+            privada = service.replace_recovery_key()
+        else:
+            privada = service.create_recovery_key()
+    except ServiceError as exc:
+        return _pagina_configuracion(
+            request,
+            service,
+            error=str(exc),
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+            tab=TabConfiguracion.MAQUINAS,
+        )
+    backup = _contexto_backups(service)
+    backup["clave_privada"] = privada
+    backup["reemplazo"] = bool(reemplazar)
+    return _pagina_configuracion(
+        request, service, backup=backup, tab=TabConfiguracion.MAQUINAS
+    )
+
+
+@router.post(
+    "/ui/configuracion/backup/recuperacion/cerrar", response_class=HTMLResponse
+)
+def cerrar_clave_recuperacion(
+    request: Request,
+    service: ServiceDep,
+    guarde: str = Form(""),
+):
+    """Cierra la pantalla de la privada. La clave ya no está en el server."""
+    if guarde != "1":
+        return _pagina_configuracion(
+            request,
+            service,
+            error=(
+                "Para cerrar, confirmá que guardaste la clave de recuperación "
+                "en un lugar seguro. Si no la copiaste, generá una nueva: "
+                "la anterior no se puede volver a mostrar."
+            ),
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+            tab=TabConfiguracion.MAQUINAS,
+        )
+    return RedirectResponse(
+        url_configuracion(TabConfiguracion.MAQUINAS),
+        status_code=HTTPStatus.SEE_OTHER,
+    )
+
+
 @router.post("/ui/configuracion/backup/maquinas/quitar", response_class=HTMLResponse)
 def quitar_maquina(request: Request, service: ServiceDep, clave: str = Form("")):
     try:

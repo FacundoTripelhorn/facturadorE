@@ -1,5 +1,59 @@
 <section class="card backups">
   <h2>Máquinas con acceso al backup</h2>
+  {% if backup.clave_privada %}
+  <div class="cuerpo revelar-clave">
+    <div class="panel aviso">
+      <div>Se muestra una sola vez. Si cerrás sin copiarla, no se puede volver
+      a ver: esta app no la guarda.</div>
+    </div>
+    <label for="clave_recuperacion_privada">Clave privada</label>
+    <div class="copiar-clave">
+      <textarea id="clave_recuperacion_privada" class="clave-age clave-secreta"
+                readonly rows="2" autocomplete="off" spellcheck="false"
+                autocapitalize="off">{{ backup.clave_privada }}</textarea>
+      <button type="button" class="secundario"
+              data-copiar="clave_recuperacion_privada">Copiar</button>
+    </div>
+    <p class="nota">Guardala fuera de esta PC, en un gestor de contraseñas o
+    impresa. Con ella se abre el backup en una PC nueva. La clave pública ya
+    quedó en la lista y el backup se está actualizando.</p>
+    {% if backup.reemplazo %}
+    <p class="nota">La clave anterior deja de servir para los backups nuevos.
+    Las versiones viejas del bucket todavía se abren con ella.</p>
+    {% endif %}
+    <form method="post" action="/ui/configuracion/backup/recuperacion/cerrar">
+      {% include "_csrf_field.html" %}
+      <label class="check" for="guarde_clave">
+        <input id="guarde_clave" type="checkbox" name="guarde" value="1" required>
+        La guardé en un lugar seguro
+      </label>
+      <button type="submit" id="cerrar_clave">Cerrar</button>
+    </form>
+  </div>
+  {% elif not backup.hay_recuperacion %}
+  <div class="cuerpo">
+    <div class="panel aviso">
+      <div>Si perdés esta PC, no vas a poder abrir el backup.</div>
+    </div>
+    <form method="post" action="/ui/configuracion/backup/recuperacion"
+          onsubmit="var f=this; setTimeout(function(){ var b=f.querySelector('button'); if(b) b.disabled=true; }, 0);">
+      {% include "_csrf_field.html" %}
+      <button type="submit">Crear clave de recuperación</button>
+    </form>
+  </div>
+  {% else %}
+  <div class="cuerpo">
+    <p class="nota">Generar una nueva saca la pública anterior de la lista:
+    deja de servir para los backups nuevos. Las versiones viejas del bucket
+    todavía se abren con ella.</p>
+    <form method="post" action="/ui/configuracion/backup/recuperacion"
+          onsubmit="return confirm('La clave anterior deja de servir para los backups nuevos. Las versiones viejas del bucket todavía se abren con ella. ¿Generar una nueva?')">
+      {% include "_csrf_field.html" %}
+      <input type="hidden" name="reemplazar" value="1">
+      <button type="submit">Generar una nueva clave de recuperación</button>
+    </form>
+  </div>
+  {% endif %}
   {% if backup.error_maquinas %}
   <div class="cuerpo">
     <div class="panel error"><div>{{ backup.error_maquinas }}</div></div>
@@ -10,14 +64,20 @@
       <thead><tr><th>Nombre</th><th>Clave</th><th></th></tr></thead>
       <tbody>
         {% for m in backup.maquinas %}
-        <tr>
-          <td>{{ m.nombre or "Sin nombre" }}
-            {% if m.clave == backup.clave_propia %}<span class="badge neutro">Esta máquina</span>{% endif %}</td>
+        <tr{% if m.es_recuperacion %} class="recuperacion"{% endif %}>
+          <td>
+            {% if m.es_recuperacion %}
+            <span class="nombre-recuperacion">Clave de recuperación</span>
+            {% else %}
+            {{ m.nombre or "Sin nombre" }}
+            {% if m.clave == backup.clave_propia %}<span class="badge neutro">Esta máquina</span>{% endif %}
+            {% endif %}
+          </td>
           <td><span class="clave-age" title="{{ m.clave }}">{{ m.clave_corta }}</span></td>
           <td>
             {% if backup.maquinas | length > 1 %}
             <form method="post" action="/ui/configuracion/backup/maquinas/quitar"
-                  onsubmit="return confirm('{% if m.clave == backup.clave_propia %}Es la clave de esta máquina: después del próximo backup no va a poder restaurarlo. ¿Quitarla igual?{% else %}¿Quitar esta máquina? Después del próximo backup no va a poder restaurarlo.{% endif %}')">
+                  onsubmit="return confirm('{% if m.es_recuperacion %}Si quitás la clave de recuperación y perdés esta PC, no vas a poder abrir el backup. Los backups nuevos solo se van a poder abrir con las máquinas que queden. Las versiones viejas del bucket todavía se abren con esta clave. ¿Quitarla igual?{% elif m.clave == backup.clave_propia %}Es la clave de esta máquina: después del próximo backup no va a poder restaurarlo. ¿Quitarla igual?{% else %}¿Quitar esta máquina? Después del próximo backup no va a poder restaurarlo.{% endif %}')">
               {% include "_csrf_field.html" %}
               <input type="hidden" name="clave" value="{{ m.clave }}">
               <button type="submit" class="secundario">Quitar</button>

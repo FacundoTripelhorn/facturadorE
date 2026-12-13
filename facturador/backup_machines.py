@@ -2,9 +2,11 @@
 
 Cada máquina es una clave pública ``age1…``; su nombre es la línea
 ``# nombre`` que está justo arriba de la clave (si no hay, "Sin nombre").
-Agregar y quitar devuelven el texto nuevo con el resto del archivo tal
-cual (comentarios incluidos); quien llama lo escribe con
-``SeedBackupCoordinator.replace_recipients``, que dispara un solo backup.
+La clave de recuperación usa el nombre reservado ``Recuperación``: no es
+una PC, y en la lista se muestra aparte. Agregar y quitar devuelven el
+texto nuevo con el resto del archivo tal cual (comentarios incluidos);
+quien llama lo escribe con ``SeedBackupCoordinator.replace_recipients``,
+que dispara un solo backup.
 
 La lista local es la que manda: el upload pisa la de S3 con esta.
 """
@@ -18,6 +20,8 @@ from .age_identity import is_public_key
 from .seed_backup import parse_recipients
 
 NOMBRE_MAX = 80
+# Comentario de la línea de arriba de la pública. Reservado: no es una PC.
+NOMBRE_RECUPERACION = "Recuperación"
 
 
 class MaquinasError(ValueError):
@@ -32,6 +36,10 @@ class Maquina:
     @property
     def clave_corta(self) -> str:
         return f"{self.clave[:12]}…{self.clave[-6:]}"
+
+    @property
+    def es_recuperacion(self) -> bool:
+        return self.nombre == NOMBRE_RECUPERACION
 
 
 def _clave_de_linea(linea: str) -> str | None:
@@ -80,6 +88,13 @@ def listar_maquinas(texto: str) -> list[Maquina]:
     return maquinas
 
 
+def _entrada(texto: str, *, nombre: str, clave: str) -> str:
+    base = texto if texto == "" or texto.endswith("\n") else texto + "\n"
+    if nombre:
+        return base + f"# {nombre}\n{clave}\n"
+    return base + f"{clave}\n"
+
+
 def agregar_maquina(texto: str, *, nombre: str, clave: str) -> str:
     """Texto nuevo con la clave al final y su ``# nombre`` arriba."""
     clave = clave.strip()
@@ -93,18 +108,47 @@ def agregar_maquina(texto: str, *, nombre: str, clave: str) -> str:
     if clave in parse_recipients(texto):
         raise MaquinasError("Esa clave ya está en la lista.")
     nombre = limpiar_nombre(nombre)
-    base = texto if texto == "" or texto.endswith("\n") else texto + "\n"
-    entrada = f"# {nombre}\n{clave}\n" if nombre else f"{clave}\n"
-    return base + entrada
+    if nombre.casefold() == NOMBRE_RECUPERACION.casefold():
+        raise MaquinasError("Ese nombre está reservado para la clave de recuperación.")
+    return _entrada(texto, nombre=nombre, clave=clave)
 
 
-def quitar_maquina(texto: str, *, clave: str) -> str:
+def clave_de_recuperacion(texto: str) -> str | None:
+    """La pública marcada ``# Recuperación``, o None si no hay."""
+    for maquina in listar_maquinas(texto):
+        if maquina.es_recuperacion:
+            return maquina.clave
+    return None
+
+
+def poner_clave_recuperacion(
+    texto: str, *, clave: str, anterior: str | None = None
+) -> str:
+    """Deja una sola clave de recuperación, conservando el resto del archivo.
+
+    Con ``anterior``, saca esa pública (aunque sea la única) y agrega la
+    nueva. Sin ``anterior``, rechaza si ya había una. Un solo texto: quien
+    llama dispara un solo backup.
+    """
+    clave = clave.strip().lower()
+    if not is_public_key(clave):
+        raise MaquinasError("La clave de recuperación no es una clave pública age.")
+    if anterior is not None:
+        texto = quitar_maquina(texto, clave=anterior, permitir_ultima=True)
+    elif clave_de_recuperacion(texto) is not None:
+        raise MaquinasError("Ya hay una clave de recuperación.")
+    if clave in parse_recipients(texto):
+        raise MaquinasError("Esa clave ya está en la lista.")
+    return _entrada(texto, nombre=NOMBRE_RECUPERACION, clave=clave)
+
+
+def quitar_maquina(texto: str, *, clave: str, permitir_ultima: bool = False) -> str:
     """Texto nuevo sin la clave ni su ``# nombre``; el resto queda igual."""
     clave = clave.strip()
     claves = parse_recipients(texto)
     if clave not in claves:
         raise MaquinasError("Esa máquina ya no está en la lista.")
-    if len(claves) == 1:
+    if len(claves) == 1 and not permitir_ultima:
         raise MaquinasError(
             "No se puede quitar la última máquina: sin ninguna clave el "
             "backup no se puede cifrar."

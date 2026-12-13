@@ -141,6 +141,9 @@ def _contexto_backups(
         "error_identidad": error_identidad,
         "propia_en_lista": any(m.clave == clave_propia for m in maquinas),
         "maquinas": maquinas,
+        "hay_recuperacion": any(m.es_recuperacion for m in maquinas),
+        "clave_privada": None,
+        "reemplazo": False,
         "error_maquinas": error_maquinas,
         "estado": _estado_backup(service.get_seed_backup_state()),
         # Vacío: casi siempre se pega la clave de OTRA PC, y con el nombre

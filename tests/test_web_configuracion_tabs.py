@@ -61,7 +61,11 @@ def _activas(texto: str) -> list[str]:
 def _preparar_backup(api, monkeypatch):
     """Con la lista de máquinas no vacía se ofrece "Hacer backup ahora"."""
     maquina = SimpleNamespace(
-        nombre="PC", clave=KEY_A, clave_corta="age1ql3z…", clave_larga=KEY_A
+        nombre="PC",
+        clave=KEY_A,
+        clave_corta="age1ql3z…",
+        clave_larga=KEY_A,
+        es_recuperacion=False,
     )
     monkeypatch.setattr(InvoiceService, "list_backup_machines", lambda self: [maquina])
     monkeypatch.setattr(InvoiceService, "machine_public_key", lambda self: KEY_A)
