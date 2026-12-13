@@ -571,6 +571,8 @@ input[aria-invalid="true"] { border-color: var(--error); }
 .backups .cuerpo + h3.seccion, .backups .vacio + .cuerpo,
 .backups .tabla-scroll + .cuerpo { border-top: 1px solid var(--borde); }
 .backups .panel + form button { margin-top: 0; }
+.acciones-credenciales { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.acciones-credenciales form { margin: 0; }
 .backups h3.seccion + .cuerpo { padding-top: .25rem; }
 .backups h3.seccion .sub { color: var(--tinta-suave); font-weight: 450; font-size: .82rem; }
 .backups .vacio { padding: 1.25rem 1.5rem; }

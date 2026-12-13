@@ -74,6 +74,7 @@ class Settings:
     emisor: Emisor = Emisor()
     backup_s3_bucket: str = ""  # vacío => el backup queda solo local
     backup_s3_prefix: str = BACKUP_PREFIX_DEFAULT
+    backup_s3_region: str = ""  # obligatoria si hay bucket; no es un secreto
 
 
 def _parse_puntos_venta(raw_value: str) -> tuple[int, ...]:
@@ -167,6 +168,7 @@ def load_settings(conn: sqlite3.Connection) -> Settings:
         emisor=Emisor() if row is None else _row_to_emisor(row),
         backup_s3_bucket=raw.get("backup_s3_bucket", ""),
         backup_s3_prefix=raw.get("backup_s3_prefix") or BACKUP_PREFIX_DEFAULT,
+        backup_s3_region=(raw.get("backup_s3_region") or "").strip(),
     )
 
 
@@ -205,5 +207,6 @@ def save_settings(conn: sqlite3.Connection, settings: Settings) -> None:
         {
             "backup_s3_bucket": settings.backup_s3_bucket,
             "backup_s3_prefix": settings.backup_s3_prefix,
+            "backup_s3_region": settings.backup_s3_region,
         },
     )

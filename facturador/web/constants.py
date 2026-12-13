@@ -75,6 +75,9 @@ class AvisoConfiguracion(StrEnum):
     MAQUINA = "maquina"
     MAQUINA_QUITADA = "maquina_quitada"
     BACKUP_HECHO = "backup_hecho"
+    CREDENCIALES = "credenciales"
+    CREDENCIALES_QUITADAS = "credenciales_quitadas"
+    CONEXION = "conexion"
 
 
 class AvisoInicio(StrEnum):
@@ -95,6 +98,12 @@ class ErrorConfiguracion(StrEnum):
     redirect (el detalle queda en el log, no en la URL)."""
 
     BACKUP = "backup"
+    CONEXION_CREDENCIALES = "conexion_credenciales"
+    CONEXION_DENEGADO = "conexion_denegado"
+    CONEXION_BUCKET = "conexion_bucket"
+    CONEXION_REGION = "conexion_region"
+    CONEXION_RED = "conexion_red"
+    CONEXION = "conexion"
 
 
 class TabConfiguracion(StrEnum):

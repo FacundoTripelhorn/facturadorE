@@ -12,8 +12,16 @@ from pydantic import ValidationError
 
 from ...api.deps import ServiceDep
 from ...backup_machines import nombre_del_equipo
+from ...backup_s3 import (
+    BackupS3Error,
+    guardar_credenciales_aws,
+    probar_conexion_s3,
+    quitar_credenciales_aws,
+)
+from ...s3_seed import ErrorConexionS3
 from ...schemas import (
     BackupSettingsIn,
+    CredencialesAwsIn,
 )
 from ...seed_backup_sync import SeedBackupStatus
 from ...service import (
@@ -36,30 +44,141 @@ from .configuracion import (
 router = APIRouter()
 
 
+def _mensaje_validacion(exc: ValidationError) -> str:
+    """Solo ``msg``. El input (y el secret) no entra al texto."""
+    partes: list[str] = []
+    for error in exc.errors():
+        msg = str(error["msg"])
+        prefijo = "Value error, "
+        if msg.startswith(prefijo):
+            msg = msg[len(prefijo) :]
+        partes.append(msg)
+    return "; ".join(partes)
+
+
+_ERROR_CONEXION: dict[str, ErrorConfiguracion] = {
+    "credenciales": ErrorConfiguracion.CONEXION_CREDENCIALES,
+    "denegado": ErrorConfiguracion.CONEXION_DENEGADO,
+    "bucket": ErrorConfiguracion.CONEXION_BUCKET,
+    "region": ErrorConfiguracion.CONEXION_REGION,
+    "conexion": ErrorConfiguracion.CONEXION_RED,
+    "otro": ErrorConfiguracion.CONEXION,
+}
+
+
 @router.post("/ui/configuracion/backup", response_class=HTMLResponse)
 def guardar_backup(
     request: Request,
     service: ServiceDep,
     backup_s3_bucket: str = Form(""),
     backup_s3_prefix: str = Form(BACKUP_PREFIX_DEFAULT),
+    backup_s3_region: str = Form(""),
 ):
     try:
         payload = BackupSettingsIn(
             backup_s3_bucket=backup_s3_bucket,
             backup_s3_prefix=backup_s3_prefix,
+            backup_s3_region=backup_s3_region,
         )
     except ValidationError as exc:
-        detalles = "; ".join(e["msg"] for e in exc.errors())
         return _pagina_configuracion(
             request,
             service,
-            error=f"Datos inválidos: {detalles}",
+            error=f"Datos inválidos: {_mensaje_validacion(exc)}",
             status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
             tab=TabConfiguracion.S3,
         )
     service.update_backup_settings(payload)
     return RedirectResponse(
         url_configuracion(TabConfiguracion.S3, aviso=AvisoConfiguracion.BACKUP),
+        status_code=HTTPStatus.SEE_OTHER,
+    )
+
+
+@router.post("/ui/configuracion/backup/credenciales", response_class=HTMLResponse)
+def guardar_credenciales(
+    request: Request,
+    service: ServiceDep,
+    aws_access_key_id: str = Form(""),
+    aws_secret_access_key: str = Form(""),
+):
+    try:
+        payload = CredencialesAwsIn(
+            aws_access_key_id=aws_access_key_id,
+            aws_secret_access_key=aws_secret_access_key,
+        )
+    except ValidationError as exc:
+        return _pagina_configuracion(
+            request,
+            service,
+            error=f"Datos inválidos: {_mensaje_validacion(exc)}",
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+            tab=TabConfiguracion.S3,
+            reemplazar=True,
+        )
+    try:
+        guardar_credenciales_aws(
+            payload.aws_access_key_id, payload.aws_secret_access_key
+        )
+    except BackupS3Error as exc:
+        return _pagina_configuracion(
+            request,
+            service,
+            error=str(exc),
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+            tab=TabConfiguracion.S3,
+            reemplazar=True,
+        )
+    return RedirectResponse(
+        url_configuracion(TabConfiguracion.S3, aviso=AvisoConfiguracion.CREDENCIALES),
+        status_code=HTTPStatus.SEE_OTHER,
+    )
+
+
+@router.post(
+    "/ui/configuracion/backup/credenciales/quitar", response_class=HTMLResponse
+)
+def quitar_credenciales_de_aws(request: Request, service: ServiceDep):
+    try:
+        quitar_credenciales_aws()
+    except BackupS3Error as exc:
+        return _pagina_configuracion(
+            request,
+            service,
+            error=str(exc),
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+            tab=TabConfiguracion.S3,
+        )
+    return RedirectResponse(
+        url_configuracion(
+            TabConfiguracion.S3, aviso=AvisoConfiguracion.CREDENCIALES_QUITADAS
+        ),
+        status_code=HTTPStatus.SEE_OTHER,
+    )
+
+
+@router.post("/ui/configuracion/backup/probar", response_class=HTMLResponse)
+def probar_conexion_desde_la_ui(request: Request, service: ServiceDep):
+    try:
+        probar_conexion_s3(service.conn, service.config.env)
+    except ErrorConexionS3 as exc:
+        return RedirectResponse(
+            url_configuracion(
+                TabConfiguracion.S3,
+                error=_ERROR_CONEXION.get(exc.codigo, ErrorConfiguracion.CONEXION),
+            ),
+            status_code=HTTPStatus.SEE_OTHER,
+        )
+    except BackupS3Error as exc:
+        return _pagina_configuracion(
+            request,
+            service,
+            error=str(exc),
+            status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+            tab=TabConfiguracion.S3,
+        )
+    return RedirectResponse(
+        url_configuracion(TabConfiguracion.S3, aviso=AvisoConfiguracion.CONEXION),
         status_code=HTTPStatus.SEE_OTHER,
     )
 

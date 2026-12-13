@@ -57,7 +57,7 @@ finishing.
 | Setup state / onboarding guard | `facturador/setup.py`, `facturador/api/setup_guard.py`, `facturador/api/setup.py`, `facturador/api/app.py` | `uv run pytest tests/test_setup.py tests/test_config.py` |
 | SQLite settings / emisor | `facturador/settings.py`, `facturador/repo/settings.py`, `facturador/repo/emisores.py` | `uv run pytest tests/test_settings.py` |
 | Seed backup / restore + rebuild | `facturador/seed_backup.py`, `facturador/backup.py`, `facturador/restore.py`, `facturador/reconstruct.py`, `facturador/seed_import.py` | `uv run pytest tests/test_seed_backup.py tests/test_backup.py tests/test_reconstruct.py` |
-| S3 seed storage adapter | `facturador/s3_seed.py` | `uv run pytest tests/test_s3_seed.py` |
+| S3 seed storage adapter | `facturador/s3_seed.py`, `facturador/aws_credentials.py` | `uv run pytest tests/test_s3_seed.py tests/test_s3_moto.py tests/test_aws_credentials.py` |
 | Seed backup trigger / retry | `facturador/seed_backup_sync.py`, `facturador/api/backup.py`, `facturador/service.py` | `uv run pytest tests/test_seed_backup_sync.py` |
 | Schema / migrations | `facturador/schema.sql`, `facturador/migrations/`, `facturador/db.py` | `uv run pytest tests/test_migrations.py` then full `uv run pytest` (many modules touch the DB) |
 | Docker / launchers / profiles | `Dockerfile`, `docker-compose.yml`, `docker/`, `facturador/launcher/`, `facturador/profile.py`, `scripts/launch.*` | `uv run pytest tests/test_launcher.py tests/test_launcher_tema.py tests/test_launcher_progreso.py tests/test_launcher_ventanas.py tests/test_profile.py tests/test_profile_isolation.py` (the window tests skip without Tk or a display; run them under Xvfb with a Python that has Tk); `docker build -t facturador:ci .` if image/entrypoint changed |

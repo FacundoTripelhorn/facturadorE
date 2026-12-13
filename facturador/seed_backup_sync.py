@@ -25,6 +25,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
+from .aws_credentials import perfil_para_cliente
 from .db import connect as connect_db
 from .fiscal_identity import get_sealed_fiscal_cuit
 from .profile import ProfilePaths
@@ -228,7 +229,15 @@ def run_seed_backup(
         cuit=cuit,
         environment=environment,
     )
-    adapter = S3SeedAdapter(location, store)
+    # Con un store inyectado (tests) no hace falta región ni perfil.
+    region = settings.backup_s3_region.strip()
+    profile = None if store is not None else perfil_para_cliente()
+    adapter = S3SeedAdapter(
+        location,
+        store,
+        region_name=region or None,
+        profile_name=profile,
+    )
     ciphertext = archive.read_bytes()
     uri = adapter.put_seed(ciphertext)
     # Keep recipients.txt in S3 aligned with the local list.

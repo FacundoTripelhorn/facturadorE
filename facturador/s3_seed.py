@@ -15,23 +15,29 @@ complete ciphertext — no multipart, no partial object left behind).
 ``# comment`` lines). Public keys are not secret; the file is readable from
 a machine that cannot yet decrypt the seed (new-machine bootstrap).
 
-Bucket and prefix come from profile configuration (``Settings.backup_s3_*``),
-never hardcoded. Object keys expose only the semi-public CUIT and environment
-— never passphrases, private keys, or ciphertext metadata.
+Bucket, prefix and region come from profile configuration
+(``Settings.backup_s3_*``), never hardcoded. The region is not a secret.
+Object keys expose only the semi-public CUIT and environment — never
+passphrases, private keys, or ciphertext metadata.
 
 **Bucket versioning:** enable S3 versioning on the user-owned private bucket.
 Overwrite safety is the bucket's version history; this adapter has no
 in-app version / listing / recency logic.
 
-**Credentials (minimal scope):** the boto3 client uses the standard AWS
-credential chain (environment variables, shared credentials file, or
-instance/role credentials). Grant the IAM principal only::
+**Credentials:** loaded in Configuración → S3 and written to the shared AWS
+credentials file under the ``[facturadore]`` profile (see
+``aws_credentials``). The secret is not stored in the database, the seed,
+S3, logs or HTTP responses. The client is created with that profile's keys
+and ``region_name``. If the profile is absent, the client uses the standard
+AWS chain (environment variables, default profile). Grant the IAM principal::
 
     s3:GetObject, s3:PutObject
 
-on ``arn:aws:s3:::<bucket>/<prefix>/*`` (and ``s3:ListBucket`` only if an
-operator tool needs it — this adapter does not list). Block Public Access
-on the bucket. Do not put secrets in object keys or user-defined metadata.
+on ``arn:aws:s3:::<bucket>/<prefix>/*``. ``s3:DeleteObject`` is optional:
+without it, the connection probe leaves one small object at a fixed key
+and overwrites it on the next probe. This adapter does not list. Block
+Public Access on the bucket. Do not put secrets in object keys or
+user-defined metadata.
 """
 
 from __future__ import annotations
@@ -50,6 +56,69 @@ logger = logging.getLogger(__name__)
 
 SEED_OBJECT_NAME = "seed.age"
 RECIPIENTS_OBJECT_NAME = "recipients.txt"
+# Objeto fijo de "Probar conexión". Si no hay s3:DeleteObject se vuelve a
+# escribir siempre en esta clave y no se borra.
+CONEXION_OBJECT_NAME = "conexion"
+CONEXION_BODY = b"facturador-conexion\n"
+
+# Códigos que la pantalla de Configuración muestra tal cual. Ninguno incluye
+# el texto crudo de AWS (puede traer el pedido firmado).
+MENSAJES_CONEXION: dict[str, str] = {
+    "credenciales": "Credenciales inválidas. Revisá el access key y el secret.",
+    "denegado": (
+        "Acceso denegado. El usuario no puede escribir o leer "
+        "en ese prefijo del bucket."
+    ),
+    "bucket": "El bucket no existe.",
+    "region": "La región es incorrecta.",
+    "conexion": "Sin conexión con AWS.",
+    "otro": "No se pudo probar la conexión con S3.",
+}
+
+_CODIGOS_CREDENCIALES = frozenset(
+    {
+        "InvalidAccessKeyId",
+        "SignatureDoesNotMatch",
+        "InvalidClientTokenId",
+        "UnrecognizedClientException",
+        "AuthFailure",
+        "ExpiredToken",
+        "InvalidToken",
+        "IncompleteSignature",
+        "MissingAuthenticationToken",
+        "InvalidSignatureException",
+    }
+)
+_CODIGOS_DENEGADO = frozenset({"AccessDenied", "AllAccessDisabled"})
+_CODIGOS_BUCKET = frozenset({"NoSuchBucket"})
+_CODIGOS_REGION = frozenset(
+    {
+        "PermanentRedirect",
+        "AuthorizationHeaderMalformed",
+        "IllegalLocationConstraintException",
+        "InvalidLocationConstraint",
+    }
+)
+_NOMBRES_CREDENCIALES = frozenset(
+    {
+        "NoCredentialsError",
+        "PartialCredentialsError",
+        "CredentialRetrievalError",
+        "ProfileNotFound",
+    }
+)
+_NOMBRES_CONEXION = frozenset(
+    {
+        "EndpointConnectionError",
+        "ConnectTimeoutError",
+        "ReadTimeoutError",
+        "ConnectionClosedError",
+        "ProxyConnectionError",
+        "NewConnectionError",
+        "ConnectTimeout",
+        "ReadTimeout",
+    }
+)
 
 _CUIT_RE = re.compile(r"^\d{11}$")
 # Bech32 age recipient keys are typically `age1` + ~58 chars; keep a
@@ -94,6 +163,18 @@ class S3SeedPermanentError(S3SeedError):
 
 class S3SeedTransientError(S3SeedError):
     """Retryable failure that exhausted the backoff budget."""
+
+
+class ErrorConexionS3(S3SeedError):
+    """Fallo de "Probar conexión", ya traducido. ``codigo`` elige el texto."""
+
+    def __init__(self, codigo: str) -> None:
+        self.codigo = codigo if codigo in MENSAJES_CONEXION else "otro"
+        super().__init__(MENSAJES_CONEXION[self.codigo])
+
+    @property
+    def mensaje(self) -> str:
+        return MENSAJES_CONEXION[self.codigo]
 
 
 @runtime_checkable
@@ -174,6 +255,21 @@ class SeedLocation:
     def recipients_key(self) -> str:
         return self.key_for(RECIPIENTS_OBJECT_NAME)
 
+    @property
+    def conexion_key(self) -> str:
+        """Clave fija del objeto de prueba, bajo ``{prefix}/{cuit}/{env}/``."""
+        parts = [
+            p
+            for p in (
+                self.prefix,
+                self.cuit,
+                self.environment.value,
+                CONEXION_OBJECT_NAME,
+            )
+            if p
+        ]
+        return "/".join(parts)
+
     def uri_for(self, object_name: str) -> str:
         return f"s3://{self.bucket}/{self.key_for(object_name)}"
 
@@ -250,19 +346,79 @@ class _S3Client(Protocol):
     def get_object(self, *, Bucket: str, Key: str) -> dict[str, object]: ...
 
 
+class _CuerpoLegible(Protocol):
+    def read(self) -> bytes | memoryview: ...
+
+
+class _ClienteConexion(Protocol):
+    """put/get/delete de la prueba de conexión."""
+
+    def put_object(self, *, Bucket: str, Key: str, Body: bytes) -> object: ...
+
+    def get_object(self, *, Bucket: str, Key: str) -> dict[str, object]: ...
+
+    def delete_object(self, *, Bucket: str, Key: str) -> object: ...
+
+
+def crear_cliente_s3(*, region_name: str, profile_name: str | None) -> _S3Client:
+    """Cliente S3 con región y, si existe, las claves del perfil de la app.
+
+    Las claves se pasan explícitas: en boto3 las variables de entorno pisan
+    a ``profile_name``, y las credenciales cargadas en la app tienen que
+    ganar. Sin perfil, queda la cadena estándar.
+    """
+    region = region_name.strip()
+    if not region:
+        raise S3SeedConfigError(
+            "Falta la región del bucket S3. Completala en Configuración."
+        )
+    try:
+        import boto3
+    except ImportError as exc:  # pragma: no cover - env without dep
+        raise S3SeedPermanentError(
+            "boto3 is required for S3 seed storage. "
+            "Install project dependencies with `uv sync`."
+        ) from exc
+    if profile_name:
+        # Import local para no acoplar el armado del archivo al import de boto.
+        from .aws_credentials import claves_del_perfil
+
+        claves = claves_del_perfil()
+        if claves is None:
+            raise S3SeedConfigError(
+                "El perfil de credenciales de la app no está completo."
+            )
+        access_key_id, secret = claves
+        return cast(
+            _S3Client,
+            boto3.client(
+                "s3",
+                region_name=region,
+                aws_access_key_id=access_key_id,
+                aws_secret_access_key=secret,
+            ),
+        )
+    return cast(_S3Client, boto3.client("s3", region_name=region))
+
+
 class Boto3ObjectStore:
     """Thin boto3 wrapper: one complete PutObject / GetObject per call."""
 
-    def __init__(self, client: _S3Client | None = None) -> None:
+    def __init__(
+        self,
+        client: _S3Client | None = None,
+        *,
+        region_name: str | None = None,
+        profile_name: str | None = None,
+    ) -> None:
         if client is None:
-            try:
-                import boto3
-            except ImportError as exc:  # pragma: no cover - env without dep
-                raise S3SeedPermanentError(
-                    "boto3 is required for S3 seed storage. "
-                    "Install project dependencies with `uv sync`."
-                ) from exc
-            client = boto3.client("s3")
+            if not region_name or not region_name.strip():
+                raise S3SeedConfigError(
+                    "Falta la región del bucket S3. Completala en Configuración."
+                )
+            client = crear_cliente_s3(
+                region_name=region_name, profile_name=profile_name
+            )
         self._client: _S3Client = client
 
     def put(self, bucket: str, key: str, body: bytes) -> None:
@@ -339,6 +495,8 @@ class S3SeedAdapter:
         location: SeedLocation,
         store: ObjectStore | None = None,
         *,
+        region_name: str | None = None,
+        profile_name: str | None = None,
         max_attempts: int = DEFAULT_MAX_ATTEMPTS,
         backoff_base_s: float = DEFAULT_BACKOFF_BASE_S,
         sleep: Callable[[float], None] = time.sleep,
@@ -346,7 +504,11 @@ class S3SeedAdapter:
         if max_attempts < 1:
             raise S3SeedConfigError("max_attempts must be >= 1")
         self.location = location
-        self._store = store if store is not None else Boto3ObjectStore()
+        self._store = (
+            store
+            if store is not None
+            else Boto3ObjectStore(region_name=region_name, profile_name=profile_name)
+        )
         self._max_attempts = max_attempts
         self._backoff_base_s = backoff_base_s
         self._sleep = sleep
@@ -447,3 +609,89 @@ class S3SeedAdapter:
         raise S3SeedTransientError(
             f"{action} failed after {self._max_attempts} attempts: {last_transient}"
         ) from last_transient
+
+
+def clasificar_error_s3(exc: BaseException) -> str:
+    """Código de :data:`MENSAJES_CONEXION` para un error de boto/botocore.
+
+    No usa el texto de la excepción: puede incluir el pedido firmado.
+    """
+    nombre = type(exc).__name__
+    if nombre in _NOMBRES_CONEXION or isinstance(exc, ConnectionError | TimeoutError):
+        return "conexion"
+    if nombre in _NOMBRES_CREDENCIALES:
+        return "credenciales"
+    codigo, status = _codigo_http(exc)
+    if codigo in _CODIGOS_CREDENCIALES or nombre in _CODIGOS_CREDENCIALES:
+        return "credenciales"
+    if codigo in _CODIGOS_REGION or status == 301:
+        return "region"
+    if codigo in _CODIGOS_BUCKET:
+        return "bucket"
+    if codigo in _CODIGOS_DENEGADO or status == 403:
+        return "denegado"
+    if codigo in _TRANSIENT_ERROR_CODES or status in _TRANSIENT_HTTP_STATUS:
+        return "conexion"
+    return "otro"
+
+
+def _codigo_http(exc: BaseException) -> tuple[str, int | None]:
+    respuesta = getattr(exc, "response", None)
+    if not isinstance(respuesta, dict):
+        return "", None
+    err = respuesta.get("Error") or {}
+    codigo = str(err.get("Code") or "") if isinstance(err, dict) else ""
+    meta = respuesta.get("ResponseMetadata") or {}
+    status = meta.get("HTTPStatusCode") if isinstance(meta, dict) else None
+    return codigo, status if isinstance(status, int) else None
+
+
+def probar_conexion(
+    location: SeedLocation,
+    *,
+    region_name: str,
+    profile_name: str | None,
+    client: _ClienteConexion | None = None,
+) -> None:
+    """Escribe, lee y borra un objeto chico en la clave fija de prueba.
+
+    Si borrar responde acceso denegado, la prueba igual es correcta: el
+    objeto queda y la próxima prueba lo pisa.
+    """
+    s3: _ClienteConexion = (
+        client
+        if client is not None
+        else cast(
+            _ClienteConexion,
+            crear_cliente_s3(region_name=region_name, profile_name=profile_name),
+        )
+    )
+    bucket = location.bucket
+    key = location.conexion_key
+    try:
+        s3.put_object(Bucket=bucket, Key=key, Body=CONEXION_BODY)
+        respuesta = s3.get_object(Bucket=bucket, Key=key)
+        leido = cast(_CuerpoLegible, respuesta["Body"]).read()
+    except ErrorConexionS3:
+        raise
+    except Exception as exc:
+        raise _error_conexion(exc) from None
+    if isinstance(leido, memoryview):
+        leido = leido.tobytes()
+    elif not isinstance(leido, bytes):
+        leido = bytes(leido)
+    if leido != CONEXION_BODY:
+        raise ErrorConexionS3("otro")
+    try:
+        s3.delete_object(Bucket=bucket, Key=key)
+    except Exception as exc:
+        if clasificar_error_s3(exc) == "denegado":
+            return
+        raise _error_conexion(exc) from None
+
+
+def _error_conexion(exc: BaseException) -> ErrorConexionS3:
+    codigo = clasificar_error_s3(exc)
+    # Solo el código: el mensaje de AWS no va al log ni a la respuesta.
+    logger.warning("Prueba de conexión S3 falló (%s)", codigo)
+    return ErrorConexionS3(codigo)

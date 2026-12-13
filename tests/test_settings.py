@@ -43,6 +43,7 @@ def test_guardar_y_releer_ida_y_vuelta(conn):
         ),
         backup_s3_bucket="mi-bucket",
         backup_s3_prefix="facturas",
+        backup_s3_region="sa-east-1",
     )
     save_settings(conn, guardado)
     emisor_id = repo.list_emisores(conn)[0]["id"]
@@ -52,6 +53,7 @@ def test_guardar_y_releer_ida_y_vuelta(conn):
     assert dataclasses.replace(releido.emisor, id=None) == guardado.emisor
     assert releido.backup_s3_bucket == guardado.backup_s3_bucket
     assert releido.backup_s3_prefix == guardado.backup_s3_prefix
+    assert releido.backup_s3_region == guardado.backup_s3_region
     assert releido.emisor.completo
     assert releido.emisor.punto_venta == 7  # se emite con el primero
 

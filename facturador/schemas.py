@@ -6,7 +6,7 @@ import datetime as dt
 import re
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .arca.amounts import (
     IMP_TOTAL,
@@ -15,6 +15,7 @@ from .arca.amounts import (
     PRO_QTY,
     validar_importe,
 )
+from .aws_credentials import validar_access_key_id, validar_secret
 from .constants import MONEDA_DOL, UMED_UNIDADES
 from .settings import BACKUP_PREFIX_DEFAULT, CONDICION_IVA_DEFAULT
 
@@ -69,10 +70,48 @@ class EmisorUpdateIn(BaseModel):
 
 
 class BackupSettingsIn(BaseModel):
-    """Config global de backups (no depende del emisor)."""
+    """Config global de backups (no depende del emisor).
+
+    La región no es un secreto y vive en los settings del perfil. Las
+    credenciales de AWS no entran en este modelo.
+    """
 
     backup_s3_bucket: str = ""
     backup_s3_prefix: str = BACKUP_PREFIX_DEFAULT
+    backup_s3_region: str = ""
+
+    @model_validator(mode="after")
+    def _region_obligatoria_con_bucket(self) -> BackupSettingsIn:
+        bucket = self.backup_s3_bucket.strip()
+        prefix = self.backup_s3_prefix.strip() or BACKUP_PREFIX_DEFAULT
+        region = self.backup_s3_region.strip()
+        if any(caracter.isspace() for caracter in region):
+            raise ValueError("La región no puede tener espacios.")
+        if bucket and not region:
+            raise ValueError("La región es obligatoria cuando hay un bucket.")
+        self.backup_s3_bucket = bucket
+        self.backup_s3_prefix = prefix
+        self.backup_s3_region = region
+        return self
+
+
+class CredencialesAwsIn(BaseModel):
+    """Access key y secret. El secret no se serializa a la base ni al seed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    aws_access_key_id: str
+    aws_secret_access_key: str
+
+    @field_validator("aws_access_key_id")
+    @classmethod
+    def _access_key(cls, valor: str) -> str:
+        return validar_access_key_id(valor)
+
+    @field_validator("aws_secret_access_key")
+    @classmethod
+    def _secret(cls, valor: str) -> str:
+        return validar_secret(valor)
 
 
 class SeedBackupStateOut(BaseModel):

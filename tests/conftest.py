@@ -87,6 +87,15 @@ def arca() -> FakeArca:
     return FakeArca()
 
 
+@pytest.fixture(autouse=True)
+def _credenciales_aws_aisladas(tmp_path, monkeypatch):
+    """Ningún test lee ni escribe el ``~/.aws/credentials`` real."""
+    monkeypatch.setenv(
+        "AWS_SHARED_CREDENTIALS_FILE",
+        str(tmp_path / "aws-credentials"),
+    )
+
+
 @pytest.fixture
 def api(test_config, test_profile, arca):
     conn = db.connect(test_profile.paths.db)

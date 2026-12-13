@@ -242,6 +242,7 @@ class InvoiceService:
             {
                 "backup_s3_bucket": payload.backup_s3_bucket,
                 "backup_s3_prefix": payload.backup_s3_prefix,
+                "backup_s3_region": payload.backup_s3_region,
             },
         )
         self._notify_seed_backup("ui_config")
@@ -249,6 +250,7 @@ class InvoiceService:
             emisor=actual.emisor,
             backup_s3_bucket=payload.backup_s3_bucket,
             backup_s3_prefix=payload.backup_s3_prefix,
+            backup_s3_region=payload.backup_s3_region,
         )
 
     def list_emisores(self) -> list[sqlite3.Row]:
