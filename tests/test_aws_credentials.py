@@ -68,6 +68,30 @@ def test_respeta_saltos_de_windows(tmp_path) -> None:
     assert "\r\n" in texto
 
 
+def test_encabezado_con_comentario_no_borra_el_otro_perfil(tmp_path) -> None:
+    """``[work] # comentario`` es un encabezado válido: no entra en el nuestro."""
+    path = tmp_path / "credentials"
+    path.write_text(
+        f"[{PERFIL_AWS}]\n"
+        f"aws_access_key_id = {ACCESS}\n"
+        f"aws_secret_access_key = {SECRET}\n"
+        "[work] # work account\n"
+        "aws_access_key_id = AKIAWORK000000000000\n"
+        "aws_secret_access_key = worksecretvalue0000001\n",
+        encoding="utf-8",
+    )
+    guardar_credenciales(ACCESS, SECRET, path=path)
+    texto = path.read_text(encoding="utf-8")
+    assert "[work] # work account" in texto
+    assert "worksecretvalue0000001" in texto
+    quitar_credenciales(path=path)
+    resto = path.read_text(encoding="utf-8")
+    assert resto.startswith("[work] # work account\n")
+    assert "worksecretvalue0000001" in resto
+    assert SECRET not in resto
+    assert f"[{PERFIL_AWS}]" not in resto
+
+
 def test_guardar_preserva_el_resto_y_reemplaza_solo_el_perfil(tmp_path) -> None:
     path = tmp_path / ".aws" / "credentials"
     path.parent.mkdir()

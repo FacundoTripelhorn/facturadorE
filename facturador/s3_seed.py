@@ -47,6 +47,7 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any, Protocol, cast, runtime_checkable
 
 from .constants import ArcaEnvironment
@@ -61,18 +62,31 @@ RECIPIENTS_OBJECT_NAME = "recipients.txt"
 CONEXION_OBJECT_NAME = "conexion"
 CONEXION_BODY = b"facturador-conexion\n"
 
-# Códigos que la pantalla de Configuración muestra tal cual. Ninguno incluye
-# el texto crudo de AWS (puede traer el pedido firmado).
-MENSAJES_CONEXION: dict[str, str] = {
-    "credenciales": "Credenciales inválidas. Revisá el access key y el secret.",
-    "denegado": (
+
+class CodigoConexion(StrEnum):
+    """Por qué falló la prueba de conexión. El texto lo elige la UI."""
+
+    CREDENCIALES = "credenciales"
+    DENEGADO = "denegado"
+    BUCKET = "bucket"
+    REGION = "region"
+    CONEXION = "conexion"
+    OTRO = "otro"
+
+
+# Ningún mensaje incluye el texto crudo de AWS (puede traer el pedido firmado).
+MENSAJES_CONEXION: dict[CodigoConexion, str] = {
+    CodigoConexion.CREDENCIALES: (
+        "Credenciales inválidas. Revisá el access key y el secret."
+    ),
+    CodigoConexion.DENEGADO: (
         "Acceso denegado. El usuario no puede escribir o leer "
         "en ese prefijo del bucket."
     ),
-    "bucket": "El bucket no existe.",
-    "region": "La región es incorrecta.",
-    "conexion": "Sin conexión con AWS.",
-    "otro": "No se pudo probar la conexión con S3.",
+    CodigoConexion.BUCKET: "El bucket no existe.",
+    CodigoConexion.REGION: "La región es incorrecta.",
+    CodigoConexion.CONEXION: "Sin conexión con AWS.",
+    CodigoConexion.OTRO: "No se pudo probar la conexión con S3.",
 }
 
 _CODIGOS_CREDENCIALES = frozenset(
@@ -168,9 +182,9 @@ class S3SeedTransientError(S3SeedError):
 class ErrorConexionS3(S3SeedError):
     """Fallo de "Probar conexión", ya traducido. ``codigo`` elige el texto."""
 
-    def __init__(self, codigo: str) -> None:
-        self.codigo = codigo if codigo in MENSAJES_CONEXION else "otro"
-        super().__init__(MENSAJES_CONEXION[self.codigo])
+    def __init__(self, codigo: CodigoConexion) -> None:
+        self.codigo = codigo
+        super().__init__(MENSAJES_CONEXION[codigo])
 
     @property
     def mensaje(self) -> str:
@@ -611,28 +625,28 @@ class S3SeedAdapter:
         ) from last_transient
 
 
-def clasificar_error_s3(exc: BaseException) -> str:
+def clasificar_error_s3(exc: BaseException) -> CodigoConexion:
     """Código de :data:`MENSAJES_CONEXION` para un error de boto/botocore.
 
     No usa el texto de la excepción: puede incluir el pedido firmado.
     """
     nombre = type(exc).__name__
     if nombre in _NOMBRES_CONEXION or isinstance(exc, ConnectionError | TimeoutError):
-        return "conexion"
+        return CodigoConexion.CONEXION
     if nombre in _NOMBRES_CREDENCIALES:
-        return "credenciales"
+        return CodigoConexion.CREDENCIALES
     codigo, status = _codigo_http(exc)
     if codigo in _CODIGOS_CREDENCIALES or nombre in _CODIGOS_CREDENCIALES:
-        return "credenciales"
+        return CodigoConexion.CREDENCIALES
     if codigo in _CODIGOS_REGION or status == 301:
-        return "region"
+        return CodigoConexion.REGION
     if codigo in _CODIGOS_BUCKET:
-        return "bucket"
+        return CodigoConexion.BUCKET
     if codigo in _CODIGOS_DENEGADO or status == 403:
-        return "denegado"
+        return CodigoConexion.DENEGADO
     if codigo in _TRANSIENT_ERROR_CODES or status in _TRANSIENT_HTTP_STATUS:
-        return "conexion"
-    return "otro"
+        return CodigoConexion.CONEXION
+    return CodigoConexion.OTRO
 
 
 def _codigo_http(exc: BaseException) -> tuple[str, int | None]:
@@ -658,21 +672,23 @@ def probar_conexion(
     Si borrar responde acceso denegado, la prueba igual es correcta: el
     objeto queda y la próxima prueba lo pisa.
     """
-    s3: _ClienteConexion = (
-        client
-        if client is not None
-        else cast(
-            _ClienteConexion,
-            crear_cliente_s3(region_name=region_name, profile_name=profile_name),
-        )
-    )
     bucket = location.bucket
     key = location.conexion_key
     try:
+        # Armar el cliente acá: un perfil de entorno inexistente (u otra
+        # falla de la cadena) tiene que salir traducida, no como 500.
+        s3: _ClienteConexion = (
+            client
+            if client is not None
+            else cast(
+                _ClienteConexion,
+                crear_cliente_s3(region_name=region_name, profile_name=profile_name),
+            )
+        )
         s3.put_object(Bucket=bucket, Key=key, Body=CONEXION_BODY)
         respuesta = s3.get_object(Bucket=bucket, Key=key)
         leido = cast(_CuerpoLegible, respuesta["Body"]).read()
-    except ErrorConexionS3:
+    except (ErrorConexionS3, S3SeedConfigError):
         raise
     except Exception as exc:
         raise _error_conexion(exc) from None
@@ -681,11 +697,11 @@ def probar_conexion(
     elif not isinstance(leido, bytes):
         leido = bytes(leido)
     if leido != CONEXION_BODY:
-        raise ErrorConexionS3("otro")
+        raise ErrorConexionS3(CodigoConexion.OTRO)
     try:
         s3.delete_object(Bucket=bucket, Key=key)
     except Exception as exc:
-        if clasificar_error_s3(exc) == "denegado":
+        if clasificar_error_s3(exc) is CodigoConexion.DENEGADO:
             return
         raise _error_conexion(exc) from None
 

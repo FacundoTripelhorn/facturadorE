@@ -25,7 +25,12 @@ logger = logging.getLogger(__name__)
 
 PERFIL_AWS = "facturadore"
 _ACCESS_KEY_RE = re.compile(r"^(AKIA|ASIA)[A-Z0-9]{16}$")
-_HEADER_RE = re.compile(r"^\[([^\]\r\n]+)\][ \t]*\r?$", re.MULTILINE)
+# configparser acepta ``[perfil] # comentario``. Si no se reconoce ese
+# encabezado, el perfil de al lado queda adentro de la sección y se borra.
+_HEADER_RE = re.compile(
+    r"^\[([^\]\r\n]+)\][ \t]*(?:[#;].*)?\r?$",
+    re.MULTILINE,
+)
 # El parser de credenciales de AWS trata ``#`` y ``;`` como comentario.
 _SECRET_RE = re.compile(r"^[A-Za-z0-9/+=]{16,128}$")
 

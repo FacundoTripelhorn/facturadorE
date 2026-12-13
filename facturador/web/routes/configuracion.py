@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse
 from ... import repo
 from ...api.deps import ServiceDep
 from ...backup_s3 import estado_aws
-from ...s3_seed import MENSAJES_CONEXION
+from ...s3_seed import MENSAJES_CONEXION, CodigoConexion
 from ...seed_backup_sync import BackupDestination, SeedBackupState, SeedBackupStatus
 from ...service import (
     DomainError,
@@ -202,12 +202,14 @@ _AVISOS_CONFIGURACION: dict[str, str] = {
 _ERRORES_CONFIGURACION: dict[str, str] = {
     ErrorConfiguracion.BACKUP: "No se pudo hacer el backup. El detalle quedó en "
     "el log de la app; se reintenta al abrirla.",
-    ErrorConfiguracion.CONEXION_CREDENCIALES: MENSAJES_CONEXION["credenciales"],
-    ErrorConfiguracion.CONEXION_DENEGADO: MENSAJES_CONEXION["denegado"],
-    ErrorConfiguracion.CONEXION_BUCKET: MENSAJES_CONEXION["bucket"],
-    ErrorConfiguracion.CONEXION_REGION: MENSAJES_CONEXION["region"],
-    ErrorConfiguracion.CONEXION_RED: MENSAJES_CONEXION["conexion"],
-    ErrorConfiguracion.CONEXION: MENSAJES_CONEXION["otro"],
+    ErrorConfiguracion.CONEXION_CREDENCIALES: MENSAJES_CONEXION[
+        CodigoConexion.CREDENCIALES
+    ],
+    ErrorConfiguracion.CONEXION_DENEGADO: MENSAJES_CONEXION[CodigoConexion.DENEGADO],
+    ErrorConfiguracion.CONEXION_BUCKET: MENSAJES_CONEXION[CodigoConexion.BUCKET],
+    ErrorConfiguracion.CONEXION_REGION: MENSAJES_CONEXION[CodigoConexion.REGION],
+    ErrorConfiguracion.CONEXION_RED: MENSAJES_CONEXION[CodigoConexion.CONEXION],
+    ErrorConfiguracion.CONEXION: MENSAJES_CONEXION[CodigoConexion.OTRO],
 }
 
 

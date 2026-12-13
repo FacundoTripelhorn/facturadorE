@@ -18,7 +18,7 @@ from ...backup_s3 import (
     probar_conexion_s3,
     quitar_credenciales_aws,
 )
-from ...s3_seed import ErrorConexionS3
+from ...s3_seed import CodigoConexion, ErrorConexionS3
 from ...schemas import (
     BackupSettingsIn,
     CredencialesAwsIn,
@@ -56,13 +56,13 @@ def _mensaje_validacion(exc: ValidationError) -> str:
     return "; ".join(partes)
 
 
-_ERROR_CONEXION: dict[str, ErrorConfiguracion] = {
-    "credenciales": ErrorConfiguracion.CONEXION_CREDENCIALES,
-    "denegado": ErrorConfiguracion.CONEXION_DENEGADO,
-    "bucket": ErrorConfiguracion.CONEXION_BUCKET,
-    "region": ErrorConfiguracion.CONEXION_REGION,
-    "conexion": ErrorConfiguracion.CONEXION_RED,
-    "otro": ErrorConfiguracion.CONEXION,
+_ERROR_CONEXION: dict[CodigoConexion, ErrorConfiguracion] = {
+    CodigoConexion.CREDENCIALES: ErrorConfiguracion.CONEXION_CREDENCIALES,
+    CodigoConexion.DENEGADO: ErrorConfiguracion.CONEXION_DENEGADO,
+    CodigoConexion.BUCKET: ErrorConfiguracion.CONEXION_BUCKET,
+    CodigoConexion.REGION: ErrorConfiguracion.CONEXION_REGION,
+    CodigoConexion.CONEXION: ErrorConfiguracion.CONEXION_RED,
+    CodigoConexion.OTRO: ErrorConfiguracion.CONEXION,
 }
 
 

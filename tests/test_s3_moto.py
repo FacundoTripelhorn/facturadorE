@@ -13,6 +13,7 @@ from facturador.fiscal_identity import seal_fiscal_cuit
 from facturador.s3_seed import (
     CONEXION_BODY,
     Boto3ObjectStore,
+    CodigoConexion,
     ErrorConexionS3,
     S3SeedAdapter,
     SeedLocation,
@@ -52,23 +53,25 @@ def _error(codigo: str, status: int) -> _ErrorAWS:
 @pytest.mark.parametrize(
     ("codigo", "status", "esperado"),
     [
-        ("InvalidAccessKeyId", 403, "credenciales"),
-        ("SignatureDoesNotMatch", 403, "credenciales"),
-        ("AccessDenied", 403, "denegado"),
-        ("NoSuchBucket", 404, "bucket"),
-        ("AuthorizationHeaderMalformed", 400, "region"),
-        ("PermanentRedirect", 301, "region"),
-        ("IllegalLocationConstraintException", 400, "region"),
+        ("InvalidAccessKeyId", 403, CodigoConexion.CREDENCIALES),
+        ("SignatureDoesNotMatch", 403, CodigoConexion.CREDENCIALES),
+        ("AccessDenied", 403, CodigoConexion.DENEGADO),
+        ("NoSuchBucket", 404, CodigoConexion.BUCKET),
+        ("AuthorizationHeaderMalformed", 400, CodigoConexion.REGION),
+        ("PermanentRedirect", 301, CodigoConexion.REGION),
+        ("IllegalLocationConstraintException", 400, CodigoConexion.REGION),
     ],
 )
-def test_clasifica_errores_de_aws(codigo: str, status: int, esperado: str) -> None:
+def test_clasifica_errores_de_aws(
+    codigo: str, status: int, esperado: CodigoConexion
+) -> None:
     assert clasificar_error_s3(_error(codigo, status)) == esperado
     assert SECRET not in ErrorConexionS3(esperado).mensaje
 
 
 def test_clasifica_sin_conexion_y_sin_credenciales() -> None:
-    assert clasificar_error_s3(ConnectionError("red")) == "conexion"
-    assert clasificar_error_s3(TimeoutError()) == "conexion"
+    assert clasificar_error_s3(ConnectionError("red")) is CodigoConexion.CONEXION
+    assert clasificar_error_s3(TimeoutError()) is CodigoConexion.CONEXION
 
     class NoCredentialsError(Exception):
         pass
@@ -76,8 +79,8 @@ def test_clasifica_sin_conexion_y_sin_credenciales() -> None:
     class EndpointConnectionError(Exception):
         pass
 
-    assert clasificar_error_s3(NoCredentialsError()) == "credenciales"
-    assert clasificar_error_s3(EndpointConnectionError()) == "conexion"
+    assert clasificar_error_s3(NoCredentialsError()) is CodigoConexion.CREDENCIALES
+    assert clasificar_error_s3(EndpointConnectionError()) is CodigoConexion.CONEXION
 
 
 @mock_aws
@@ -138,6 +141,35 @@ def test_probar_desde_la_ui_muestra_ok(api) -> None:
     assert SECRET not in pagina
 
 
+def test_perfil_de_entorno_inexistente_se_traduce(api, monkeypatch) -> None:
+    seal_fiscal_cuit(api.conn, TEST_CUIT)
+    repo.save_settings(
+        api.conn,
+        {
+            "backup_s3_bucket": "bucket-ui",
+            "backup_s3_prefix": "facturador",
+            "backup_s3_region": "us-east-1",
+        },
+    )
+
+    class ProfileNotFound(Exception):
+        pass
+
+    def explota(*_args: object, **_kwargs: object) -> object:
+        raise ProfileNotFound("no such profile")
+
+    monkeypatch.setattr(boto3, "client", explota)
+    respuesta = api.post(
+        "/ui/configuracion/backup/probar",
+        data=with_csrf(api, {}),
+        follow_redirects=False,
+    )
+    assert respuesta.status_code == 303
+    pagina = api.get(respuesta.headers["location"]).text
+    assert "Credenciales inválidas" in pagina
+    assert "ProfileNotFound" not in pagina
+
+
 @mock_aws
 def test_probar_bucket_inexistente_desde_la_ui(api) -> None:
     seal_fiscal_cuit(api.conn, TEST_CUIT)
@@ -176,7 +208,7 @@ def test_bucket_inexistente_se_traduce() -> None:
         probar_conexion(
             _location("no-existe"), region_name="us-east-1", profile_name=None
         )
-    assert exc.value.codigo == "bucket"
+    assert exc.value.codigo is CodigoConexion.BUCKET
     assert exc.value.mensaje == "El bucket no existe."
     assert SECRET not in exc.value.mensaje
 
