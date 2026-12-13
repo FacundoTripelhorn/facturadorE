@@ -45,7 +45,9 @@ def adapter(location: SeedLocation) -> S3SeedAdapter:
 def test_fixed_key_layout(location: SeedLocation) -> None:
     assert location.seed_key == "facturador/20123456789/homo/seed.age"
     assert location.recipients_key == "facturador/20123456789/homo/recipients.txt"
-    assert location.conexion_key == "facturador/20123456789/homo/conexion"
+    assert location.conexion_key == "/".join(
+        (location.prefix, location.cuit, location.environment.value, "conexion")
+    )
     assert location.uri_for(SEED_OBJECT_NAME) == (
         "s3://user-private-bucket/facturador/20123456789/homo/seed.age"
     )

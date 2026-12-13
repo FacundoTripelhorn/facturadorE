@@ -36,13 +36,17 @@ def _location(bucket: str = "user-private-bucket") -> SeedLocation:
     )
 
 
-def _error(codigo: str, status: int) -> Exception:
-    exc = Exception(codigo)
-    exc.response = {  # type: ignore[attr-defined]
-        "Error": {"Code": codigo},
-        "ResponseMetadata": {"HTTPStatusCode": status},
-    }
-    return exc
+class _ErrorAWS(Exception):
+    def __init__(self, codigo: str, status: int) -> None:
+        super().__init__(codigo)
+        self.response = {
+            "Error": {"Code": codigo},
+            "ResponseMetadata": {"HTTPStatusCode": status},
+        }
+
+
+def _error(codigo: str, status: int) -> _ErrorAWS:
+    return _ErrorAWS(codigo, status)
 
 
 @pytest.mark.parametrize(

@@ -81,13 +81,14 @@ def test_guardar_preserva_el_resto_y_reemplaza_solo_el_perfil(tmp_path) -> None:
     assert texto.count("othersecretvalue00001") == 1
     assert texto.count("prodsecretvalue0000001") == 1
 
-    guardar_credenciales("AKIAIOSFODNN7EXAMPLZ", SECRET, path=path)
+    reemplazo = f"{ACCESS[:-1]}Z"
+    guardar_credenciales(reemplazo, SECRET, path=path)
     de_nuevo = path.read_text(encoding="utf-8")
     assert "AKIADEFAULT00000000" in de_nuevo
     assert "AKIAPROD000000000000" in de_nuevo
     assert de_nuevo.count(f"[{PERFIL_AWS}]") == 1
-    assert "AKIAIOSFODNN7EXAMPLE" not in de_nuevo
-    assert "AKIAIOSFODNN7EXAMPLZ" in de_nuevo
+    assert ACCESS not in de_nuevo
+    assert reemplazo in de_nuevo
 
 
 def test_quitar_borra_solo_el_perfil(tmp_path) -> None:
