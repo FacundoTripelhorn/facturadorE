@@ -13,6 +13,7 @@ regexes = [
   '''age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p''',
   '''age1ygutdp4klvvdvxqzk68e37ndy2n4ctsjvmdngm359e9qmjsjtqcspwltdk''',
   '''age1lggyhqrw2nlhcxprm67z43rta597azn8gknawjehu9d9dl0jq3yqqvfafg''',
+  '''age1rdyekar2f9ru9zhgg2ytunffh70m3vp4g4dh3wvzqcrytf46hdrsrgqx6p''',
 ]
 
 [[allowlists]]
