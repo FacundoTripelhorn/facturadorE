@@ -28,7 +28,9 @@ in-app version / listing / recency logic.
 credentials file under the ``[facturadore]`` profile (see
 ``aws_credentials``). The secret is not stored in the database, the seed,
 S3, logs or HTTP responses. The client is created with that profile's keys
-and ``region_name``. If the profile is absent, the client uses the standard
+and ``region_name``, including the session token when the profile
+has one (``aws_session_token``, or the legacy ``aws_security_token``).
+If the profile is absent, the client uses the standard
 AWS chain (environment variables, default profile). Grant the IAM principal::
 
     s3:GetObject, s3:PutObject
@@ -379,7 +381,8 @@ def crear_cliente_s3(*, region_name: str, profile_name: str | None) -> _S3Client
 
     Las claves se pasan explícitas: en boto3 las variables de entorno pisan
     a ``profile_name``, y las credenciales cargadas en la app tienen que
-    ganar. Sin perfil, queda la cadena estándar.
+    ganar. Si el perfil tiene token de sesión, va junto con el par de
+    claves. Sin perfil, queda la cadena estándar.
     """
     region = region_name.strip()
     if not region:
@@ -402,15 +405,9 @@ def crear_cliente_s3(*, region_name: str, profile_name: str | None) -> _S3Client
             raise S3SeedConfigError(
                 "El perfil de credenciales de la app no está completo."
             )
-        access_key_id, secret = claves
         return cast(
             _S3Client,
-            boto3.client(
-                "s3",
-                region_name=region,
-                aws_access_key_id=access_key_id,
-                aws_secret_access_key=secret,
-            ),
+            boto3.client("s3", region_name=region, **claves.opciones_de_cliente()),
         )
     return cast(_S3Client, boto3.client("s3", region_name=region))
 

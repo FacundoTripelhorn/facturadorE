@@ -265,7 +265,40 @@ def test_el_perfil_pasa_region_y_claves_y_pisa_el_entorno(
     assert kwargs["region_name"] == "sa-east-1"
     assert kwargs["aws_access_key_id"] == ACCESS
     assert kwargs["aws_secret_access_key"] == SECRET
+    assert "aws_session_token" not in kwargs
     assert kwargs["aws_access_key_id"] != "AKIAENVIRONMENTSAMPLE"
+
+
+def test_el_perfil_pasa_el_token_de_sesion(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "credentials"
+    token = "sesiondeprueba="
+    monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(path))
+    path.write_text(
+        "[facturadore]\n"
+        f"aws_access_key_id = {ACCESS}\n"
+        f"aws_secret_access_key = {SECRET}\n"
+        f"aws_session_token = {token}\n",
+        encoding="utf-8",
+    )
+    capturado: dict[str, object] = {}
+
+    def espiar(servicio: str, **kwargs: object) -> object:
+        capturado["servicio"] = servicio
+        capturado["kwargs"] = kwargs
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(boto3, "client", espiar)
+    with pytest.raises(RuntimeError, match="stop"):
+        crear_cliente_s3(region_name="sa-east-1", profile_name="facturadore")
+    kwargs = capturado["kwargs"]
+    assert isinstance(kwargs, dict)
+    assert kwargs["region_name"] == "sa-east-1"
+    assert kwargs["aws_access_key_id"] == ACCESS
+    assert kwargs["aws_secret_access_key"] == SECRET
+    assert kwargs["aws_session_token"] == token
+    assert token not in str(capturado["servicio"])
 
 
 def test_sin_perfil_el_cliente_usa_la_cadena(monkeypatch: pytest.MonkeyPatch) -> None:

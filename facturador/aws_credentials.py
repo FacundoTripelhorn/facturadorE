@@ -8,7 +8,11 @@ a los logs ni a las respuestas: de acá solo sale la pista enmascarada
 (``AKIA…XXXX``) para la pantalla.
 
 Si el perfil no existe, el cliente S3 sigue la cadena estándar
-(variables de entorno, perfil default).
+(variables de entorno, perfil default). Si el perfil trae un token
+de sesión (``aws_session_token``, o el nombre viejo
+``aws_security_token``), el cliente lo usa. La pantalla no lo pide
+ni lo muestra; reemplazar las credenciales no lo conserva, porque
+las claves nuevas no traen ese token.
 """
 
 from __future__ import annotations
@@ -24,6 +28,13 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 PERFIL_AWS = "facturadore"
+# Nombres del archivo de credenciales de AWS. El token de sesión viaja
+# con credenciales temporales; la pantalla no lo pide. boto3 todavía
+# lee el nombre viejo y, si están los dos, usa ese.
+AWS_ACCESS_KEY_ID = "aws_access_key_id"
+AWS_SECRET_ACCESS_KEY = "aws_secret_access_key"
+AWS_SECURITY_TOKEN = "aws_security_token"
+AWS_SESSION_TOKEN = "aws_session_token"
 _ACCESS_KEY_RE = re.compile(r"^(AKIA|ASIA)[A-Z0-9]{16}$")
 # configparser acepta ``[perfil] # comentario``. Si no se reconoce ese
 # encabezado, el perfil de al lado queda adentro de la sección y se borra.
@@ -41,6 +52,28 @@ class EstadoCredencialesAws:
 
     configuradas: bool
     pista: str = ""
+
+
+@dataclass(frozen=True, repr=False)
+class ClavesAws:
+    """Access key, secret y token de sesión. No loguear ni mostrar."""
+
+    access_key_id: str
+    secret: str
+    session_token: str = ""
+
+    def __repr__(self) -> str:
+        return f"ClavesAws({enmascarar_access_key(self.access_key_id)})"
+
+    def opciones_de_cliente(self) -> dict[str, str]:
+        """Kwargs de boto3. Incluyen secretos: no loguear el resultado."""
+        opciones = {
+            AWS_ACCESS_KEY_ID: self.access_key_id,
+            AWS_SECRET_ACCESS_KEY: self.secret,
+        }
+        if self.session_token:
+            opciones[AWS_SESSION_TOKEN] = self.session_token
+        return opciones
 
 
 def ruta_credenciales() -> Path:
@@ -89,8 +122,7 @@ def estado_credenciales(path: Path | None = None) -> EstadoCredencialesAws:
     claves = _claves(path)
     if claves is None:
         return EstadoCredencialesAws(False)
-    access, _secret = claves
-    return EstadoCredencialesAws(True, enmascarar_access_key(access))
+    return EstadoCredencialesAws(True, enmascarar_access_key(claves.access_key_id))
 
 
 def perfil_para_cliente(path: Path | None = None) -> str | None:
@@ -100,12 +132,14 @@ def perfil_para_cliente(path: Path | None = None) -> str | None:
     return PERFIL_AWS
 
 
-def claves_del_perfil(path: Path | None = None) -> tuple[str, str] | None:
-    """Access key y secret para armar el cliente. No loguear el resultado.
+def claves_del_perfil(path: Path | None = None) -> ClavesAws | None:
+    """Claves para armar el cliente, con el token de sesión si está. No loguear.
 
     Hace falta pasarlas explícitas: en la cadena de boto3 las variables
     de entorno pisan a un perfil nombrado, y las credenciales cargadas
-    en la app tienen que ser las que se usan.
+    en la app tienen que ser las que se usan. Sin el token, unas
+    credenciales temporales que antes funcionaban con el perfil dejan
+    de autenticar.
     """
     return _claves(path)
 
@@ -136,7 +170,7 @@ def quitar_credenciales(*, path: Path | None = None) -> None:
     _escribir_atomico(destino, nuevo)
 
 
-def _claves(path: Path | None) -> tuple[str, str] | None:
+def _claves(path: Path | None) -> ClavesAws | None:
     destino = path or ruta_credenciales()
     if not destino.is_file():
         return None
@@ -148,11 +182,19 @@ def _claves(path: Path | None) -> tuple[str, str] | None:
     valores = _valores_perfil(texto)
     if valores is None:
         return None
-    access = valores.get("aws_access_key_id", "")
-    secreto = valores.get("aws_secret_access_key", "")
+    access = valores.get(AWS_ACCESS_KEY_ID, "")
+    secreto = valores.get(AWS_SECRET_ACCESS_KEY, "")
     if not _ACCESS_KEY_RE.fullmatch(access) or not secreto:
         return None
-    return access, secreto
+    return ClavesAws(access, secreto, _token_de_sesion(valores))
+
+
+def _token_de_sesion(valores: dict[str, str]) -> str:
+    """Mismo orden que ``SharedCredentialProvider`` de botocore."""
+    for clave in (AWS_SECURITY_TOKEN, AWS_SESSION_TOKEN):
+        if clave in valores:
+            return valores[clave]
+    return ""
 
 
 def _leer(path: Path) -> str:
@@ -186,10 +228,12 @@ def _newline(texto: str) -> str:
 
 
 def _bloque(access: str, secret: str, nl: str) -> str:
+    # Solo el par de largo plazo que carga la pantalla. Un token de sesión
+    # que hubiera en el perfil no corresponde a estas claves y se deja afuera.
     return (
         f"[{PERFIL_AWS}]{nl}"
-        f"aws_access_key_id = {access}{nl}"
-        f"aws_secret_access_key = {secret}{nl}"
+        f"{AWS_ACCESS_KEY_ID} = {access}{nl}"
+        f"{AWS_SECRET_ACCESS_KEY} = {secret}{nl}"
     )
 
 

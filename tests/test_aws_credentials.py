@@ -15,6 +15,7 @@ import pytest
 from facturador.aws_credentials import (
     PERFIL_AWS,
     EstadoCredencialesAws,
+    claves_del_perfil,
     enmascarar_access_key,
     estado_credenciales,
     guardar_credenciales,
@@ -27,6 +28,7 @@ from tests.conftest import with_csrf
 
 ACCESS = "AKIAIOSFODNN7EXAMPLE"
 SECRET = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+TOKEN = "sesiondeprueba="
 OTRO = """\
 # comentario que hay que conservar
 [default]
@@ -132,6 +134,75 @@ def test_quitar_un_archivo_solo_con_nuestro_perfil_lo_borra(tmp_path) -> None:
     assert not path.exists()
 
 
+def _perfil_con_token() -> str:
+    return (
+        f"[{PERFIL_AWS}]\n"
+        f"aws_access_key_id = {ACCESS}\n"
+        f"aws_secret_access_key = {SECRET}\n"
+        f"aws_session_token = {TOKEN}\n"
+    )
+
+
+def test_lee_el_token_de_sesion_y_no_lo_muestra(tmp_path) -> None:
+    path = tmp_path / "credentials"
+    path.write_text(_perfil_con_token(), encoding="utf-8")
+    claves = claves_del_perfil(path)
+    assert claves is not None
+    assert claves.access_key_id == ACCESS
+    assert claves.secret == SECRET
+    assert claves.session_token == TOKEN
+    assert claves.opciones_de_cliente()["aws_session_token"] == TOKEN
+    assert TOKEN not in repr(claves)
+    assert SECRET not in repr(claves)
+    estado = estado_credenciales(path)
+    assert estado.pista == "AKIA…MPLE"
+    assert TOKEN not in str(estado)
+
+
+def test_acepta_el_nombre_viejo_del_token(tmp_path) -> None:
+    """boto3 lee ``aws_security_token`` y, si están los dos, usa ese."""
+    path = tmp_path / "credentials"
+    cuerpo = (
+        f"[{PERFIL_AWS}]\n"
+        f"aws_access_key_id = {ACCESS}\n"
+        f"aws_secret_access_key = {SECRET}\n"
+    )
+    path.write_text(cuerpo + "aws_security_token = tokendelotro\n", encoding="utf-8")
+    claves = claves_del_perfil(path)
+    assert claves is not None
+    assert claves.session_token == "tokendelotro"
+    opciones = claves.opciones_de_cliente()
+    assert opciones["aws_session_token"] == "tokendelotro"
+    assert "aws_security_token" not in opciones
+    path.write_text(
+        cuerpo + f"aws_security_token = tokendelotro\naws_session_token = {TOKEN}\n",
+        encoding="utf-8",
+    )
+    con_los_dos = claves_del_perfil(path)
+    assert con_los_dos is not None
+    assert con_los_dos.session_token == "tokendelotro"
+
+
+def test_reemplazar_credenciales_no_conserva_el_token(tmp_path) -> None:
+    path = tmp_path / "credentials"
+    path.write_text(
+        _perfil_con_token()
+        + "[work]\n"
+        + "aws_access_key_id = AKIAWORK000000000000\n"
+        + "aws_secret_access_key = worksecretvalue0000001\n"
+        + "aws_session_token = tokendelotro\n",
+        encoding="utf-8",
+    )
+    guardar_credenciales(ACCESS, SECRET, path=path)
+    texto = path.read_text(encoding="utf-8")
+    assert TOKEN not in texto
+    assert "tokendelotro" in texto
+    claves = claves_del_perfil(path)
+    assert claves is not None
+    assert claves.session_token == ""
+    assert "aws_session_token" not in claves.opciones_de_cliente()
+
+
 def test_estado_no_devuelve_el_secret(tmp_path) -> None:
     path = tmp_path / "credentials"
     guardar_credenciales(ACCESS, SECRET, path=path)
@@ -209,6 +280,20 @@ def test_la_ui_muestra_la_pista_y_no_el_secret(api, tmp_path, caplog) -> None:
     seed = assemble_seed(api.conn, environment="homo")
     assert SECRET not in str(seed)
     assert "aws_secret_access_key" not in str(seed)
+
+
+def test_la_pantalla_no_muestra_el_token_de_sesion(api, tmp_path, caplog) -> None:
+    path = tmp_path / "aws-credentials"
+    path.write_text(_perfil_con_token(), encoding="utf-8")
+    caplog.set_level(logging.DEBUG)
+    pagina = api.get("/configuracion?tab=s3").text
+    assert "Configuradas · AKIA…MPLE" in pagina
+    assert TOKEN not in pagina
+    assert SECRET not in pagina
+    assert TOKEN not in caplog.text
+    seed = assemble_seed(api.conn, environment="homo")
+    assert TOKEN not in str(seed)
+    assert SECRET not in str(seed)
 
 
 def test_reemplazar_abre_el_formulario_vacio(api, tmp_path) -> None:
