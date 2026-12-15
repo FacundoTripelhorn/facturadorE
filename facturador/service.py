@@ -99,6 +99,7 @@ from .seed_backup import SeedBackupError, recipients_path
 from .seed_backup_sync import SeedBackupCoordinator, SeedBackupState
 from .seed_import import SeedIdentityError
 from .settings import (
+    BACKUP_S3_REGION_KEY,
     Emisor,
     Settings,
     get_active_emisor_id,
@@ -242,7 +243,7 @@ class InvoiceService:
             {
                 "backup_s3_bucket": payload.backup_s3_bucket,
                 "backup_s3_prefix": payload.backup_s3_prefix,
-                "backup_s3_region": payload.backup_s3_region,
+                BACKUP_S3_REGION_KEY: payload.backup_s3_region,
             },
         )
         self._notify_seed_backup("ui_config")

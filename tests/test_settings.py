@@ -9,6 +9,7 @@ import pytest
 from facturador import db, repo
 from facturador.settings import (
     ACTIVE_EMISOR_KEY,
+    BACKUP_S3_REGION_KEY,
     Emisor,
     Settings,
     get_active_emisor_id,
@@ -54,6 +55,10 @@ def test_guardar_y_releer_ida_y_vuelta(conn):
     assert releido.backup_s3_bucket == guardado.backup_s3_bucket
     assert releido.backup_s3_prefix == guardado.backup_s3_prefix
     assert releido.backup_s3_region == guardado.backup_s3_region
+    fila_region = conn.execute(
+        "SELECT value FROM settings WHERE key = ?", (BACKUP_S3_REGION_KEY,)
+    ).fetchone()
+    assert fila_region["value"] == "sa-east-1"
     assert releido.emisor.completo
     assert releido.emisor.punto_venta == 7  # se emite con el primero
 
