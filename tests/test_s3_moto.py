@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from http import HTTPStatus
+
 import boto3
 import pytest
 from moto import mock_aws
@@ -53,13 +55,19 @@ def _error(codigo: str, status: int) -> _ErrorAWS:
 @pytest.mark.parametrize(
     ("codigo", "status", "esperado"),
     [
-        ("InvalidAccessKeyId", 403, CodigoConexion.CREDENCIALES),
-        ("SignatureDoesNotMatch", 403, CodigoConexion.CREDENCIALES),
-        ("AccessDenied", 403, CodigoConexion.DENEGADO),
-        ("NoSuchBucket", 404, CodigoConexion.BUCKET),
-        ("AuthorizationHeaderMalformed", 400, CodigoConexion.REGION),
-        ("PermanentRedirect", 301, CodigoConexion.REGION),
-        ("IllegalLocationConstraintException", 400, CodigoConexion.REGION),
+        ("InvalidAccessKeyId", HTTPStatus.FORBIDDEN, CodigoConexion.CREDENCIALES),
+        ("SignatureDoesNotMatch", HTTPStatus.FORBIDDEN, CodigoConexion.CREDENCIALES),
+        ("AccessDenied", HTTPStatus.FORBIDDEN, CodigoConexion.DENEGADO),
+        ("NoSuchBucket", HTTPStatus.NOT_FOUND, CodigoConexion.BUCKET),
+        ("AuthorizationHeaderMalformed", HTTPStatus.BAD_REQUEST, CodigoConexion.REGION),
+        ("PermanentRedirect", HTTPStatus.MOVED_PERMANENTLY, CodigoConexion.REGION),
+        ("", HTTPStatus.MOVED_PERMANENTLY, CodigoConexion.REGION),
+        (
+            "IllegalLocationConstraintException",
+            HTTPStatus.BAD_REQUEST,
+            CodigoConexion.REGION,
+        ),
+        ("", HTTPStatus.FORBIDDEN, CodigoConexion.DENEGADO),
     ],
 )
 def test_clasifica_errores_de_aws(
@@ -231,7 +239,7 @@ def test_sin_permiso_de_borrado_la_prueba_igual_es_correcta() -> None:
             return {"Body": Body()}
 
         def delete_object(self, *, Bucket: str, Key: str) -> dict:
-            raise _error("AccessDenied", 403)
+            raise _error("AccessDenied", HTTPStatus.FORBIDDEN)
 
     probar_conexion(
         _location(),

@@ -50,6 +50,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
+from http import HTTPStatus
 from typing import Any, Protocol, cast, runtime_checkable
 
 from .constants import ArcaEnvironment
@@ -635,11 +636,11 @@ def clasificar_error_s3(exc: BaseException) -> CodigoConexion:
     codigo, status = _codigo_http(exc)
     if codigo in _CODIGOS_CREDENCIALES or nombre in _CODIGOS_CREDENCIALES:
         return CodigoConexion.CREDENCIALES
-    if codigo in _CODIGOS_REGION or status == 301:
+    if codigo in _CODIGOS_REGION or status == HTTPStatus.MOVED_PERMANENTLY:
         return CodigoConexion.REGION
     if codigo in _CODIGOS_BUCKET:
         return CodigoConexion.BUCKET
-    if codigo in _CODIGOS_DENEGADO or status == 403:
+    if codigo in _CODIGOS_DENEGADO or status == HTTPStatus.FORBIDDEN:
         return CodigoConexion.DENEGADO
     if codigo in _TRANSIENT_ERROR_CODES or status in _TRANSIENT_HTTP_STATUS:
         return CodigoConexion.CONEXION
