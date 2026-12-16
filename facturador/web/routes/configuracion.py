@@ -14,6 +14,8 @@ from fastapi.responses import HTMLResponse
 
 from ... import repo
 from ...api.deps import ServiceDep
+from ...backup_s3 import estado_aws
+from ...s3_seed import MENSAJES_CONEXION, CodigoConexion
 from ...seed_backup_sync import BackupDestination, SeedBackupState, SeedBackupStatus
 from ...service import (
     DomainError,
@@ -23,7 +25,9 @@ from ...settings import (
 )
 from ..constants import (
     ANCLA_BACKUPS,
+    REEMPLAZAR_CREDENCIALES,
     TITULOS_TAB_CONFIGURACION,
+    Accion,
     AvisoConfiguracion,
     ClaveConfiguracion,
     ErrorConfiguracion,
@@ -63,10 +67,13 @@ def url_configuracion(
     return url
 
 
+templates.env.globals["Accion"] = Accion
 templates.env.globals["url_configuracion"] = url_configuracion
 templates.env.globals["TabConfiguracion"] = TabConfiguracion
 templates.env.globals["TITULOS_TAB_CONFIGURACION"] = TITULOS_TAB_CONFIGURACION
 templates.env.globals["ANCLA_BACKUPS"] = ANCLA_BACKUPS
+templates.env.globals["ClaveConfiguracion"] = ClaveConfiguracion
+templates.env.globals["REEMPLAZAR_CREDENCIALES"] = REEMPLAZAR_CREDENCIALES
 
 
 def _fecha_backup(iso: str | None) -> str | None:
@@ -159,6 +166,7 @@ def _pagina_configuracion(
     status_code: int = HTTPStatus.OK,
     backup: dict[str, object] | None = None,
     tab: TabConfiguracion = TabConfiguracion.EMISORES,
+    reemplazar: bool = False,
 ):
     activo_id = get_active_emisor_id(service.conn)
     return templates.TemplateResponse(
@@ -173,6 +181,8 @@ def _pagina_configuracion(
             "aviso": aviso,
             "backup": backup or _contexto_backups(service),
             "tab": tab,
+            "aws": estado_aws(),
+            "reemplazar": reemplazar,
         },
         status_code=status_code,
     )
@@ -190,10 +200,21 @@ _AVISOS_CONFIGURACION: dict[str, str] = {
         "Máquina quitada. El backup se actualiza en unos segundos."
     ),
     AvisoConfiguracion.BACKUP_HECHO: "Backup hecho.",
+    AvisoConfiguracion.CREDENCIALES: "Credenciales guardadas.",
+    AvisoConfiguracion.CREDENCIALES_QUITADAS: "Credenciales quitadas.",
+    AvisoConfiguracion.CONEXION: "Conexión con S3 correcta.",
 }
 _ERRORES_CONFIGURACION: dict[str, str] = {
     ErrorConfiguracion.BACKUP: "No se pudo hacer el backup. El detalle quedó en "
     "el log de la app; se reintenta al abrirla.",
+    ErrorConfiguracion.CONEXION_CREDENCIALES: MENSAJES_CONEXION[
+        CodigoConexion.CREDENCIALES
+    ],
+    ErrorConfiguracion.CONEXION_DENEGADO: MENSAJES_CONEXION[CodigoConexion.DENEGADO],
+    ErrorConfiguracion.CONEXION_BUCKET: MENSAJES_CONEXION[CodigoConexion.BUCKET],
+    ErrorConfiguracion.CONEXION_REGION: MENSAJES_CONEXION[CodigoConexion.REGION],
+    ErrorConfiguracion.CONEXION_RED: MENSAJES_CONEXION[CodigoConexion.CONEXION],
+    ErrorConfiguracion.CONEXION: MENSAJES_CONEXION[CodigoConexion.OTRO],
 }
 
 
@@ -205,6 +226,7 @@ def configuracion(
     aviso: str = "",
     error: str = "",
     tab: str = "",
+    reemplazar: str = "",
 ):
     editando = repo.get_emisor(service.conn, edit) if edit else None
     # Editar un emisor siempre abre Emisores, con el formulario cargado.
@@ -218,4 +240,5 @@ def configuracion(
         tab=solapa,
         aviso=_AVISOS_CONFIGURACION.get(aviso),
         error=_ERRORES_CONFIGURACION.get(error),
+        reemplazar=reemplazar == REEMPLAZAR_CREDENCIALES,
     )
