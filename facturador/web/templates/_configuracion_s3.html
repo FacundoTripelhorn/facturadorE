@@ -39,7 +39,7 @@
         <input type="hidden" name="{{ ClaveConfiguracion.REEMPLAZAR }}" value="{{ REEMPLAZAR_CREDENCIALES }}">
         <button type="submit" class="secundario">Reemplazar</button>
       </form>
-      <form method="post" action="/ui/configuracion/backup/credenciales/quitar"
+      <form method="post" action="{{ Accion.QUITAR_CREDENCIALES_AWS }}"
             onsubmit="return confirm('¿Quitar las credenciales de AWS de esta máquina?')">
         {% include "_csrf_field.html" %}
         <button type="submit" class="secundario">Quitar</button>
@@ -51,7 +51,7 @@
     {% if aws.configuradas %}
     <p class="estado-backup">Configuradas · {{ aws.pista }}</p>
     {% endif %}
-    <form method="post" action="/ui/configuracion/backup/credenciales">
+    <form method="post" action="{{ Accion.CREDENCIALES_AWS }}">
       {% include "_csrf_field.html" %}
       <div class="fila">
         <div>
@@ -76,7 +76,7 @@
 
   <h3 class="seccion">Probar conexión</h3>
   <div class="cuerpo">
-  <form method="post" action="/ui/configuracion/backup/probar">
+  <form method="post" action="{{ Accion.PROBAR_CONEXION_S3 }}">
     {% include "_csrf_field.html" %}
     <p class="nota">Escribe, lee y borra un archivo chico en la carpeta del
     backup. Hace falta permiso para escribir y leer. Si el usuario no puede

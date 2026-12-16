@@ -30,8 +30,8 @@ REVISAR = "/revisar"
 
 
 class Accion(StrEnum):
-    """Rutas POST ``/ui/…`` que se nombran en más de un lugar (handler y
-    página de recuperación del rechazo CSRF)."""
+    """Rutas POST ``/ui/…`` que se nombran en más de un lugar (handler,
+    plantilla o página de recuperación del rechazo CSRF)."""
 
     PREFIJO = "/ui/"
     FACTURAS = "/ui/facturas"
@@ -41,6 +41,9 @@ class Accion(StrEnum):
     CONFIGURACION = "/ui/configuracion/"
     CAMBIAR_AMBIENTE = "/ui/cambiar-ambiente"
     CATCH_UP = "/ui/registry/catch-up"
+    CREDENCIALES_AWS = "/ui/configuracion/backup/credenciales"
+    QUITAR_CREDENCIALES_AWS = "/ui/configuracion/backup/credenciales/quitar"
+    PROBAR_CONEXION_S3 = "/ui/configuracion/backup/probar"
 
 
 class Badge(StrEnum):

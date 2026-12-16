@@ -23,6 +23,7 @@ from facturador.s3_seed import (
     crear_cliente_s3,
     probar_conexion,
 )
+from facturador.web.constants import Accion
 from tests.conftest import TEST_CUIT, with_csrf
 
 ACCESS = "AKIAIOSFODNN7EXAMPLE"
@@ -138,7 +139,7 @@ def test_probar_desde_la_ui_muestra_ok(api) -> None:
     )
     boto3.client("s3", region_name="us-east-1").create_bucket(Bucket="bucket-ui")
     respuesta = api.post(
-        "/ui/configuracion/backup/probar",
+        Accion.PROBAR_CONEXION_S3,
         data=with_csrf(api, {}),
         follow_redirects=False,
     )
@@ -168,7 +169,7 @@ def test_perfil_de_entorno_inexistente_se_traduce(api, monkeypatch) -> None:
 
     monkeypatch.setattr(boto3, "client", explota)
     respuesta = api.post(
-        "/ui/configuracion/backup/probar",
+        Accion.PROBAR_CONEXION_S3,
         data=with_csrf(api, {}),
         follow_redirects=False,
     )
@@ -190,7 +191,7 @@ def test_probar_bucket_inexistente_desde_la_ui(api) -> None:
         },
     )
     respuesta = api.post(
-        "/ui/configuracion/backup/probar",
+        Accion.PROBAR_CONEXION_S3,
         data=with_csrf(api, {}),
         follow_redirects=False,
     )

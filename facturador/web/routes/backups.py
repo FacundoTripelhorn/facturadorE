@@ -31,6 +31,7 @@ from ...settings import (
     BACKUP_PREFIX_DEFAULT,
 )
 from ..constants import (
+    Accion,
     AvisoConfiguracion,
     ErrorConfiguracion,
     TabConfiguracion,
@@ -95,7 +96,7 @@ def guardar_backup(
     )
 
 
-@router.post("/ui/configuracion/backup/credenciales", response_class=HTMLResponse)
+@router.post(Accion.CREDENCIALES_AWS, response_class=HTMLResponse)
 def guardar_credenciales(
     request: Request,
     service: ServiceDep,
@@ -135,9 +136,7 @@ def guardar_credenciales(
     )
 
 
-@router.post(
-    "/ui/configuracion/backup/credenciales/quitar", response_class=HTMLResponse
-)
+@router.post(Accion.QUITAR_CREDENCIALES_AWS, response_class=HTMLResponse)
 def quitar_credenciales_de_aws(request: Request, service: ServiceDep):
     try:
         quitar_credenciales_aws()
@@ -157,7 +156,7 @@ def quitar_credenciales_de_aws(request: Request, service: ServiceDep):
     )
 
 
-@router.post("/ui/configuracion/backup/probar", response_class=HTMLResponse)
+@router.post(Accion.PROBAR_CONEXION_S3, response_class=HTMLResponse)
 def probar_conexion_desde_la_ui(request: Request, service: ServiceDep):
     try:
         probar_conexion_s3(service.conn, service.config.env)

@@ -27,6 +27,7 @@ from ..constants import (
     ANCLA_BACKUPS,
     REEMPLAZAR_CREDENCIALES,
     TITULOS_TAB_CONFIGURACION,
+    Accion,
     AvisoConfiguracion,
     ClaveConfiguracion,
     ErrorConfiguracion,
@@ -66,6 +67,7 @@ def url_configuracion(
     return url
 
 
+templates.env.globals["Accion"] = Accion
 templates.env.globals["url_configuracion"] = url_configuracion
 templates.env.globals["TabConfiguracion"] = TabConfiguracion
 templates.env.globals["TITULOS_TAB_CONFIGURACION"] = TITULOS_TAB_CONFIGURACION

@@ -29,7 +29,7 @@ from facturador.aws_credentials import (
     validar_secret,
 )
 from facturador.seed_backup import assemble_seed
-from facturador.web.constants import REEMPLAZAR_CREDENCIALES
+from facturador.web.constants import REEMPLAZAR_CREDENCIALES, Accion
 from tests.conftest import with_csrf
 
 ACCESS = "AKIAIOSFODNN7EXAMPLE"
@@ -265,7 +265,7 @@ def test_la_ui_muestra_la_pista_y_no_el_secret(api, tmp_path, caplog) -> None:
     caplog.set_level(logging.DEBUG)
     respuesta = _post(
         api,
-        "/ui/configuracion/backup/credenciales",
+        Accion.CREDENCIALES_AWS,
         {"aws_access_key_id": ACCESS, "aws_secret_access_key": SECRET},
     )
     assert respuesta.status_code == 303
@@ -277,6 +277,8 @@ def test_la_ui_muestra_la_pista_y_no_el_secret(api, tmp_path, caplog) -> None:
     assert "Configuradas · AKIA…MPLE" in pagina
     assert "Reemplazar" in pagina
     assert f'value="{REEMPLAZAR_CREDENCIALES}"' in pagina
+    assert Accion.QUITAR_CREDENCIALES_AWS in pagina
+    assert Accion.PROBAR_CONEXION_S3 in pagina
     assert "Quitar" in pagina
     assert SECRET not in pagina
     assert ACCESS not in pagina
@@ -313,6 +315,7 @@ def test_reemplazar_abre_el_formulario_vacio(api, tmp_path) -> None:
     guardar_credenciales(ACCESS, SECRET, path=tmp_path / "aws-credentials")
     pagina = api.get(f"/configuracion?tab=s3&reemplazar={REEMPLAZAR_CREDENCIALES}").text
     assert 'type="password"' in pagina
+    assert f'action="{Accion.CREDENCIALES_AWS}"' in pagina
     assert SECRET not in pagina
     assert ACCESS not in pagina
     assert "Configuradas · AKIA…MPLE" in pagina
@@ -321,7 +324,7 @@ def test_reemplazar_abre_el_formulario_vacio(api, tmp_path) -> None:
 def test_datos_invalidos_no_devuelven_el_secret(api) -> None:
     respuesta = _post(
         api,
-        "/ui/configuracion/backup/credenciales",
+        Accion.CREDENCIALES_AWS,
         {"aws_access_key_id": "no", "aws_secret_access_key": SECRET},
     )
     assert respuesta.status_code == 422
@@ -346,7 +349,7 @@ def test_region_obligatoria_si_hay_bucket(api) -> None:
 
 
 def test_probar_sin_bucket_explica_que_falta(api) -> None:
-    respuesta = _post(api, "/ui/configuracion/backup/probar", {})
+    respuesta = _post(api, Accion.PROBAR_CONEXION_S3, {})
     assert respuesta.status_code == 422
     assert "Falta el bucket" in respuesta.text
 
@@ -355,7 +358,7 @@ def test_quitar_desde_la_ui_borra_el_perfil(api, tmp_path) -> None:
     path = tmp_path / "aws-credentials"
     path.write_text(OTRO, encoding="utf-8")
     guardar_credenciales(ACCESS, SECRET, path=path)
-    respuesta = _post(api, "/ui/configuracion/backup/credenciales/quitar", {})
+    respuesta = _post(api, Accion.QUITAR_CREDENCIALES_AWS, {})
     assert respuesta.status_code == 303
     pagina = api.get(respuesta.headers["location"]).text
     assert "Credenciales quitadas." in pagina
