@@ -55,7 +55,7 @@ from facturador.seed_backup_sync import (
     _write_settings,
     load_seed_backup_state,
 )
-from facturador.web.constants import CONFIRMACION_CLAVE_RECUPERACION
+from facturador.web.constants import CONFIRMACION_CLAVE_RECUPERACION, Accion
 from tests.arca_fake import FakeArca, FakeWsaa
 from tests.conftest import TEST_CUIT, seed_params, seed_settings, with_csrf
 
@@ -347,6 +347,7 @@ def test_pagina_sin_identidad_ofrece_crearla(backups):
     maquinas = backups.get("/configuracion?tab=maquinas")
     assert "Todavía no hay máquinas con acceso" in maquinas.text
     assert "Si perdés esta PC, no vas a poder abrir el backup." in maquinas.text
+    assert f'action="{Accion.CREAR_CLAVE_RECUPERACION}"' in maquinas.text
     assert "Crear clave de recuperación" in maquinas.text
     s3 = backups.get("/configuracion?tab=s3")
     assert "con las claves públicas" in s3.text
@@ -372,8 +373,8 @@ def test_el_nombre_de_otra_maquina_arranca_vacio(backups, monkeypatch):
         "/ui/configuracion/backup/esta-maquina",
         "/ui/configuracion/backup/maquinas",
         "/ui/configuracion/backup/maquinas/quitar",
-        "/ui/configuracion/backup/recuperacion",
-        "/ui/configuracion/backup/recuperacion/cerrar",
+        Accion.CREAR_CLAVE_RECUPERACION,
+        Accion.CERRAR_CLAVE_RECUPERACION,
         "/ui/configuracion/backup/ahora",
     ],
 )
@@ -736,13 +737,14 @@ def test_crear_muestra_la_privada_una_vez_y_el_seed_se_abre_con_ella(
     recipients_path(backups.paths).write_text(
         f"# No tocar este comentario\n# Notebook\n{KEY_A}\n", encoding="utf-8"
     )
-    r = _post(backups, "/ui/configuracion/backup/recuperacion")
+    r = _post(backups, Accion.CREAR_CLAVE_RECUPERACION)
     assert r.status_code == 200
     secreto = _secreto_de(r.text)
     assert "Copiar" in r.text
     assert "La guardé en un lugar seguro" in r.text
     assert "required" in r.text
     assert f'name="guarde" value="{CONFIRMACION_CLAVE_RECUPERACION}"' in r.text
+    assert f'action="{Accion.CERRAR_CLAVE_RECUPERACION}"' in r.text
     assert "Guardala fuera de esta PC" in r.text
     assert backups.corridas == ["backup"]
     texto = recipients_path(backups.paths).read_text(encoding="utf-8")
@@ -766,6 +768,7 @@ def test_crear_muestra_la_privada_una_vez_y_el_seed_se_abre_con_ella(
     assert secreto not in despues.text
     assert "Crear clave de recuperación" not in despues.text
     assert "Generar una nueva clave de recuperación" in despues.text
+    assert f'action="{Accion.CREAR_CLAVE_RECUPERACION}"' in despues.text
     assert "versiones viejas del bucket" in despues.text
     assert "Si quitás la clave de recuperación" in despues.text
     assert secreto not in caplog.text
@@ -787,20 +790,20 @@ def test_crear_muestra_la_privada_una_vez_y_el_seed_se_abre_con_ella(
     assert secreto.encode("ascii") not in claro
 
     # Cerrar sin el tilde no vuelve a mostrar la privada.
-    sin_tilde = _post(backups, "/ui/configuracion/backup/recuperacion/cerrar")
+    sin_tilde = _post(backups, Accion.CERRAR_CLAVE_RECUPERACION)
     assert sin_tilde.status_code == 422
     assert secreto not in sin_tilde.text
     assert "confirmá que guardaste" in sin_tilde.text
     otro_valor = _post(
         backups,
-        "/ui/configuracion/backup/recuperacion/cerrar",
+        Accion.CERRAR_CLAVE_RECUPERACION,
         {"guarde": "si"},
     )
     assert otro_valor.status_code == 422
     assert secreto not in otro_valor.text
     cerrar = _post(
         backups,
-        "/ui/configuracion/backup/recuperacion/cerrar",
+        Accion.CERRAR_CLAVE_RECUPERACION,
         {"guarde": CONFIRMACION_CLAVE_RECUPERACION},
     )
     assert cerrar.status_code == 200
@@ -816,16 +819,14 @@ def test_reemplazar_y_quitar_disparan_un_backup_y_conservan_comentarios(
     recipients_path(backups.paths).write_text(
         f"# No tocar\n# Notebook\n{KEY_A}\n", encoding="utf-8"
     )
-    primera = _post(backups, "/ui/configuracion/backup/recuperacion")
+    primera = _post(backups, Accion.CREAR_CLAVE_RECUPERACION)
     secreto_viejo = _secreto_de(primera.text)
     lineas = recipients_path(backups.paths).read_text(encoding="utf-8").splitlines()
     publica_vieja = lineas[-1]
     seed_viejo = seed_archive_path(backups.paths).read_bytes()
     assert backups.corridas == ["backup"]
 
-    segunda = _post(
-        backups, "/ui/configuracion/backup/recuperacion", {"reemplazar": "1"}
-    )
+    segunda = _post(backups, Accion.CREAR_CLAVE_RECUPERACION, {"reemplazar": "1"})
     assert segunda.status_code == 200
     secreto_nuevo = _secreto_de(segunda.text)
     assert secreto_nuevo != secreto_viejo

@@ -44,6 +44,8 @@ class Accion(StrEnum):
     CREDENCIALES_AWS = "/ui/configuracion/backup/credenciales"
     QUITAR_CREDENCIALES_AWS = "/ui/configuracion/backup/credenciales/quitar"
     PROBAR_CONEXION_S3 = "/ui/configuracion/backup/probar"
+    CREAR_CLAVE_RECUPERACION = "/ui/configuracion/backup/recuperacion"
+    CERRAR_CLAVE_RECUPERACION = "/ui/configuracion/backup/recuperacion/cerrar"
 
 
 class Badge(StrEnum):

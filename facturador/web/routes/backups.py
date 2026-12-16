@@ -248,7 +248,7 @@ def agregar_maquina(
 
 
 @router.post(
-    "/ui/configuracion/backup/recuperacion",
+    Accion.CREAR_CLAVE_RECUPERACION,
     response_class=HTMLResponse,
     # La anotación es HTML o redirect; FastAPI no arma un modelo de eso.
     response_model=None,
@@ -282,7 +282,7 @@ def crear_clave_recuperacion(
 
 
 @router.post(
-    "/ui/configuracion/backup/recuperacion/cerrar",
+    Accion.CERRAR_CLAVE_RECUPERACION,
     response_class=HTMLResponse,
     response_model=None,
 )

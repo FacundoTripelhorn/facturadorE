@@ -21,7 +21,7 @@
     <p class="nota">La clave anterior deja de servir para los backups nuevos.
     Las versiones viejas del bucket todavía se abren con ella.</p>
     {% endif %}
-    <form method="post" action="/ui/configuracion/backup/recuperacion/cerrar">
+    <form method="post" action="{{ Accion.CERRAR_CLAVE_RECUPERACION }}">
       {% include "_csrf_field.html" %}
       <label class="check" for="guarde_clave">
         <input id="guarde_clave" type="checkbox" name="guarde" value="{{ CONFIRMACION_CLAVE_RECUPERACION }}" required>
@@ -35,7 +35,7 @@
     <div class="panel aviso">
       <div>Si perdés esta PC, no vas a poder abrir el backup.</div>
     </div>
-    <form method="post" action="/ui/configuracion/backup/recuperacion"
+    <form method="post" action="{{ Accion.CREAR_CLAVE_RECUPERACION }}"
           onsubmit="var f=this; setTimeout(function(){ var b=f.querySelector('button'); if(b) b.disabled=true; }, 0);">
       {% include "_csrf_field.html" %}
       <button type="submit">Crear clave de recuperación</button>
@@ -46,7 +46,7 @@
     <p class="nota">Generar una nueva saca la pública anterior de la lista:
     deja de servir para los backups nuevos. Las versiones viejas del bucket
     todavía se abren con ella.</p>
-    <form method="post" action="/ui/configuracion/backup/recuperacion"
+    <form method="post" action="{{ Accion.CREAR_CLAVE_RECUPERACION }}"
           onsubmit="return confirm('La clave anterior deja de servir para los backups nuevos. Las versiones viejas del bucket todavía se abren con ella. ¿Generar una nueva?')">
       {% include "_csrf_field.html" %}
       <input type="hidden" name="reemplazar" value="1">
