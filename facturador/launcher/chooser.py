@@ -31,6 +31,9 @@ class PedidoRestaurar:
 
 PEDIDO_RESTAURAR = PedidoRestaurar()
 TEXTO_RESTAURAR = "Restaurar desde backup"
+COMANDO_RESTAURAR = "r"
+COMANDO_RESTAURAR_LARGO = "restaurar"
+_ALIAS_RESTAURAR = frozenset({COMANDO_RESTAURAR, COMANDO_RESTAURAR_LARGO})
 Eleccion = ArcaEnvironment | PedidoRestaurar | None
 
 
@@ -139,7 +142,7 @@ def prompt_environment_tty(
         print_fn(f"  {index}) {option.title}")
         print_fn(f"     {option.description}")
         print_fn("")
-    print_fn("  r) Restaurar desde backup")
+    print_fn(f"  {COMANDO_RESTAURAR}) Restaurar desde backup")
     print_fn("")
     print_fn("  Enter o q para cancelar.")
     print_fn("")
@@ -151,7 +154,7 @@ def prompt_environment_tty(
             return None
         if raw in {"", "q", "quit", "salir"}:
             return None
-        if raw in {"r", "restaurar"}:
+        if raw in _ALIAS_RESTAURAR:
             return PEDIDO_RESTAURAR
         if raw.isdigit():
             idx = int(raw)

@@ -21,7 +21,7 @@ from ...fiscal_identity import FiscalIdentityError, get_sealed_fiscal_cuit
 from ...reconstruct import ReconstructError
 from ...restaurar import (
     RestaurarError,
-    reconstruir_si_pendiente,
+    reconstruir_registro_restaurado,
     restauracion_pendiente,
 )
 from ...schemas import (
@@ -204,7 +204,7 @@ async def instalar_certificado_setup(
 def _tras_certificado(request: Request, service, profile):
     """Si la restauración dejó el registro pendiente, lo reconstruye ahora."""
     try:
-        report = reconstruir_si_pendiente(profile, service.conn, service.wsfex)
+        report = reconstruir_registro_restaurado(profile, service.wsfex)
     except (RestaurarError, ReconstructError, SeedIdentityError) as exc:
         return _pagina_setup(request, service, error=str(exc))
     if report is None:

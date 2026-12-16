@@ -75,6 +75,7 @@ from .schemas import BackupSettingsIn, CredencialesAwsIn
 from .seed_backup import (
     AGE_V1_PREFIX,
     SeedBackupError,
+    create_encrypted_seed,
     decrypt_with_identity,
     parse_recipients,
     recipients_path,
@@ -331,6 +332,25 @@ def restauracion_pendiente(conn: sqlite3.Connection) -> bool:
     return str(row["value"]) == PENDIENTE
 
 
+def reconstruir_registro_restaurado(
+    profile: EnvironmentProfile,
+    wsfex: WsfexClient,
+) -> ReconstructReport | None:
+    """Fase 2 bajo el mismo lock que autorizar, con una conexión propia.
+
+    ``InvoiceService`` ya supera el tope de líneas, así que el lock vive
+    acá y no se le agrega un método.
+    """
+    from .service import _AUTHORIZE_LOCK
+
+    with _AUTHORIZE_LOCK:
+        conn = connect(profile.paths.db)
+        try:
+            return reconstruir_si_pendiente(profile, conn, wsfex)
+        finally:
+            conn.close()
+
+
 def reconstruir_si_pendiente(
     profile: EnvironmentProfile,
     conn: sqlite3.Connection,
@@ -544,10 +564,15 @@ def _inscribir(
     abierta: SemillaAbierta,
     ajustes: AjustesS3 | None,
 ) -> None:
-    recipients = ajustes.recipients if ajustes is not None else ""
-    texto = _con_esta_pc(profile, recipients, abierta.publica_recuperacion)
+    conocidos = _recipients_conocidos(profile, ajustes)
+    texto = _con_esta_pc(profile, conocidos, abierta.publica_recuperacion)
     write_recipients_file(profile.paths, texto)
-    _hacer_backup(profile, conn, None if ajustes is None else ajustes.store)
+    _hacer_backup(
+        profile,
+        conn,
+        None if ajustes is None else ajustes.store,
+        publicar=bool(conocidos.strip()),
+    )
 
 
 def _con_esta_pc(
@@ -574,13 +599,42 @@ def _con_recuperacion(texto: str, publica: str | None) -> str:
     return agregar_maquina(texto, nombre=NOMBRE_CLAVE_USADA, clave=publica)
 
 
+def _recipients_conocidos(
+    profile: EnvironmentProfile, ajustes: AjustesS3 | None
+) -> str:
+    """La lista que ya existía: la bajada de S3 o la del perfil.
+
+    Un archivo ``seed.age`` no trae ``recipients.txt``. Inventar la lista
+    (esta PC y la clave usada) y subirla pisaría en S3 a las otras máquinas.
+    """
+    if ajustes is not None and ajustes.recipients.strip():
+        return ajustes.recipients
+    path = recipients_path(profile.paths)
+    if not path.is_file():
+        return ""
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise RestaurarError(
+            "No se pudo leer la lista de máquinas con acceso."
+        ) from exc
+
+
 def _hacer_backup(
     profile: EnvironmentProfile,
     conn: sqlite3.Connection,
     store: ObjectStore | None,
+    *,
+    publicar: bool,
 ) -> None:
     # Sin recipients no hay backup; el llamador acaba de escribir el archivo.
     if not recipients_path(profile.paths).is_file():
+        return
+    if not publicar:
+        # Queda el seed local. No se sube: no tenemos la lista previa.
+        create_encrypted_seed(
+            conn, profile.paths, environment=profile.environment.value
+        )
         return
     coord = SeedBackupCoordinator(
         conn,

@@ -31,7 +31,7 @@ from facturador.restaurar import (
     aplicar_semilla,
     bajar_semilla_s3,
     perfil_con_datos,
-    reconstruir_si_pendiente,
+    reconstruir_registro_restaurado,
     restauracion_pendiente,
 )
 from facturador.s3_seed import MemoryObjectStore
@@ -48,6 +48,7 @@ from facturador.seed_backup import (
     write_recipients_file,
 )
 from facturador.seed_import import apply_seed, parse_envelope
+from facturador.settings import BACKUP_S3_BUCKET_KEY
 from facturador.setup import SetupState, load_setup_state
 from tests.arca_fake import FakeArca, FakeWsaa
 from tests.conftest import TEST_CUIT, install_test_cert_pair, seed_params, seed_settings
@@ -334,13 +335,59 @@ def test_el_certificado_de_otro_cuit_no_reconstruye(
         http=httpx.Client(transport=httpx.MockTransport(arca.handler)),
     )
     seed_params(vacio)
-    report = reconstruir_si_pendiente(destino, vacio, wsfex)
+    report = reconstruir_registro_restaurado(destino, wsfex)
     assert report is not None
     assert report.inserted == 1
     assert report.gaps == []
     assert not restauracion_pendiente(vacio)
     conn.close()
     vacio.close()
+
+
+@requires_age
+def test_archivo_no_pisa_la_lista_de_maquinas_en_s3(tmp_path: Path) -> None:
+    """Un seed.age no trae recipients: no se sube una lista inventada."""
+    origen, conn = _perfil(tmp_path / "origen")
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?, 'bucket') "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (BACKUP_S3_BUCKET_KEY,),
+    )
+    conn.commit()
+    _clientes(conn)
+    clave = generar_clave_recuperacion()
+    ciphertext = _semilla(origen, conn, clave.publica)
+    destino = EnvironmentProfile.for_testing(ArcaEnvironment.HOMO, tmp_path / "nueva")
+    destino.paths.ensure_layout()
+    otra = generar_clave_recuperacion()
+    write_recipients_file(destino.paths, f"# Otra PC\n{otra.publica}\n")
+    store = MemoryObjectStore()
+    abierta = abrir_semilla(ciphertext, clave=clave.privada)
+    aplicar_semilla(
+        destino,
+        abierta,
+        confirmacion=None,
+        ajustes=AjustesS3(store=store),
+    )
+    texto = (destino.paths.backups_dir / "recipients.txt").read_text(encoding="utf-8")
+    assert otra.publica in texto
+    assert clave.publica in texto
+    subidos = b"".join(store.objects.values())
+    assert otra.publica.encode() in subidos
+
+    sola = EnvironmentProfile.for_testing(ArcaEnvironment.HOMO, tmp_path / "sola")
+    store_vacio = MemoryObjectStore()
+    aplicar_semilla(
+        sola,
+        abierta,
+        confirmacion=None,
+        ajustes=AjustesS3(store=store_vacio),
+    )
+    assert store_vacio.objects == {}
+    local = (sola.paths.backups_dir / "recipients.txt").read_text(encoding="utf-8")
+    assert clave.publica in local
+    assert (sola.paths.backups_dir / "seed.age").is_file()
+    conn.close()
 
 
 def test_perfil_nuevo_no_tiene_datos(tmp_path: Path) -> None:
