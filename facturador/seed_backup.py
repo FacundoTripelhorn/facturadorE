@@ -3,8 +3,9 @@
 ARCA es el ledger autoritativo. La DB local y los PDFs son copias de
 conveniencia regenerables (rebuild desde ARCA / cache de PDF). El backup que
 sale de la máquina es un seed casi estático de kilobytes: emisores, CUIT
-fiscal, ambiente, PV/tipos, cliente default / UI, versión de esquema, más
-un manifiesto de sanidad. Sin DB, sin secretos, sin PDFs, sin datos por
+fiscal, ambiente, PV/tipos, la lista de clientes (y cuál es el default),
+UI, versión de esquema, más un manifiesto de sanidad. Sin DB, sin secretos,
+sin PDFs, sin datos por
 comprobante, sin ``last_CMP``.
 
 Cifrado: ``age`` a **todas** las claves públicas listadas en el
@@ -43,8 +44,16 @@ from .settings import (
 )
 
 SEED_FORMAT = "facturador.seed"
-SEED_FORMAT_VERSION = 1
+# Un seed anterior no trae la lista de clientes: solo el default.
+SEED_FORMAT_VERSION_SIN_CLIENTES = 1
+SEED_FORMAT_VERSION = 2
 SEED_FILENAME = "seed.age"
+CLAVE_CLIENTES = "clients"
+CLAVE_ES_DEFAULT = "is_default"
+# 0/1 en el JSON: el mismo significado que la columna de la base.
+FLAG_NO_DEFAULT = 0
+FLAG_DEFAULT = 1
+AGE_V1_PREFIX = b"age-encryption.org/v1"
 RECIPIENTS_FILENAME = "recipients.txt"
 DEVICE_ID_FILENAME = "device_id"
 
@@ -196,10 +205,7 @@ def _emisor_payload(row: sqlite3.Row) -> dict[str, Any]:
     }
 
 
-def _default_client_payload(conn: sqlite3.Connection) -> dict[str, Any] | None:
-    row = repo.get_default_client(conn)
-    if row is None:
-        return None
+def _cliente_payload(row: sqlite3.Row) -> dict[str, Any]:
     return {
         "id": row["id"],
         "razon_social": row["razon_social"],
@@ -214,6 +220,23 @@ def _default_client_payload(conn: sqlite3.Connection) -> dict[str, Any] | None:
         "descripcion_default": row["descripcion_default"] or "",
         "cuenta_recaudadora": row["cuenta_recaudadora"] or "",
     }
+
+
+def _default_client_payload(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    row = repo.get_default_client(conn)
+    if row is None:
+        return None
+    return _cliente_payload(row)
+
+
+def _clients_payload(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Todos los clientes, con cuál es el default. Mismos campos que el default."""
+    items: list[dict[str, Any]] = []
+    for row in repo.list_clients(conn):
+        item = _cliente_payload(row)
+        item[CLAVE_ES_DEFAULT] = FLAG_DEFAULT if row["is_default"] else FLAG_NO_DEFAULT
+        items.append(item)
+    return items
 
 
 def assemble_seed(
@@ -247,6 +270,7 @@ def assemble_seed(
         "active_emisor_id": active,
         "comprobante_tipos": list(DEFAULT_COMPROBANTE_TIPOS),
         "default_client": _default_client_payload(conn),
+        CLAVE_CLIENTES: _clients_payload(conn),
         "ui": {
             "backup_s3_bucket": (raw_settings.get("backup_s3_bucket") or "").strip(),
             "backup_s3_prefix": (
@@ -351,8 +375,11 @@ _CLIENT_KEYS = frozenset(
         "descripcion_default",
     }
 )
+# La lista agrega cuál es el default. El cliente suelto (seeds viejos) no.
+_CLIENT_LIST_KEYS = _CLIENT_KEYS | frozenset({CLAVE_ES_DEFAULT})
 # Claves que un seed anterior puede no traer (se agregaron después).
 _CLIENT_OPTIONAL_KEYS = frozenset({"cuenta_recaudadora"})
+_SEED_OPTIONAL_KEYS = frozenset({CLAVE_CLIENTES})
 _UI_KEYS = frozenset({"backup_s3_bucket", "backup_s3_prefix", "pdf_render_version"})
 _MANIFEST_KEYS = frozenset({"schema_version", "device_id", "timestamp", "checksum"})
 
@@ -406,6 +433,40 @@ def _assert_no_secret_markers(value: object, *, where: str) -> None:
             _assert_no_secret_markers(child, where=f"{where}[{idx}]")
 
 
+def _flag_default(value: object) -> bool:
+    return type(value) is int and value in (FLAG_NO_DEFAULT, FLAG_DEFAULT)
+
+
+def _assert_clients(seed: Mapping[str, Any]) -> None:
+    """La lista es opcional: un seed viejo no la trae."""
+    if CLAVE_CLIENTES not in seed:
+        return
+    clients = seed[CLAVE_CLIENTES]
+    if not isinstance(clients, list):
+        raise SeedBackupError("seed.clients debe ser una lista.")
+    vistos: set[str] = set()
+    defaults = 0
+    for idx, client in enumerate(clients):
+        if not isinstance(client, Mapping):
+            raise SeedBackupError(f"seed.clients[{idx}] inválido.")
+        _require_exact_keys(
+            client,
+            _CLIENT_LIST_KEYS,
+            where=f"seed.clients[{idx}]",
+            optional=_CLIENT_OPTIONAL_KEYS,
+        )
+        if not _flag_default(client[CLAVE_ES_DEFAULT]):
+            raise SeedBackupError(f"seed.clients[{idx}].{CLAVE_ES_DEFAULT} inválido.")
+        if client[CLAVE_ES_DEFAULT] == FLAG_DEFAULT:
+            defaults += 1
+        client_id = str(client["id"])
+        if client_id in vistos:
+            raise SeedBackupError("seed.clients tiene un id repetido.")
+        vistos.add(client_id)
+    if defaults > 1:
+        raise SeedBackupError("El seed marca más de un cliente por defecto.")
+
+
 def assert_seed_has_no_secrets(envelope: Mapping[str, Any]) -> None:
     """Valida forma del envelope y ausencia de material privado real.
 
@@ -418,7 +479,7 @@ def assert_seed_has_no_secrets(envelope: Mapping[str, Any]) -> None:
     if not isinstance(seed, Mapping) or not isinstance(manifest, Mapping):
         raise SeedBackupError("Envelope inválido: seed/manifest deben ser objetos.")
 
-    _require_exact_keys(seed, _SEED_KEYS, where="seed")
+    _require_exact_keys(seed, _SEED_KEYS, where="seed", optional=_SEED_OPTIONAL_KEYS)
     _require_exact_keys(manifest, _MANIFEST_KEYS, where="manifest")
 
     emisores = seed["emisores"]
@@ -439,6 +500,8 @@ def assert_seed_has_no_secrets(envelope: Mapping[str, Any]) -> None:
             where="seed.default_client",
             optional=_CLIENT_OPTIONAL_KEYS,
         )
+
+    _assert_clients(seed)
 
     ui = seed["ui"]
     if not isinstance(ui, Mapping):
@@ -480,7 +543,7 @@ def encrypt_to_recipients(
             f"age falló al cifrar el seed (exit {exc.returncode})."
         ) from exc
     ciphertext = completed.stdout
-    if not ciphertext.startswith(b"age-encryption.org/v1"):
+    if not ciphertext.startswith(AGE_V1_PREFIX):
         raise SeedBackupError("La salida de age no parece un archivo age v1.")
     return ciphertext
 

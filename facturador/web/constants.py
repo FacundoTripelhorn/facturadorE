@@ -185,6 +185,7 @@ class AvisoSetup(StrEnum):
     EMISOR = "emisor"
     PUNTO_VENTA = "punto_venta"
     LISTO = "listo"
+    REGISTRO = "registro"
 
     @classmethod
     def desde_query(cls, valor: str) -> AvisoSetup | None:

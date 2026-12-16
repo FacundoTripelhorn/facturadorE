@@ -8,6 +8,11 @@ import sqlite3
 # Estado de seed backup). ``save_settings`` las rechaza para que
 # la config de emisor/backups no pueda sobrescribirlas. Los nombres deben
 # coincidir con ``SEED_BACKUP_STATE_KEYS`` en ``seed_backup_sync``.
+# La restauración en otra PC los escribe y los borra; la pantalla de
+# configuración no puede pisarlos.
+RESTORE_PENDING_KEY = "restore_pending"
+RESTORE_TARGETS_KEY = "restore_targets"
+
 PROTECTED_KEYS = frozenset(
     {
         "fiscal_cuit",
@@ -17,6 +22,8 @@ PROTECTED_KEYS = frozenset(
         "seed_backup_last_error",
         "seed_backup_pending_reason",
         "seed_backup_last_destination",
+        RESTORE_PENDING_KEY,
+        RESTORE_TARGETS_KEY,
     }
 )
 

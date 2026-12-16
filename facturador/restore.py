@@ -3,14 +3,16 @@
 Reemplaza el restore legacy de tarball+DB. El bundle es solo el seed
 cifrado; la historia fiscal se reconsulta con FEXGetCMP.
 
-Uso (backend detenido; perfil ya ``ready``)::
+Uso de desarrollo (backend detenido; perfil ya ``ready``)::
 
   uv run python -m facturador.restore --env homo \\
       --seed backups/seed.age --identity ~/.age/key.txt
 
-Completar setup (cert, emisor, PV) **antes** de restaurar: ``apply_seed``
-sobrescribe la config de emisor/UI con la del seed. El launcher expone
-``--restore``.
+En una PC nueva el launcher aplica la configuración sin certificado
+(``facturador.restaurar``) y el registro se reconstruye al cargar el
+certificado. ``--restore`` sigue siendo el camino de desarrollo sobre un
+perfil que ya está listo: ``apply_seed`` sobrescribe la config y después
+se reconstruye desde ARCA.
 """
 
 from __future__ import annotations

@@ -398,6 +398,8 @@ def test_restore_aplica_la_cuenta_recaudadora(perfil_listo, tmp_path):
 
         # Un seed anterior (sin la clave) deja el campo vacío.
         del seed["default_client"]["cuenta_recaudadora"]
+        for cliente in seed.get("clients") or []:
+            cliente.pop("cuenta_recaudadora", None)
         apply_seed(destino, seed)
         destino.commit()
         restaurado = repo.get_default_client(destino)

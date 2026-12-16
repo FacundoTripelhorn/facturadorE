@@ -268,6 +268,21 @@ def test_detalle_html_bloqueado_hasta_ready(tmp_path):
     )
 
 
+def test_setup_muestra_el_cuit_sellado_y_el_registro(tmp_path):
+    """Tras restaurar, el paso de certificado ya conoce el CUIT y el aviso cuenta."""
+    profile = EnvironmentProfile.for_testing(ArcaEnvironment.HOMO, tmp_path / "p")
+    client = _client_for_profile(profile, seed=False)
+    seal_fiscal_cuit(client.conn, VALID_CUIT)
+    pagina = client.get("/setup")
+    assert pagina.status_code == 200
+    assert VALID_CUIT in pagina.text
+    assert "sellado al CUIT" in pagina.text
+    aviso = client.get("/setup?aviso=registro&recuperados=3&huecos=1")
+    assert aviso.status_code == 200
+    assert "Se recuperaron 3 comprobantes" in aviso.text
+    assert "1 huecos" in aviso.text
+
+
 def test_ui_sin_ready_redirige_a_setup(tmp_path):
     """Home y formularios HTML van a /setup; APIs JSON siguen en 503."""
     from facturador.api.setup_guard import is_html_ui_route

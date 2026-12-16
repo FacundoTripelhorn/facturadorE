@@ -6,7 +6,8 @@ import json
 import sys
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,14 @@ from .lock import LockHolder, ProfileLock, ProfileLockHeld
 # Puerto sentinel solo para tomar el flock mientras corre el restore
 # (no arranca un backend). Distinto de cualquier listen real.
 _RESTORE_LOCK_PORT = 1
+
+MENSAJE_PERFIL_OCUPADO = (
+    "FacturadorE está abierto en este ambiente. Cerralo antes de restaurar."
+)
+
+
+class RestoreBusy(RuntimeError):
+    """El perfil tiene un backend vivo. No se tocó nada."""
 
 
 def _backend_session_healthy(holder: LockHolder, expected: ArcaEnvironment) -> bool:
@@ -53,6 +62,30 @@ def _backend_session_healthy(holder: LockHolder, expected: ArcaEnvironment) -> b
     return (
         payload.get("status") == "ok" and payload.get("environment") == expected.value
     )
+
+
+@contextmanager
+def perfil_detenido(profile: EnvironmentProfile) -> Iterator[None]:
+    """Lock del perfil mientras se escribe la restauración.
+
+    Si el backend está vivo, no se adquiere el lock y no se escribe.
+    """
+    lock = ProfileLock(profile.paths.launcher_lock)
+    try:
+        lock.acquire(port=_RESTORE_LOCK_PORT, environment=profile.environment.value)
+    except ProfileLockHeld as exc:
+        raise RestoreBusy(MENSAJE_PERFIL_OCUPADO) from exc
+    try:
+        displaced = lock.displaced_holder
+        ocupado = displaced is not None and _backend_session_healthy(
+            displaced, profile.environment
+        )
+        if ocupado:
+            lock.restore_displaced_holder()
+            raise RestoreBusy(MENSAJE_PERFIL_OCUPADO)
+        yield
+    finally:
+        lock.release()
 
 
 def run_launcher_restore(
