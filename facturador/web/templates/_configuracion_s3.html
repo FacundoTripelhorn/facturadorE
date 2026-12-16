@@ -15,11 +15,74 @@
         <input id="backup_s3_prefix" name="backup_s3_prefix"
                value="{{ s.backup_s3_prefix }}">
       </div>
+      <div>
+        <label for="backup_s3_region">Región</label>
+        <input id="backup_s3_region" name="backup_s3_region"
+               placeholder="sa-east-1" autocapitalize="off" spellcheck="false"
+               value="{{ s.backup_s3_region }}">
+      </div>
     </div>
     <p class="nota">El backup se cifra en esta máquina con las claves públicas
     de las máquinas con acceso: solo ellas pueden abrirlo. El bucket recibe el
-    archivo ya cifrado.</p>
+    archivo ya cifrado. La región es la del bucket y es obligatoria si hay bucket.</p>
     <button type="submit">Guardar backups</button>
+  </form>
+  </div>
+
+  <h3 class="seccion">Credenciales de AWS</h3>
+  <div class="cuerpo">
+  {% if aws.configuradas and not reemplazar %}
+    <p class="estado-backup">Configuradas · {{ aws.pista }}</p>
+    <div class="acciones-credenciales">
+      <form method="get" action="/configuracion">
+        <input type="hidden" name="{{ ClaveConfiguracion.TAB }}" value="{{ TabConfiguracion.S3 }}">
+        <input type="hidden" name="{{ ClaveConfiguracion.REEMPLAZAR }}" value="{{ REEMPLAZAR_CREDENCIALES }}">
+        <button type="submit" class="secundario">Reemplazar</button>
+      </form>
+      <form method="post" action="{{ Accion.QUITAR_CREDENCIALES_AWS }}"
+            onsubmit="return confirm('¿Quitar las credenciales de AWS de esta máquina?')">
+        {% include "_csrf_field.html" %}
+        <button type="submit" class="secundario">Quitar</button>
+      </form>
+    </div>
+    <p class="nota">El secret queda solo en esta máquina, en el perfil de AWS
+    de FacturadorE. No se guarda en la base ni en el backup, y no se vuelve a mostrar.</p>
+  {% else %}
+    {% if aws.configuradas %}
+    <p class="estado-backup">Configuradas · {{ aws.pista }}</p>
+    {% endif %}
+    <form method="post" action="{{ Accion.CREDENCIALES_AWS }}">
+      {% include "_csrf_field.html" %}
+      <div class="fila">
+        <div>
+          <label for="aws_access_key_id">Access key ID</label>
+          <input id="aws_access_key_id" name="aws_access_key_id"
+                 autocomplete="off" autocapitalize="off" spellcheck="false"
+                 placeholder="AKIA…">
+        </div>
+        <div>
+          <label for="aws_secret_access_key">Secret</label>
+          <input id="aws_secret_access_key" name="aws_secret_access_key"
+                 type="password" autocomplete="new-password" spellcheck="false">
+        </div>
+      </div>
+      <p class="nota">Se guardan en esta máquina (perfil <span class="clave-age">facturadore</span>).
+      El secret no entra a la base, al backup ni a los logs. Si no cargás
+      credenciales, se usa la cadena habitual de AWS.</p>
+      <button type="submit">Guardar credenciales</button>
+    </form>
+  {% endif %}
+  </div>
+
+  <h3 class="seccion">Probar conexión</h3>
+  <div class="cuerpo">
+  <form method="post" action="{{ Accion.PROBAR_CONEXION_S3 }}">
+    {% include "_csrf_field.html" %}
+    <p class="nota">Escribe, lee y borra un archivo chico en la carpeta del
+    backup. Hace falta permiso para escribir y leer. Si el usuario no puede
+    borrar, el archivo de prueba queda y se vuelve a escribir siempre en el
+    mismo lugar.</p>
+    <button type="submit">Probar conexión</button>
   </form>
   </div>
 </section>

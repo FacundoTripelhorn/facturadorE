@@ -114,6 +114,9 @@ def test_contenido_de_cada_solapa(api):
     s3 = _pagina(api, TabConfiguracion.S3).text
     assert "Prefijo en el bucket" in s3
     assert "Guardar backups" in s3
+    assert 'name="backup_s3_region"' in s3
+    assert "Probar conexión" in s3
+    assert "Guardar credenciales" in s3
     assert 'id="maquina_clave"' not in s3
 
 
@@ -221,13 +224,18 @@ def test_guardar_s3_vuelve_a_s3(api):
     r = _post(
         api,
         "/ui/configuracion/backup",
-        {"backup_s3_bucket": "mi-bucket", "backup_s3_prefix": "facturador"},
+        {
+            "backup_s3_bucket": "mi-bucket",
+            "backup_s3_prefix": "facturador",
+            "backup_s3_region": "sa-east-1",
+        },
     )
     destino = _ubicacion(r)
     assert destino == "/configuracion?tab=s3&aviso=backup"
     texto = api.get(destino).text
     assert "Configuración de backups guardada." in texto
     assert 'value="mi-bucket"' in texto
+    assert 'value="sa-east-1"' in texto
     assert _activas(texto) == [TabConfiguracion.S3.value]
 
 

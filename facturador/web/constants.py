@@ -30,8 +30,8 @@ REVISAR = "/revisar"
 
 
 class Accion(StrEnum):
-    """Rutas POST ``/ui/…`` que se nombran en más de un lugar (handler y
-    página de recuperación del rechazo CSRF)."""
+    """Rutas POST ``/ui/…`` que se nombran en más de un lugar (handler,
+    plantilla o página de recuperación del rechazo CSRF)."""
 
     PREFIJO = "/ui/"
     FACTURAS = "/ui/facturas"
@@ -41,6 +41,9 @@ class Accion(StrEnum):
     CONFIGURACION = "/ui/configuracion/"
     CAMBIAR_AMBIENTE = "/ui/cambiar-ambiente"
     CATCH_UP = "/ui/registry/catch-up"
+    CREDENCIALES_AWS = "/ui/configuracion/backup/credenciales"
+    QUITAR_CREDENCIALES_AWS = "/ui/configuracion/backup/credenciales/quitar"
+    PROBAR_CONEXION_S3 = "/ui/configuracion/backup/probar"
 
 
 class Badge(StrEnum):
@@ -75,6 +78,9 @@ class AvisoConfiguracion(StrEnum):
     MAQUINA = "maquina"
     MAQUINA_QUITADA = "maquina_quitada"
     BACKUP_HECHO = "backup_hecho"
+    CREDENCIALES = "credenciales"
+    CREDENCIALES_QUITADAS = "credenciales_quitadas"
+    CONEXION = "conexion"
 
 
 class AvisoInicio(StrEnum):
@@ -95,6 +101,12 @@ class ErrorConfiguracion(StrEnum):
     redirect (el detalle queda en el log, no en la URL)."""
 
     BACKUP = "backup"
+    CONEXION_CREDENCIALES = "conexion_credenciales"
+    CONEXION_DENEGADO = "conexion_denegado"
+    CONEXION_BUCKET = "conexion_bucket"
+    CONEXION_REGION = "conexion_region"
+    CONEXION_RED = "conexion_red"
+    CONEXION = "conexion"
 
 
 class TabConfiguracion(StrEnum):
@@ -131,7 +143,12 @@ class ClaveConfiguracion(StrEnum):
     EDIT = "edit"
     AVISO = "aviso"
     ERROR = "error"
+    REEMPLAZAR = "reemplazar"
 
+
+# ``?reemplazar=`` abre el formulario de credenciales. El template y la ruta
+# comparten este valor.
+REEMPLAZAR_CREDENCIALES = "1"
 
 # Id (y fragmento de URL) de la tarjeta de la solapa Backup.
 ANCLA_BACKUPS = "backups"

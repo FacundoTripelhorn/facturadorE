@@ -305,7 +305,8 @@ def _pendientes(conn: sqlite3.Connection) -> Chequeo:
 def _backup(profile: EnvironmentProfile, conn: sqlite3.Connection) -> Chequeo:
     titulo = "Backup"
     configurar = Accion(
-        "Configurar el bucket en Configuración, Backups.", enlace="/configuracion"
+        "Configurar el bucket en Configuración, S3.",
+        enlace="/configuracion?tab=s3",
     )
     if not load_settings(conn).backup_s3_bucket:
         return Chequeo(

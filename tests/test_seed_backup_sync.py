@@ -207,7 +207,11 @@ def test_service_triggers_on_config_events_not_non_default_client(profile_conn):
             )
         )
         service.update_backup_settings(
-            BackupSettingsIn(backup_s3_bucket="b2", backup_s3_prefix="p2")
+            BackupSettingsIn(
+                backup_s3_bucket="b2",
+                backup_s3_prefix="p2",
+                backup_s3_region="sa-east-1",
+            )
         )
         service.create_client(
             ClientIn(

@@ -32,7 +32,7 @@ a = Analysis(
     hiddenimports=hiddenimports,
     # Solo tests/dev: no viajan en el bundle. pypdf sí: une los PDFs de la
     # orden de pago (smoke_ci.py verifica que esté).
-    excludes=["pytest", "mypy", "ruff"],
+    excludes=["pytest", "mypy", "ruff", "moto"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)

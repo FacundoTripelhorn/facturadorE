@@ -30,6 +30,7 @@ from . import repo
 ACTIVE_EMISOR_KEY = "active_emisor_id"
 CONDICION_IVA_DEFAULT = "IVA Responsable Inscripto"
 BACKUP_PREFIX_DEFAULT = "facturador"
+BACKUP_S3_REGION_KEY = "backup_s3_region"
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,7 @@ class Settings:
     emisor: Emisor = Emisor()
     backup_s3_bucket: str = ""  # vacío => el backup queda solo local
     backup_s3_prefix: str = BACKUP_PREFIX_DEFAULT
+    backup_s3_region: str = ""  # obligatoria si hay bucket; no es un secreto
 
 
 def _parse_puntos_venta(raw_value: str) -> tuple[int, ...]:
@@ -167,6 +169,7 @@ def load_settings(conn: sqlite3.Connection) -> Settings:
         emisor=Emisor() if row is None else _row_to_emisor(row),
         backup_s3_bucket=raw.get("backup_s3_bucket", ""),
         backup_s3_prefix=raw.get("backup_s3_prefix") or BACKUP_PREFIX_DEFAULT,
+        backup_s3_region=(raw.get(BACKUP_S3_REGION_KEY) or "").strip(),
     )
 
 
@@ -205,5 +208,6 @@ def save_settings(conn: sqlite3.Connection, settings: Settings) -> None:
         {
             "backup_s3_bucket": settings.backup_s3_bucket,
             "backup_s3_prefix": settings.backup_s3_prefix,
+            BACKUP_S3_REGION_KEY: settings.backup_s3_region,
         },
     )

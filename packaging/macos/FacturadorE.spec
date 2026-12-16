@@ -35,7 +35,7 @@ SERVER_PACKAGE = "uvicorn"
 GUI_HIDDEN_IMPORTS = ["tkinter", "tkinter.font", "PIL.ImageTk"]
 # Tests and dev tools only. pypdf does travel: it joins the payment order
 # PDFs (smoke_ci.py checks it).
-DEV_ONLY_PACKAGES = ["pytest", "mypy", "ruff"]
+DEV_ONLY_PACKAGES = ["pytest", "mypy", "ruff", "moto"]
 
 # Info.plist keys (Apple's names).
 PLIST_DISPLAY_NAME = "CFBundleDisplayName"

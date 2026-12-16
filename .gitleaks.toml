@@ -6,7 +6,7 @@ title = "FacturadorE"
 useDefault = true
 
 [[allowlists]]
-description = "Claves age PÚBLICAS de ejemplo usadas como fixtures de tests (age1… es la clave pública; no habilita a descifrar nada)."
+description = "Claves age PÚBLICAS de ejemplo usadas como fixtures de tests (age1… es la clave pública; no habilita a descifrar nada). El chequeo recorre todas las ramas, así que también está la de la rama de la clave de recuperación."
 targetRules = ["generic-api-key"]
 regexTarget = "match"
 regexes = [
@@ -14,6 +14,22 @@ regexes = [
   '''age1ygutdp4klvvdvxqzk68e37ndy2n4ctsjvmdngm359e9qmjsjtqcspwltdk''',
   '''age1lggyhqrw2nlhcxprm67z43rta597azn8gknawjehu9d9dl0jq3yqqvfafg''',
   '''age1rdyekar2f9ru9zhgg2ytunffh70m3vp4g4dh3wvzqcrytf46hdrsrgqx6p''',
+]
+
+[[allowlists]]
+description = "Ruta fija del objeto de prueba de S3 en un test. No es una credencial; generic-api-key la marca porque el assert nombra conexion_key."
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = [
+  '''facturador/20123456789/homo/conexion''',
+]
+
+[[allowlists]]
+description = "Access key de prueba, variante del ejemplo público de AWS. No corresponde a una cuenta."
+targetRules = ["aws-access-token"]
+regexTarget = "secret"
+regexes = [
+  '''AKIAIOSFODNN7EXAMPLZ''',
 ]
 
 [[allowlists]]

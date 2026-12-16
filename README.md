@@ -45,8 +45,9 @@ Qué incluye:
 - **Reloj sincronizado** (NTP): el WSAA rechaza pedidos con clock skew. macOS y
   la mayoría de las distros Linux lo traen activo por defecto.
 - Para backups: **[age](https://age-encryption.org)** (la app de Windows ya
-  lo trae; si no, `winget install FiloSottile.age` / `brew install age`) y, si
-  se sube a S3, **aws CLI**.
+  lo trae; si no, `winget install FiloSottile.age` / `brew install age`).
+  Para subir a S3 no hace falta la AWS CLI: el bucket, la región y las
+  credenciales se cargan en Configuración → S3.
 
 ## Ambientes: una sola app
 
