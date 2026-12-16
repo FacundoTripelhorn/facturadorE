@@ -44,6 +44,8 @@ class Accion(StrEnum):
     CREDENCIALES_AWS = "/ui/configuracion/backup/credenciales"
     QUITAR_CREDENCIALES_AWS = "/ui/configuracion/backup/credenciales/quitar"
     PROBAR_CONEXION_S3 = "/ui/configuracion/backup/probar"
+    CREAR_CLAVE_RECUPERACION = "/ui/configuracion/backup/recuperacion"
+    CERRAR_CLAVE_RECUPERACION = "/ui/configuracion/backup/recuperacion/cerrar"
 
 
 class Badge(StrEnum):
@@ -149,6 +151,11 @@ class ClaveConfiguracion(StrEnum):
 # ``?reemplazar=`` abre el formulario de credenciales. El template y la ruta
 # comparten este valor.
 REEMPLAZAR_CREDENCIALES = "1"
+
+# El tilde «La guardé en un lugar seguro» envía este valor. La plantilla y
+# cerrar_clave_recuperacion lo comparten. No reusa el "1" de
+# REEMPLAZAR_CREDENCIALES: cada valor tiene un solo nombre.
+CONFIRMACION_CLAVE_RECUPERACION = "confirmacion_clave_recuperacion"
 
 # Id (y fragmento de URL) de la tarjeta de la solapa Backup.
 ANCLA_BACKUPS = "backups"

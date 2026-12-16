@@ -19,12 +19,12 @@ import sqlite3
 import threading
 from collections.abc import Callable, Sequence
 from decimal import Decimal
-from typing import Any
+from typing import Any, TypeVar
 
 import httpx
 
-from . import repo
-from .age_identity import AgeIdentityError, MachineIdentity
+from . import backup_access, repo
+from .age_identity import MachineIdentity
 from .arca.amounts import (
     IMP_TOTAL,
     MONEDA_CTZ,
@@ -46,13 +46,7 @@ from .arca.wsfex import (
     WsfexClient,
     WsfexError,
 )
-from .backup_machines import (
-    Maquina,
-    MaquinasError,
-    agregar_maquina,
-    listar_maquinas,
-    quitar_maquina,
-)
+from .backup_machines import Maquina
 from .certs import CertificateError
 from .config import Config
 from .constants import (
@@ -95,7 +89,6 @@ from .schemas import (
     EmisorUpdateIn,
     InvoiceCreate,
 )
-from .seed_backup import SeedBackupError, recipients_path
 from .seed_backup_sync import SeedBackupCoordinator, SeedBackupState
 from .seed_import import SeedIdentityError
 from .settings import (
@@ -122,11 +115,7 @@ MAX_FACTURAS_ORDEN_PAGO = 50
 # es segura para transacciones concurrentes. Serializar todo el authorize
 # resuelve ambas. Volumen ~1 factura/semana: el costo de serializar es nulo.
 _AUTHORIZE_LOCK = threading.Lock()
-
-# Alta/baja de máquinas: leer recipients.txt, editar y escribir sin que otro
-# request de esta misma app se meta en el medio. Entre máquinas rige la regla
-# de un solo escritor (no hay escrituras condicionales en S3).
-_RECIPIENTS_LOCK = threading.Lock()
+_T = TypeVar("_T")
 
 
 class ServiceError(RuntimeError):
@@ -334,57 +323,39 @@ class InvoiceService:
     # Máquinas con acceso al backup (identidad age + recipients.txt)
     # ------------------------------------------------------------------
 
+    def _acceso(self, fn: Callable[..., _T], /, *args: object) -> _T:
+        try:
+            return fn(self, *args)
+        except backup_access.AccesoError as exc:
+            raise DomainError(str(exc)) from exc
+
     def machine_public_key(self) -> str | None:
         """Clave pública de esta máquina; None si todavía no tiene identidad."""
-        try:
-            return self.machine_identity.public_key()
-        except AgeIdentityError as exc:
-            raise DomainError(str(exc)) from exc
+        return self._acceso(backup_access.clave_publica)
 
     def create_machine_identity(self) -> str:
         """Crea la identidad de esta máquina (no pisa una existente)."""
-        try:
-            return self.machine_identity.create()
-        except AgeIdentityError as exc:
-            raise DomainError(str(exc)) from exc
-
-    def _recipients_text(self) -> str:
-        try:
-            return recipients_path(self.config.paths).read_text(encoding="utf-8")
-        except FileNotFoundError:
-            return ""
-        except (OSError, UnicodeDecodeError) as exc:
-            raise DomainError(
-                "No se pudo leer la lista de máquinas con acceso."
-            ) from exc
+        return self._acceso(backup_access.crear_identidad)
 
     def list_backup_machines(self) -> list[Maquina]:
-        try:
-            return listar_maquinas(self._recipients_text())
-        except SeedBackupError as exc:
-            raise DomainError(str(exc)) from exc
-
-    def _edit_recipients(self, edit: Callable[[str], str]) -> SeedBackupState:
-        with _RECIPIENTS_LOCK:
-            try:
-                text = edit(self._recipients_text())
-            except (MaquinasError, SeedBackupError) as exc:
-                raise DomainError(str(exc)) from exc
-            return self.replace_seed_recipients(text)
+        return self._acceso(backup_access.listar)
 
     def add_backup_machine(self, nombre: str, clave: str) -> SeedBackupState:
-        return self._edit_recipients(
-            lambda text: agregar_maquina(text, nombre=nombre, clave=clave)
-        )
+        return self._acceso(backup_access.agregar, nombre, clave)
 
     def add_this_machine(self, nombre: str) -> SeedBackupState:
-        clave = self.machine_public_key()
-        if clave is None:
-            raise DomainError("Esta máquina todavía no tiene identidad.")
-        return self.add_backup_machine(nombre, clave)
+        return self._acceso(backup_access.agregar_esta, nombre)
 
     def remove_backup_machine(self, clave: str) -> SeedBackupState:
-        return self._edit_recipients(lambda text: quitar_maquina(text, clave=clave))
+        return self._acceso(backup_access.quitar, clave)
+
+    def create_recovery_key(self) -> str:
+        """Privada de recuperación, para mostrarla una sola vez."""
+        return self._acceso(backup_access.crear_recuperacion)
+
+    def replace_recovery_key(self) -> str:
+        """Reemplaza la clave de recuperación y devuelve la privada nueva."""
+        return self._acceso(backup_access.reemplazar_recuperacion)
 
     # ------------------------------------------------------------------
     # Parámetros (cache con refresh lazy de 24 h — design.md §6.2)

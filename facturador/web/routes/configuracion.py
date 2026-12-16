@@ -25,6 +25,7 @@ from ...settings import (
 )
 from ..constants import (
     ANCLA_BACKUPS,
+    CONFIRMACION_CLAVE_RECUPERACION,
     REEMPLAZAR_CREDENCIALES,
     TITULOS_TAB_CONFIGURACION,
     Accion,
@@ -74,6 +75,9 @@ templates.env.globals["TITULOS_TAB_CONFIGURACION"] = TITULOS_TAB_CONFIGURACION
 templates.env.globals["ANCLA_BACKUPS"] = ANCLA_BACKUPS
 templates.env.globals["ClaveConfiguracion"] = ClaveConfiguracion
 templates.env.globals["REEMPLAZAR_CREDENCIALES"] = REEMPLAZAR_CREDENCIALES
+templates.env.globals["CONFIRMACION_CLAVE_RECUPERACION"] = (
+    CONFIRMACION_CLAVE_RECUPERACION
+)
 
 
 def _fecha_backup(iso: str | None) -> str | None:
@@ -148,6 +152,9 @@ def _contexto_backups(
         "error_identidad": error_identidad,
         "propia_en_lista": any(m.clave == clave_propia for m in maquinas),
         "maquinas": maquinas,
+        "hay_recuperacion": any(m.es_recuperacion for m in maquinas),
+        "clave_privada": None,
+        "reemplazo": False,
         "error_maquinas": error_maquinas,
         "estado": _estado_backup(service.get_seed_backup_state()),
         # Vacío: casi siempre se pega la clave de OTRA PC, y con el nombre

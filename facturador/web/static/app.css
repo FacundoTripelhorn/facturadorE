@@ -142,7 +142,8 @@ input:focus, select:focus {
 .fila { display: flex; gap: 1.1rem; flex-wrap: wrap; align-items: end; }
 .fila > div { flex: 1; min-width: 190px; }
 .check { display: flex; align-items: center; gap: .5rem; margin-top: 1.1rem;
-         font-size: .9rem; font-weight: 450; }
+         font-size: .9rem; font-weight: 450; text-transform: none;
+         letter-spacing: normal; color: var(--tinta); }
 .check input { width: auto; }
 
 .nota { color: var(--tinta-suave); font-size: .82rem; margin-top: .9rem; }
@@ -583,6 +584,16 @@ input[aria-invalid="true"] { border-color: var(--error); }
 .fila > div.clave-nueva { flex: 2; }
 table.maquinas .badge { margin-left: .4rem; }
 table.maquinas form { margin: 0; text-align: right; }
+table.maquinas tr.recuperacion td,
+table.maquinas tr.recuperacion:hover td {
+  background: var(--aviso-fondo); color: var(--aviso-tinta);
+}
+.nombre-recuperacion { font-weight: 700; }
+textarea.clave-secreta {
+  font-family: var(--fuente-mono); font-size: .85rem; resize: none;
+  background: var(--aviso-fondo); color: var(--aviso-tinta);
+  border-color: var(--aviso-borde);
+}
 
 /* ---- Formulario colapsable (inicio) ---- */
 .form-colapsable > summary {

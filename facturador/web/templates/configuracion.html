@@ -62,6 +62,16 @@
   });
 })();
 </script>
+<script>
+(function () {
+  var box = document.getElementById("guarde_clave");
+  var btn = document.getElementById("cerrar_clave");
+  if (!box || !btn) { return; }
+  function sync() { btn.disabled = !box.checked; }
+  sync();
+  box.addEventListener("change", sync);
+})();
+</script>
 
 <p class="nota">
   El ambiente ARCA ({{ env_label }}) es contexto de solo lectura del perfil

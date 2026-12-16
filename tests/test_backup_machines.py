@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -18,14 +19,21 @@ import pytest
 from fastapi.testclient import TestClient
 
 from facturador import db, repo
-from facturador.age_identity import AgeIdentityError, MachineIdentity, is_public_key
+from facturador.age_identity import (
+    AgeIdentityError,
+    MachineIdentity,
+    generar_clave_recuperacion,
+    is_public_key,
+)
 from facturador.api import create_app
 from facturador.api.localhost_policy import loopback_base_url
 from facturador.arca.wsfex import WsfexClient
 from facturador.backup_machines import (
+    NOMBRE_RECUPERACION,
     MaquinasError,
     agregar_maquina,
     listar_maquinas,
+    poner_clave_recuperacion,
     quitar_maquina,
 )
 from facturador.diagnostics import Nivel, diagnosticar_perfil
@@ -35,6 +43,7 @@ from facturador.s3_seed import MemoryObjectStore
 from facturador.seed_backup import (
     SeedBackupError,
     decrypt_with_identity,
+    encrypt_to_recipients,
     recipients_path,
     seed_archive_path,
 )
@@ -46,11 +55,13 @@ from facturador.seed_backup_sync import (
     _write_settings,
     load_seed_backup_state,
 )
+from facturador.web.constants import CONFIRMACION_CLAVE_RECUPERACION, Accion
 from tests.arca_fake import FakeArca, FakeWsaa
 from tests.conftest import TEST_CUIT, seed_params, seed_settings, with_csrf
 
 KEY_A = "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"
 KEY_B = "age1lggyhqrw2nlhcxprm67z43rta597azn8gknawjehu9d9dl0jq3yqqvfafg"
+KEY_C = "age1rdyekar2f9ru9zhgg2ytunffh70m3vp4g4dh3wvzqcrytf46hdrsrgqx6p"
 
 requires_age = pytest.mark.skipif(
     shutil.which("age") is None or shutil.which("age-keygen") is None,
@@ -136,6 +147,41 @@ def test_no_se_puede_quitar_la_ultima_ni_una_que_no_esta():
         quitar_maquina(f"# A\n{KEY_A}\n", clave=KEY_A)
     with pytest.raises(MaquinasError, match="ya no está"):
         quitar_maquina(f"{KEY_A}\n", clave=KEY_B)
+
+
+def test_la_clave_de_recuperacion_se_reconoce_por_el_comentario():
+    maquinas = listar_maquinas(
+        f"# {NOMBRE_RECUPERACION}\n{KEY_A}\n# Notebook\n{KEY_B}\n"
+    )
+    assert [(m.nombre, m.es_recuperacion) for m in maquinas] == [
+        (NOMBRE_RECUPERACION, True),
+        ("Notebook", False),
+    ]
+
+
+@pytest.mark.parametrize("nombre", ["Recuperación", "  recuperación ", "RECUPERACIÓN"])
+def test_agregar_rechaza_el_nombre_reservado(nombre):
+    with pytest.raises(MaquinasError, match="reservado"):
+        agregar_maquina(f"{KEY_A}\n", nombre=nombre, clave=KEY_B)
+
+
+def test_poner_clave_de_recuperacion_conserva_el_resto():
+    original = f"# No tocar\n\n# Notebook\n{KEY_A}\n"
+    nuevo = poner_clave_recuperacion(original, clave=KEY_B)
+    assert nuevo == original + f"# {NOMBRE_RECUPERACION}\n{KEY_B}\n"
+    with pytest.raises(MaquinasError, match="Ya hay"):
+        poner_clave_recuperacion(nuevo, clave=KEY_C)
+
+
+def test_reemplazar_conserva_comentarios_aunque_sea_la_unica():
+    texto = f"# No tocar\n# {NOMBRE_RECUPERACION}\n{KEY_A}\n"
+    assert poner_clave_recuperacion(texto, clave=KEY_C, anterior=KEY_A) == (
+        f"# No tocar\n# {NOMBRE_RECUPERACION}\n{KEY_C}\n"
+    )
+    con_vecina = f"# Lista\n\n# Notebook\n{KEY_A}\n# {NOMBRE_RECUPERACION}\n{KEY_B}\n"
+    assert poner_clave_recuperacion(con_vecina, clave=KEY_C, anterior=KEY_B) == (
+        f"# Lista\n\n# Notebook\n{KEY_A}\n# {NOMBRE_RECUPERACION}\n{KEY_C}\n"
+    )
 
 
 # --- identidad de la máquina ---
@@ -300,6 +346,9 @@ def test_pagina_sin_identidad_ofrece_crearla(backups):
     assert "passphrase" not in r.text
     maquinas = backups.get("/configuracion?tab=maquinas")
     assert "Todavía no hay máquinas con acceso" in maquinas.text
+    assert "Si perdés esta PC, no vas a poder abrir el backup." in maquinas.text
+    assert f'action="{Accion.CREAR_CLAVE_RECUPERACION}"' in maquinas.text
+    assert "Crear clave de recuperación" in maquinas.text
     s3 = backups.get("/configuracion?tab=s3")
     assert "con las claves públicas" in s3.text
 
@@ -324,6 +373,8 @@ def test_el_nombre_de_otra_maquina_arranca_vacio(backups, monkeypatch):
         "/ui/configuracion/backup/esta-maquina",
         "/ui/configuracion/backup/maquinas",
         "/ui/configuracion/backup/maquinas/quitar",
+        Accion.CREAR_CLAVE_RECUPERACION,
+        Accion.CERRAR_CLAVE_RECUPERACION,
         "/ui/configuracion/backup/ahora",
     ],
 )
@@ -556,3 +607,257 @@ def test_la_clave_privada_no_aparece_en_http_logs_seed_ni_s3(backups, caplog):
     for path in backups.paths.root.rglob("*"):
         if path.is_file():
             assert sin_secreto(path.read_bytes().decode("latin-1")), path
+
+
+# --- clave de recuperación: se muestra una vez y no se guarda ---
+
+
+def _descifrar(ciphertext: bytes, secreto: str, carpeta: Path) -> bytes:
+    ruta = carpeta / "id-recuperacion.txt"
+    ruta.write_text(secreto + "\n", encoding="ascii")
+    ruta.chmod(0o600)
+    try:
+        return decrypt_with_identity(ciphertext, ruta)
+    finally:
+        ruta.unlink(missing_ok=True)
+
+
+def _archivos_con(raiz: Path, secreto: str) -> list[Path]:
+    if not raiz.exists():
+        return []
+    marca = secreto.encode("ascii")
+    return [
+        path
+        for path in raiz.rglob("*")
+        if path.is_file() and marca in path.read_bytes()
+    ]
+
+
+def _secreto_de(html: str) -> str:
+    encontrado = re.search(r"AGE-SECRET-KEY-1[0-9A-Z]+", html)
+    assert encontrado, "la respuesta no mostró la clave privada"
+    return encontrado.group(0)
+
+
+@requires_age
+def test_generar_en_memoria_no_escribe_ni_muestra_la_privada_en_repr(
+    tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
+    comandos: list[list[str]] = []
+    real = subprocess.run
+
+    def espia(cmd, **kwargs):
+        comandos.append(list(cmd))
+        return real(cmd, **kwargs)
+
+    monkeypatch.setattr("facturador.age_identity.subprocess.run", espia)
+    antes = {p.name for p in tmp_path.iterdir()}
+    clave = generar_clave_recuperacion()
+    assert {p.name for p in tmp_path.iterdir()} == antes
+    assert comandos and "-o" not in comandos[0]
+    assert "AGE-SECRET" not in repr(clave)
+    assert "AGE-SECRET" not in str(clave)
+    assert is_public_key(clave.publica)
+    claro = _descifrar(
+        encrypt_to_recipients(b"hola", [clave.publica]), clave.privada, tmp_path
+    )
+    assert claro == b"hola"
+    assert not (tmp_path / "id-recuperacion.txt").exists()
+
+
+def _par_de_age() -> tuple[str, str]:
+    hecho = subprocess.run(["age-keygen"], capture_output=True, check=True)
+    texto = hecho.stdout.decode("ascii")
+    publica = next(
+        linea.split(":", 1)[1].strip()
+        for linea in texto.splitlines()
+        if linea.startswith("# public key:")
+    )
+    return texto, publica
+
+
+def _keygen_falso(ruta: Path, stdout: str, anuncio: str) -> None:
+    ruta.write_text(
+        "#!/bin/sh\n"
+        "cat <<'EOF'\n"
+        f"{stdout}"
+        "EOF\n"
+        f"printf '%s\\n' 'Public key: {anuncio}' >&2\n",
+        encoding="utf-8",
+    )
+    ruta.chmod(0o755)
+
+
+@requires_age
+def test_anuncio_de_stderr_distinto_rechaza_la_identidad(tmp_path):
+    stdout, _publica = _par_de_age()
+    _otro, ajena = _par_de_age()
+    script = tmp_path / "age-keygen-falso"
+    _keygen_falso(script, stdout, ajena)
+    with pytest.raises(AgeIdentityError, match="no devolvió") as exc:
+        generar_clave_recuperacion(keygen_bin=str(script))
+    assert "AGE-SECRET" not in str(exc.value)
+    assert ajena not in str(exc.value)
+
+
+@requires_age
+def test_anuncio_de_stderr_igual_se_acepta(tmp_path):
+    stdout, publica = _par_de_age()
+    script = tmp_path / "age-keygen-falso"
+    _keygen_falso(script, stdout, publica)
+    clave = generar_clave_recuperacion(keygen_bin=str(script))
+    assert clave.publica == publica
+
+
+def test_salida_invalida_no_repite_el_secreto(tmp_path):
+    script = tmp_path / "age-keygen-falso"
+    script.write_text(
+        "#!/bin/sh\nprintf '%s\\n' 'AGE-SECRET-KEY-1NO-ES-VALIDA'\n",
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    with pytest.raises(AgeIdentityError, match="no devolvió") as exc:
+        generar_clave_recuperacion(keygen_bin=str(script))
+    assert "AGE-SECRET" not in str(exc.value)
+
+
+def test_sin_age_keygen_la_recuperacion_explica_sin_secreto():
+    with pytest.raises(AgeIdentityError, match="No se encontró age-keygen"):
+        generar_clave_recuperacion(keygen_bin="no-existe-age-keygen")
+
+
+@requires_age
+def test_crear_muestra_la_privada_una_vez_y_el_seed_se_abre_con_ella(
+    backups, tmp_path, caplog
+):
+    caplog.set_level(logging.DEBUG)
+    repo.save_settings(backups.conn, {"backup_s3_bucket": "mi-bucket"})
+    recipients_path(backups.paths).parent.mkdir(parents=True, exist_ok=True)
+    recipients_path(backups.paths).write_text(
+        f"# No tocar este comentario\n# Notebook\n{KEY_A}\n", encoding="utf-8"
+    )
+    r = _post(backups, Accion.CREAR_CLAVE_RECUPERACION)
+    assert r.status_code == 200
+    secreto = _secreto_de(r.text)
+    assert "Copiar" in r.text
+    assert "La guardé en un lugar seguro" in r.text
+    assert "required" in r.text
+    assert f'name="guarde" value="{CONFIRMACION_CLAVE_RECUPERACION}"' in r.text
+    assert f'action="{Accion.CERRAR_CLAVE_RECUPERACION}"' in r.text
+    assert "Guardala fuera de esta PC" in r.text
+    assert backups.corridas == ["backup"]
+    texto = recipients_path(backups.paths).read_text(encoding="utf-8")
+    assert (
+        texto
+        == (
+            f"# No tocar este comentario\n# Notebook\n{KEY_A}\n"
+            f"# {NOMBRE_RECUPERACION}\n"
+        )
+        + texto.splitlines()[-1]
+        + "\n"
+    )
+    publica = texto.splitlines()[-1]
+    assert is_public_key(publica)
+    assert secreto not in texto
+    assert "Clave de recuperación" in r.text
+    assert 'class="recuperacion"' in r.text
+
+    # Un GET posterior ya no la tiene. Tampoco logs, disco, seed ni S3.
+    despues = backups.get("/configuracion?tab=maquinas")
+    assert secreto not in despues.text
+    assert "Crear clave de recuperación" not in despues.text
+    assert "Generar una nueva clave de recuperación" in despues.text
+    assert f'action="{Accion.CREAR_CLAVE_RECUPERACION}"' in despues.text
+    assert "versiones viejas del bucket" in despues.text
+    assert "Si quitás la clave de recuperación" in despues.text
+    assert secreto not in caplog.text
+    for respuesta in (
+        backups.get("/diagnostico"),
+        backups.get("/backup/seed"),
+        backups.get("/health"),
+    ):
+        assert secreto not in respuesta.text
+    assert not _archivos_con(backups.paths.root, secreto)
+    identidad = machine_identity_path(backups.paths)
+    if identidad.parent.exists():
+        assert not _archivos_con(identidad.parent, secreto)
+    for (_, key), body in backups.store.objects.items():
+        assert secreto.encode("ascii") not in body, key
+    seed = seed_archive_path(backups.paths).read_bytes()
+    claro = _descifrar(seed, secreto, tmp_path)
+    assert b'"format": "facturador.seed"' in claro
+    assert secreto.encode("ascii") not in claro
+
+    # Cerrar sin el tilde no vuelve a mostrar la privada.
+    sin_tilde = _post(backups, Accion.CERRAR_CLAVE_RECUPERACION)
+    assert sin_tilde.status_code == 422
+    assert secreto not in sin_tilde.text
+    assert "confirmá que guardaste" in sin_tilde.text
+    otro_valor = _post(
+        backups,
+        Accion.CERRAR_CLAVE_RECUPERACION,
+        {"guarde": "si"},
+    )
+    assert otro_valor.status_code == 422
+    assert secreto not in otro_valor.text
+    cerrar = _post(
+        backups,
+        Accion.CERRAR_CLAVE_RECUPERACION,
+        {"guarde": CONFIRMACION_CLAVE_RECUPERACION},
+    )
+    assert cerrar.status_code == 200
+    assert secreto not in cerrar.text
+    assert "Clave de recuperación" in cerrar.text
+
+
+@requires_age
+def test_reemplazar_y_quitar_disparan_un_backup_y_conservan_comentarios(
+    backups, tmp_path
+):
+    recipients_path(backups.paths).parent.mkdir(parents=True, exist_ok=True)
+    recipients_path(backups.paths).write_text(
+        f"# No tocar\n# Notebook\n{KEY_A}\n", encoding="utf-8"
+    )
+    primera = _post(backups, Accion.CREAR_CLAVE_RECUPERACION)
+    secreto_viejo = _secreto_de(primera.text)
+    lineas = recipients_path(backups.paths).read_text(encoding="utf-8").splitlines()
+    publica_vieja = lineas[-1]
+    seed_viejo = seed_archive_path(backups.paths).read_bytes()
+    assert backups.corridas == ["backup"]
+
+    segunda = _post(backups, Accion.CREAR_CLAVE_RECUPERACION, {"reemplazar": "1"})
+    assert segunda.status_code == 200
+    secreto_nuevo = _secreto_de(segunda.text)
+    assert secreto_nuevo != secreto_viejo
+    assert secreto_viejo not in segunda.text
+    assert "La clave anterior deja de servir" in segunda.text
+    assert backups.corridas == ["backup", "backup"]
+    texto = recipients_path(backups.paths).read_text(encoding="utf-8")
+    assert texto.startswith(
+        f"# No tocar\n# Notebook\n{KEY_A}\n# {NOMBRE_RECUPERACION}\n"
+    )
+    assert publica_vieja not in texto
+    publica_nueva = texto.splitlines()[-1]
+    assert publica_nueva != publica_vieja
+    seed_nuevo = seed_archive_path(backups.paths).read_bytes()
+    assert b'"format": "facturador.seed"' in _descifrar(
+        seed_viejo, secreto_viejo, tmp_path
+    )
+    assert b'"format": "facturador.seed"' in _descifrar(
+        seed_nuevo, secreto_nuevo, tmp_path
+    )
+    with pytest.raises(SeedBackupError):
+        _descifrar(seed_nuevo, secreto_viejo, tmp_path)
+    assert not _archivos_con(backups.paths.root, secreto_viejo)
+    assert not _archivos_con(backups.paths.root, secreto_nuevo)
+
+    quitada = _post(
+        backups, "/ui/configuracion/backup/maquinas/quitar", {"clave": publica_nueva}
+    )
+    assert quitada.status_code == 200
+    assert backups.corridas == ["backup", "backup", "backup"]
+    assert recipients_path(backups.paths).read_text(encoding="utf-8") == (
+        f"# No tocar\n# Notebook\n{KEY_A}\n"
+    )
+    assert secreto_nuevo not in quitada.text

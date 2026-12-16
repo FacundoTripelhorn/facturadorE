@@ -1,14 +1,17 @@
-"""Identidad ``age`` de esta máquina (una sola para los dos ambientes).
+"""Identidades ``age``: la de esta máquina y la clave de recuperación.
 
-Vive en el app-data, fuera de los perfiles: ``<app-data>/age/key.txt``
-(``%LOCALAPPDATA%\\FacturadorE\\age\\key.txt`` en Windows). Con ella esta
-máquina puede abrir el seed de cualquier perfil que la tenga en su
-``recipients.txt``.
+La de la máquina vive en el app-data, fuera de los perfiles:
+``<app-data>/age/key.txt`` (``%LOCALAPPDATA%\\FacturadorE\\age\\key.txt`` en
+Windows). Con ella esta máquina puede abrir el seed de cualquier perfil que
+la tenga en su ``recipients.txt``. La parte privada nunca sale del archivo:
+``MachineIdentity`` no la lee. La crea ``age-keygen -o`` y la clave pública
+se obtiene con ``age-keygen -y``. No entra al seed, no sube a S3, no se
+loguea ni se muestra.
 
-La parte privada nunca sale del archivo: este módulo no la lee. La crea
-``age-keygen -o`` y la clave pública se obtiene con ``age-keygen -y``; Python
-solo ve la clave pública. No entra al seed, no sube a S3, no se loguea ni se
-muestra.
+La clave de recuperación es distinta: ``generar_clave_recuperacion`` corre
+``age-keygen`` en memoria (sin ``-o``) y devuelve la privada una sola vez
+para mostrarla. Quien llama no la escribe a disco, a la base, a logs, al
+seed ni a S3; solo persiste la pública.
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
 from .profile import ProfilePaths, machine_identity_path
@@ -30,6 +34,13 @@ logger = logging.getLogger(__name__)
 
 # Clave pública X25519 nativa: "age1" + 58 caracteres bech32.
 _PUBLIC_KEY = re.compile(r"age1[02-9ac-hj-np-z]{58}")
+# Clave privada nativa: mismo payload bech32, en mayúsculas.
+_SECRET_KEY = re.compile(r"AGE-SECRET-KEY-1[02-9A-HJ-NP-Z]{58}")
+_MARCA_PUBLICA = "# public key:"
+# age-keygen anuncia la pública en stderr con este texto, distinto de la
+# marca del archivo.
+_ANUNCIO_PUBLICA = "Public key:"
+_PREFIJO_PRIVADA = "AGE-SECRET-KEY-"
 
 
 class AgeIdentityError(RuntimeError):
@@ -70,6 +81,100 @@ def is_public_key(value: str) -> bool:
     """
     key = value.strip().lower()
     return _PUBLIC_KEY.fullmatch(key) is not None and _bech32_checksum_ok(key)
+
+
+def is_secret_key(value: str) -> bool:
+    """¿Es una clave privada ``AGE-SECRET-KEY-1…`` nativa con checksum válido?"""
+    key = value.strip()
+    return _SECRET_KEY.fullmatch(key) is not None and _bech32_checksum_ok(key.lower())
+
+
+@dataclass(frozen=True)
+class ClaveRecuperacion:
+    """Par recién generado. La privada se muestra una vez y no se persiste.
+
+    ``repr`` no incluye la privada: un log accidental de este objeto no la
+    filtra. El secreto vive solo en ``privada``.
+    """
+
+    publica: str
+    privada: str
+
+    def __repr__(self) -> str:
+        return f"ClaveRecuperacion(publica={self.publica!r})"
+
+    def __str__(self) -> str:
+        return repr(self)
+
+
+def _identidad_invalida() -> AgeIdentityError:
+    return AgeIdentityError("age-keygen no devolvió una identidad válida.")
+
+
+def _publica_anunciada(stderr: bytes) -> str | None:
+    """La pública que age-keygen anuncia en stderr, si viene. No es un secreto."""
+    texto = stderr.decode("ascii", errors="replace")
+    for linea in texto.splitlines():
+        if linea.startswith(_ANUNCIO_PUBLICA):
+            return linea.removeprefix(_ANUNCIO_PUBLICA).strip().lower()
+    return None
+
+
+def _parsear_identidad(stdout: bytes, stderr: bytes) -> ClaveRecuperacion:
+    """Lee la identidad que ``age-keygen`` imprime por stdout.
+
+    El mensaje de error es fijo: nunca repite la salida, que es la privada.
+    """
+    try:
+        texto = stdout.decode("ascii")
+    except UnicodeDecodeError:
+        raise _identidad_invalida() from None
+    publica: str | None = None
+    privada: str | None = None
+    for linea in texto.splitlines():
+        if linea.startswith(_MARCA_PUBLICA):
+            candidata = linea.split(":", 1)[1].strip().lower()
+            if publica is not None and publica != candidata:
+                raise _identidad_invalida()
+            publica = candidata
+        elif linea.startswith(_PREFIJO_PRIVADA):
+            if privada is not None:
+                raise _identidad_invalida()
+            privada = linea.strip()
+    if (
+        publica is None
+        or privada is None
+        or not is_public_key(publica)
+        or not is_secret_key(privada)
+    ):
+        raise _identidad_invalida()
+    anunciada = _publica_anunciada(stderr)
+    if anunciada is not None and anunciada != publica:
+        raise _identidad_invalida()
+    return ClaveRecuperacion(publica=publica, privada=privada)
+
+
+def generar_clave_recuperacion(*, keygen_bin: str = KEYGEN_BIN) -> ClaveRecuperacion:
+    """Genera una identidad age en memoria y devuelve el par.
+
+    ``age-keygen`` sin ``-o`` escribe la identidad por stdout; no se crea
+    ningún archivo. La salida no se loguea. Quien llama muestra ``privada``
+    una vez y descarta el objeto.
+    """
+    keygen = _keygen(keygen_bin)
+    try:
+        completed = subprocess.run(
+            [keygen],
+            check=True,
+            capture_output=True,
+            stdin=subprocess.DEVNULL,
+            timeout=30,
+        )
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        raise AgeIdentityError(
+            "age-keygen no pudo crear la clave de recuperación."
+        ) from None
+    return _parsear_identidad(completed.stdout or b"", completed.stderr or b"")
 
 
 def _keygen(keygen_bin: str) -> str:
