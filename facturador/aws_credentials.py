@@ -28,6 +28,11 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 PERFIL_AWS = "facturadore"
+# El archivo que boto3 lee para un perfil nombrado. La variable pisa
+# la ruta por defecto.
+AWS_SHARED_CREDENTIALS_FILE = "AWS_SHARED_CREDENTIALS_FILE"
+AWS_CREDENTIALS_DIR = ".aws"
+AWS_CREDENTIALS_FILENAME = "credentials"
 # Nombres del archivo de credenciales de AWS. El token de sesión viaja
 # con credenciales temporales; la pantalla no lo pide.
 AWS_ACCESS_KEY_ID = "aws_access_key_id"
@@ -82,10 +87,10 @@ def ruta_credenciales() -> Path:
     ``AWS_SHARED_CREDENTIALS_FILE`` está definida, esa es la ruta: si
     escribiéramos en otro lado, el cliente no vería el perfil.
     """
-    override = os.environ.get("AWS_SHARED_CREDENTIALS_FILE", "").strip()
+    override = os.environ.get(AWS_SHARED_CREDENTIALS_FILE, "").strip()
     if override:
         return Path(override)
-    return Path.home() / ".aws" / "credentials"
+    return Path.home() / AWS_CREDENTIALS_DIR / AWS_CREDENTIALS_FILENAME
 
 
 def validar_access_key_id(valor: str) -> str:

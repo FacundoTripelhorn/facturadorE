@@ -7,7 +7,7 @@ import pytest
 from moto import mock_aws
 
 from facturador import repo
-from facturador.aws_credentials import guardar_credenciales
+from facturador.aws_credentials import AWS_SHARED_CREDENTIALS_FILE, guardar_credenciales
 from facturador.constants import ArcaEnvironment
 from facturador.fiscal_identity import seal_fiscal_cuit
 from facturador.s3_seed import (
@@ -246,7 +246,7 @@ def test_el_perfil_pasa_region_y_claves_y_pisa_el_entorno(
     tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = tmp_path / "credentials"
-    monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(path))
+    monkeypatch.setenv(AWS_SHARED_CREDENTIALS_FILE, str(path))
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "AKIAENVIRONMENTSAMPLE")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "env-secret-should-not-be-used")
     guardar_credenciales(ACCESS, SECRET, path=path)
@@ -274,7 +274,7 @@ def test_el_perfil_pasa_el_token_de_sesion(
 ) -> None:
     path = tmp_path / "credentials"
     token = "sesiondeprueba="
-    monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(path))
+    monkeypatch.setenv(AWS_SHARED_CREDENTIALS_FILE, str(path))
     path.write_text(
         "[facturadore]\n"
         f"aws_access_key_id = {ACCESS}\n"

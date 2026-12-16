@@ -18,6 +18,7 @@ from facturador.api.localhost_policy import loopback_base_url
 from facturador.arca.wsaa import SERVICE_WSCDC
 from facturador.arca.wscdc import WscdcClient
 from facturador.arca.wsfex import WsfexClient
+from facturador.aws_credentials import AWS_SHARED_CREDENTIALS_FILE
 from facturador.config import Config
 from facturador.constants import ArcaEnvironment
 from facturador.profile import EnvironmentProfile
@@ -91,7 +92,7 @@ def arca() -> FakeArca:
 def _credenciales_aws_aisladas(tmp_path, monkeypatch):
     """Ningún test lee ni escribe el ``~/.aws/credentials`` real."""
     monkeypatch.setenv(
-        "AWS_SHARED_CREDENTIALS_FILE",
+        AWS_SHARED_CREDENTIALS_FILE,
         str(tmp_path / "aws-credentials"),
     )
 

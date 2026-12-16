@@ -9,10 +9,14 @@ from __future__ import annotations
 import logging
 import os
 import stat
+from pathlib import Path
 
 import pytest
 
 from facturador.aws_credentials import (
+    AWS_CREDENTIALS_DIR,
+    AWS_CREDENTIALS_FILENAME,
+    AWS_SHARED_CREDENTIALS_FILE,
     PERFIL_AWS,
     EstadoCredencialesAws,
     claves_del_perfil,
@@ -20,6 +24,7 @@ from facturador.aws_credentials import (
     estado_credenciales,
     guardar_credenciales,
     quitar_credenciales,
+    ruta_credenciales,
     validar_access_key_id,
     validar_secret,
 )
@@ -40,6 +45,15 @@ aws_secret_access_key = othersecretvalue00001
 aws_access_key_id = AKIAPROD000000000000
 aws_secret_access_key = prodsecretvalue0000001
 """
+
+
+def test_sin_override_la_ruta_es_el_archivo_compartido(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv(AWS_SHARED_CREDENTIALS_FILE, raising=False)
+    home = tmp_path / "home"
+    monkeypatch.setattr(Path, "home", lambda: home)
+    assert ruta_credenciales() == home / AWS_CREDENTIALS_DIR / AWS_CREDENTIALS_FILENAME
 
 
 def test_enmascara_con_los_extremos() -> None:
