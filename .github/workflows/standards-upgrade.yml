@@ -2,7 +2,9 @@
 # agent-standards pin, this commits the matching shared copies into the same
 # PR. Nothing merges by itself. Rules: docs/agent/rules/ci.md, "Upgrades".
 # Setup, once per repository: install the owner's GitHub App on it, and add
-# the Dependabot secrets STANDARDS_APP_CLIENT_ID and STANDARDS_APP_PRIVATE_KEY.
+# STANDARDS_APP_CLIENT_ID and STANDARDS_APP_PRIVATE_KEY as both Dependabot
+# secrets (Dependabot PRs read those) and Actions secrets (a manual run reads
+# those).
 # Keep the pin below on the same commit as the other agent-standards pins;
 # Dependabot's agent-standards group updates them together.
 name: Standards upgrade
@@ -29,9 +31,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.actor == 'dependabot[bot]' &&
        github.event.pull_request.user.login == 'dependabot[bot]')
-    # Pinned to an unreleased agent-standards commit, to test the upgrade
-    # before it ships; move it to the release that includes this workflow.
-    uses: FacundoTripelhorn/agent-standards/.github/workflows/standards-upgrade.yml@5de129feedf639602501d75c5ecf5289f2148bb7
+    uses: FacundoTripelhorn/agent-standards/.github/workflows/standards-upgrade.yml@9a0524f02249d5aec34af4596e268c0590cfa740  # v0.12.0
     with:
       pull-request: ${{ inputs.pull-request }}
     secrets:
