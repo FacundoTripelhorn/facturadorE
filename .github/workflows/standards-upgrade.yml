@@ -31,7 +31,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.actor == 'dependabot[bot]' &&
        github.event.pull_request.user.login == 'dependabot[bot]')
-    uses: FacundoTripelhorn/agent-standards/.github/workflows/standards-upgrade.yml@9a0524f02249d5aec34af4596e268c0590cfa740  # v0.12.0
+    uses: FacundoTripelhorn/agent-standards/.github/workflows/standards-upgrade.yml@2afb007613ad0786e2921ba6f1c334bef2a91ced  # v0.12.1
     with:
       pull-request: ${{ inputs.pull-request }}
     secrets:
