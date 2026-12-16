@@ -37,6 +37,9 @@ _PUBLIC_KEY = re.compile(r"age1[02-9ac-hj-np-z]{58}")
 # Clave privada nativa: mismo payload bech32, en mayúsculas.
 _SECRET_KEY = re.compile(r"AGE-SECRET-KEY-1[02-9A-HJ-NP-Z]{58}")
 _MARCA_PUBLICA = "# public key:"
+# age-keygen anuncia la pública en stderr con este texto, distinto de la
+# marca del archivo.
+_ANUNCIO_PUBLICA = "Public key:"
 _PREFIJO_PRIVADA = "AGE-SECRET-KEY-"
 
 
@@ -109,11 +112,11 @@ def _identidad_invalida() -> AgeIdentityError:
 
 
 def _publica_anunciada(stderr: bytes) -> str | None:
-    """La línea ``Public key:`` de stderr, si viene. No es un secreto."""
+    """La pública que age-keygen anuncia en stderr, si viene. No es un secreto."""
     texto = stderr.decode("ascii", errors="replace")
     for linea in texto.splitlines():
-        if linea.startswith("Public key:"):
-            return linea.split(":", 1)[1].strip().lower()
+        if linea.startswith(_ANUNCIO_PUBLICA):
+            return linea.removeprefix(_ANUNCIO_PUBLICA).strip().lower()
     return None
 
 

@@ -665,6 +665,50 @@ def test_generar_en_memoria_no_escribe_ni_muestra_la_privada_en_repr(
     assert not (tmp_path / "id-recuperacion.txt").exists()
 
 
+def _par_de_age() -> tuple[str, str]:
+    hecho = subprocess.run(["age-keygen"], capture_output=True, check=True)
+    texto = hecho.stdout.decode("ascii")
+    publica = next(
+        linea.split(":", 1)[1].strip()
+        for linea in texto.splitlines()
+        if linea.startswith("# public key:")
+    )
+    return texto, publica
+
+
+def _keygen_falso(ruta: Path, stdout: str, anuncio: str) -> None:
+    ruta.write_text(
+        "#!/bin/sh\n"
+        "cat <<'EOF'\n"
+        f"{stdout}"
+        "EOF\n"
+        f"printf '%s\\n' 'Public key: {anuncio}' >&2\n",
+        encoding="utf-8",
+    )
+    ruta.chmod(0o755)
+
+
+@requires_age
+def test_anuncio_de_stderr_distinto_rechaza_la_identidad(tmp_path):
+    stdout, _publica = _par_de_age()
+    _otro, ajena = _par_de_age()
+    script = tmp_path / "age-keygen-falso"
+    _keygen_falso(script, stdout, ajena)
+    with pytest.raises(AgeIdentityError, match="no devolvió") as exc:
+        generar_clave_recuperacion(keygen_bin=str(script))
+    assert "AGE-SECRET" not in str(exc.value)
+    assert ajena not in str(exc.value)
+
+
+@requires_age
+def test_anuncio_de_stderr_igual_se_acepta(tmp_path):
+    stdout, publica = _par_de_age()
+    script = tmp_path / "age-keygen-falso"
+    _keygen_falso(script, stdout, publica)
+    clave = generar_clave_recuperacion(keygen_bin=str(script))
+    assert clave.publica == publica
+
+
 def test_salida_invalida_no_repite_el_secreto(tmp_path):
     script = tmp_path / "age-keygen-falso"
     script.write_text(
