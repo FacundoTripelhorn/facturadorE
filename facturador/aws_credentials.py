@@ -8,11 +8,11 @@ a los logs ni a las respuestas: de acá solo sale la pista enmascarada
 (``AKIA…XXXX``) para la pantalla.
 
 Si el perfil no existe, el cliente S3 sigue la cadena estándar
-(variables de entorno, perfil default). Si el perfil trae un token
-de sesión (``aws_session_token``, o el nombre viejo
-``aws_security_token``), el cliente lo usa. La pantalla no lo pide
-ni lo muestra; reemplazar las credenciales no lo conserva, porque
-las claves nuevas no traen ese token.
+(variables de entorno, perfil default). Si el perfil trae
+``aws_session_token``, el cliente lo usa. El nombre viejo
+``aws_security_token`` no se lee. La pantalla no pide ni muestra el
+token; reemplazar las credenciales no lo conserva, porque las claves
+nuevas no lo traen.
 """
 
 from __future__ import annotations
@@ -29,11 +29,9 @@ logger = logging.getLogger(__name__)
 
 PERFIL_AWS = "facturadore"
 # Nombres del archivo de credenciales de AWS. El token de sesión viaja
-# con credenciales temporales; la pantalla no lo pide. boto3 todavía
-# lee el nombre viejo y, si están los dos, usa ese.
+# con credenciales temporales; la pantalla no lo pide.
 AWS_ACCESS_KEY_ID = "aws_access_key_id"
 AWS_SECRET_ACCESS_KEY = "aws_secret_access_key"
-AWS_SECURITY_TOKEN = "aws_security_token"
 AWS_SESSION_TOKEN = "aws_session_token"
 _ACCESS_KEY_RE = re.compile(r"^(AKIA|ASIA)[A-Z0-9]{16}$")
 # configparser acepta ``[perfil] # comentario``. Si no se reconoce ese
@@ -186,15 +184,7 @@ def _claves(path: Path | None) -> ClavesAws | None:
     secreto = valores.get(AWS_SECRET_ACCESS_KEY, "")
     if not _ACCESS_KEY_RE.fullmatch(access) or not secreto:
         return None
-    return ClavesAws(access, secreto, _token_de_sesion(valores))
-
-
-def _token_de_sesion(valores: dict[str, str]) -> str:
-    """Mismo orden que ``SharedCredentialProvider`` de botocore."""
-    for clave in (AWS_SECURITY_TOKEN, AWS_SESSION_TOKEN):
-        if clave in valores:
-            return valores[clave]
-    return ""
+    return ClavesAws(access, secreto, valores.get(AWS_SESSION_TOKEN, ""))
 
 
 def _leer(path: Path) -> str:

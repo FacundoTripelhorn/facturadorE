@@ -159,8 +159,7 @@ def test_lee_el_token_de_sesion_y_no_lo_muestra(tmp_path) -> None:
     assert TOKEN not in str(estado)
 
 
-def test_acepta_el_nombre_viejo_del_token(tmp_path) -> None:
-    """boto3 lee ``aws_security_token`` y, si están los dos, usa ese."""
+def test_ignora_el_nombre_viejo_del_token(tmp_path) -> None:
     path = tmp_path / "credentials"
     cuerpo = (
         f"[{PERFIL_AWS}]\n"
@@ -170,17 +169,15 @@ def test_acepta_el_nombre_viejo_del_token(tmp_path) -> None:
     path.write_text(cuerpo + "aws_security_token = tokendelotro\n", encoding="utf-8")
     claves = claves_del_perfil(path)
     assert claves is not None
-    assert claves.session_token == "tokendelotro"
-    opciones = claves.opciones_de_cliente()
-    assert opciones["aws_session_token"] == "tokendelotro"
-    assert "aws_security_token" not in opciones
+    assert claves.session_token == ""
+    assert "aws_session_token" not in claves.opciones_de_cliente()
     path.write_text(
         cuerpo + f"aws_security_token = tokendelotro\naws_session_token = {TOKEN}\n",
         encoding="utf-8",
     )
     con_los_dos = claves_del_perfil(path)
     assert con_los_dos is not None
-    assert con_los_dos.session_token == "tokendelotro"
+    assert con_los_dos.session_token == TOKEN
 
 
 def test_reemplazar_credenciales_no_conserva_el_token(tmp_path) -> None:

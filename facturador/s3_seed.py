@@ -28,8 +28,8 @@ in-app version / listing / recency logic.
 credentials file under the ``[facturadore]`` profile (see
 ``aws_credentials``). The secret is not stored in the database, the seed,
 S3, logs or HTTP responses. The client is created with that profile's keys
-and ``region_name``, including the session token when the profile
-has one (``aws_session_token``, or the legacy ``aws_security_token``).
+and ``region_name``, including ``aws_session_token`` when the
+profile has one. The legacy ``aws_security_token`` name is ignored.
 If the profile is absent, the client uses the standard
 AWS chain (environment variables, default profile). Grant the IAM principal::
 
