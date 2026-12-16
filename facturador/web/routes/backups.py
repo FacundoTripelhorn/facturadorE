@@ -31,6 +31,7 @@ from ...settings import (
     BACKUP_PREFIX_DEFAULT,
 )
 from ..constants import (
+    CONFIRMACION_CLAVE_RECUPERACION,
     Accion,
     AvisoConfiguracion,
     ErrorConfiguracion,
@@ -284,7 +285,7 @@ def cerrar_clave_recuperacion(
     guarde: str = Form(""),
 ):
     """Cierra la pantalla de la privada. La clave ya no está en el server."""
-    if guarde != "1":
+    if guarde != CONFIRMACION_CLAVE_RECUPERACION:
         return _pagina_configuracion(
             request,
             service,

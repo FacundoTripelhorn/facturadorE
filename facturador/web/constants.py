@@ -150,6 +150,11 @@ class ClaveConfiguracion(StrEnum):
 # comparten este valor.
 REEMPLAZAR_CREDENCIALES = "1"
 
+# El tilde «La guardé en un lugar seguro» envía este valor. La plantilla y
+# cerrar_clave_recuperacion lo comparten. Es otro concepto que
+# REEMPLAZAR_CREDENCIALES: el texto coincide y nada más.
+CONFIRMACION_CLAVE_RECUPERACION = "1"
+
 # Id (y fragmento de URL) de la tarjeta de la solapa Backup.
 ANCLA_BACKUPS = "backups"
 

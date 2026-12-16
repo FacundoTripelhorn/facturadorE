@@ -24,7 +24,7 @@
     <form method="post" action="/ui/configuracion/backup/recuperacion/cerrar">
       {% include "_csrf_field.html" %}
       <label class="check" for="guarde_clave">
-        <input id="guarde_clave" type="checkbox" name="guarde" value="1" required>
+        <input id="guarde_clave" type="checkbox" name="guarde" value="{{ CONFIRMACION_CLAVE_RECUPERACION }}" required>
         La guardé en un lugar seguro
       </label>
       <button type="submit" id="cerrar_clave">Cerrar</button>

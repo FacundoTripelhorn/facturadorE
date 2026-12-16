@@ -55,6 +55,7 @@ from facturador.seed_backup_sync import (
     _write_settings,
     load_seed_backup_state,
 )
+from facturador.web.constants import CONFIRMACION_CLAVE_RECUPERACION
 from tests.arca_fake import FakeArca, FakeWsaa
 from tests.conftest import TEST_CUIT, seed_params, seed_settings, with_csrf
 
@@ -697,6 +698,7 @@ def test_crear_muestra_la_privada_una_vez_y_el_seed_se_abre_con_ella(
     assert "Copiar" in r.text
     assert "La guardé en un lugar seguro" in r.text
     assert "required" in r.text
+    assert f'name="guarde" value="{CONFIRMACION_CLAVE_RECUPERACION}"' in r.text
     assert "Guardala fuera de esta PC" in r.text
     assert backups.corridas == ["backup"]
     texto = recipients_path(backups.paths).read_text(encoding="utf-8")
@@ -745,8 +747,17 @@ def test_crear_muestra_la_privada_una_vez_y_el_seed_se_abre_con_ella(
     assert sin_tilde.status_code == 422
     assert secreto not in sin_tilde.text
     assert "confirmá que guardaste" in sin_tilde.text
+    otro_valor = _post(
+        backups,
+        "/ui/configuracion/backup/recuperacion/cerrar",
+        {"guarde": "si"},
+    )
+    assert otro_valor.status_code == 422
+    assert secreto not in otro_valor.text
     cerrar = _post(
-        backups, "/ui/configuracion/backup/recuperacion/cerrar", {"guarde": "1"}
+        backups,
+        "/ui/configuracion/backup/recuperacion/cerrar",
+        {"guarde": CONFIRMACION_CLAVE_RECUPERACION},
     )
     assert cerrar.status_code == 200
     assert secreto not in cerrar.text
