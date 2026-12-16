@@ -25,6 +25,8 @@ from facturador.seed_backup_sync import (
     _write_settings,
 )
 from facturador.settings import load_settings, save_settings
+from facturador.web.constants import TabConfiguracion
+from facturador.web.routes.configuracion import url_configuracion
 from tests.conftest import TEST_CUIT
 from tests.test_setup import _client_for_profile
 
@@ -204,10 +206,11 @@ def test_s3_sin_clave_de_recuperacion_es_aviso(api):
     assert chequeo.nivel is Nivel.AVISO
     assert "no vas a poder abrir el backup" in chequeo.detalle
     assert chequeo.accion is not None
-    assert chequeo.accion.enlace == "/configuracion?tab=maquinas"
+    enlace = url_configuracion(TabConfiguracion.MAQUINAS)
+    assert chequeo.accion.enlace == enlace
     pagina = api.get("/diagnostico")
     assert "Si perdés esta PC, no vas a poder abrir el backup." in pagina.text
-    assert 'href="/configuracion?tab=maquinas"' in pagina.text
+    assert f'href="{enlace}"' in pagina.text
 
 
 def test_s3_con_clave_de_recuperacion_esta_ok(api):

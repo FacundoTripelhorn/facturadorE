@@ -363,6 +363,16 @@ def _hay_clave_de_recuperacion(profile: EnvironmentProfile) -> bool:
         return False
 
 
+def _enlace_maquinas() -> str:
+    """Solapa Máquinas con acceso. El import es tardío: este módulo se carga
+    mientras arranca el paquete web, y un import de arriba haría un ciclo."""
+    from .web.constants import ClaveConfiguracion, Pagina, TabConfiguracion
+
+    return (
+        f"{Pagina.CONFIGURACION}?{ClaveConfiguracion.TAB}={TabConfiguracion.MAQUINAS}"
+    )
+
+
 def _clave_de_recuperacion(
     profile: EnvironmentProfile, conn: sqlite3.Connection
 ) -> Chequeo:
@@ -376,10 +386,7 @@ def _clave_de_recuperacion(
         titulo,
         Nivel.AVISO,
         "Si perdés esta PC, no vas a poder abrir el backup.",
-        Accion(
-            "Crear una clave de recuperación.",
-            enlace="/configuracion?tab=maquinas",
-        ),
+        Accion("Crear una clave de recuperación.", enlace=_enlace_maquinas()),
     )
 
 
