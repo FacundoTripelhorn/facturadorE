@@ -27,7 +27,6 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 from pydantic import ValidationError
 
@@ -173,8 +172,8 @@ class AjustesS3:
 
 @dataclass(frozen=True, repr=False)
 class SemillaAbierta:
-    seed: Mapping[str, Any]
-    manifest: Mapping[str, Any]
+    seed: Mapping[str, object]
+    manifest: Mapping[str, object]
     publica_recuperacion: str | None
 
     def __repr__(self) -> str:
@@ -498,7 +497,7 @@ def _guardar_ubicacion(conn: sqlite3.Connection, ajustes: AjustesS3 | None) -> N
     _upsert(conn, BACKUP_S3_REGION_KEY, ajustes.region.strip())
 
 
-def _guardar_pendiente(conn: sqlite3.Connection, seed: Mapping[str, Any]) -> None:
+def _guardar_pendiente(conn: sqlite3.Connection, seed: Mapping[str, object]) -> None:
     targets = targets_from_seed(seed)
     payload = [{CAMPO_PV: t.punto_venta, CAMPO_TIPO: t.cbte_tipo} for t in targets]
     _upsert(conn, RESTORE_TARGETS_KEY, json.dumps(payload))
@@ -597,7 +596,7 @@ def _hacer_backup(
 
 
 def _resultado(
-    seed: Mapping[str, Any], profile: EnvironmentProfile, cuit: str
+    seed: Mapping[str, object], profile: EnvironmentProfile, cuit: str
 ) -> ResultadoRestauracion:
     emisor = _emisor_activo(seed)
     nombre = ""
@@ -615,7 +614,7 @@ def _resultado(
     )
 
 
-def _emisor_activo(seed: Mapping[str, Any]) -> Mapping[str, Any] | None:
+def _emisor_activo(seed: Mapping[str, object]) -> Mapping[str, object] | None:
     emisores = seed.get("emisores")
     if not isinstance(emisores, list) or not emisores:
         return None
