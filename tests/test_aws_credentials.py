@@ -29,6 +29,7 @@ from facturador.aws_credentials import (
     validar_secret,
 )
 from facturador.seed_backup import assemble_seed
+from facturador.web.constants import REEMPLAZAR_CREDENCIALES
 from tests.conftest import with_csrf
 
 ACCESS = "AKIAIOSFODNN7EXAMPLE"
@@ -275,6 +276,7 @@ def test_la_ui_muestra_la_pista_y_no_el_secret(api, tmp_path, caplog) -> None:
     assert "Credenciales guardadas." in pagina
     assert "Configuradas · AKIA…MPLE" in pagina
     assert "Reemplazar" in pagina
+    assert f'value="{REEMPLAZAR_CREDENCIALES}"' in pagina
     assert "Quitar" in pagina
     assert SECRET not in pagina
     assert ACCESS not in pagina
@@ -309,7 +311,7 @@ def test_la_pantalla_no_muestra_el_token_de_sesion(api, tmp_path, caplog) -> Non
 
 def test_reemplazar_abre_el_formulario_vacio(api, tmp_path) -> None:
     guardar_credenciales(ACCESS, SECRET, path=tmp_path / "aws-credentials")
-    pagina = api.get("/configuracion?tab=s3&reemplazar=1").text
+    pagina = api.get(f"/configuracion?tab=s3&reemplazar={REEMPLAZAR_CREDENCIALES}").text
     assert 'type="password"' in pagina
     assert SECRET not in pagina
     assert ACCESS not in pagina

@@ -140,7 +140,12 @@ class ClaveConfiguracion(StrEnum):
     EDIT = "edit"
     AVISO = "aviso"
     ERROR = "error"
+    REEMPLAZAR = "reemplazar"
 
+
+# ``?reemplazar=`` abre el formulario de credenciales. El template y la ruta
+# comparten este valor.
+REEMPLAZAR_CREDENCIALES = "1"
 
 # Id (y fragmento de URL) de la tarjeta de la solapa Backup.
 ANCLA_BACKUPS = "backups"

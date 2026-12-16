@@ -25,6 +25,7 @@ from ...settings import (
 )
 from ..constants import (
     ANCLA_BACKUPS,
+    REEMPLAZAR_CREDENCIALES,
     TITULOS_TAB_CONFIGURACION,
     AvisoConfiguracion,
     ClaveConfiguracion,
@@ -69,6 +70,8 @@ templates.env.globals["url_configuracion"] = url_configuracion
 templates.env.globals["TabConfiguracion"] = TabConfiguracion
 templates.env.globals["TITULOS_TAB_CONFIGURACION"] = TITULOS_TAB_CONFIGURACION
 templates.env.globals["ANCLA_BACKUPS"] = ANCLA_BACKUPS
+templates.env.globals["ClaveConfiguracion"] = ClaveConfiguracion
+templates.env.globals["REEMPLAZAR_CREDENCIALES"] = REEMPLAZAR_CREDENCIALES
 
 
 def _fecha_backup(iso: str | None) -> str | None:
@@ -235,5 +238,5 @@ def configuracion(
         tab=solapa,
         aviso=_AVISOS_CONFIGURACION.get(aviso),
         error=_ERRORES_CONFIGURACION.get(error),
-        reemplazar=reemplazar == "1",
+        reemplazar=reemplazar == REEMPLAZAR_CREDENCIALES,
     )

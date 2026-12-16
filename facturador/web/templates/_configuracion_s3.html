@@ -35,8 +35,8 @@
     <p class="estado-backup">Configuradas · {{ aws.pista }}</p>
     <div class="acciones-credenciales">
       <form method="get" action="/configuracion">
-        <input type="hidden" name="tab" value="s3">
-        <input type="hidden" name="reemplazar" value="1">
+        <input type="hidden" name="{{ ClaveConfiguracion.TAB }}" value="{{ TabConfiguracion.S3 }}">
+        <input type="hidden" name="{{ ClaveConfiguracion.REEMPLAZAR }}" value="{{ REEMPLAZAR_CREDENCIALES }}">
         <button type="submit" class="secundario">Reemplazar</button>
       </form>
       <form method="post" action="/ui/configuracion/backup/credenciales/quitar"
