@@ -40,6 +40,12 @@ BTN_CONTINUAR = "Continuar"
 BTN_VOLVER = "Volver"
 RESULT_OK = "ok"
 RESULT_ERROR = "error"
+CAMPO_BUCKET = "bucket"
+CAMPO_PREFIX = "prefix"
+CAMPO_REGION = "region"
+CAMPO_CUIT = "cuit"
+CAMPO_ACCESS = "access"
+CAMPO_SECRET = "secret"
 BTN_S3 = "Desde S3"
 BTN_ARCHIVO = "Desde un archivo"
 BTN_ELEGIR = "Elegir archivo"
@@ -330,28 +336,28 @@ def _form_s3(ambiente: ArcaEnvironment) -> DatosS3 | _Volver | None:
     resultado: list[object] = [None]
     _encabezado(v, ambiente, "Backup en S3")
     campos = {
-        "bucket": _campo(v, "Bucket"),
-        "prefix": _campo(v, "Prefijo"),
-        "region": _campo(v, "Región"),
-        "cuit": _campo(v, "CUIT"),
-        "access": _campo(v, "Access key"),
-        "secret": _campo(v, "Secret", secreto=True),
+        CAMPO_BUCKET: _campo(v, "Bucket"),
+        CAMPO_PREFIX: _campo(v, "Prefijo"),
+        CAMPO_REGION: _campo(v, "Región"),
+        CAMPO_CUIT: _campo(v, "CUIT"),
+        CAMPO_ACCESS: _campo(v, "Access key"),
+        CAMPO_SECRET: _campo(v, "Secret", secreto=True),
     }
 
     def _continuar() -> None:
         resultado[0] = DatosS3(
-            bucket=campos["bucket"].get(),
-            prefix=campos["prefix"].get(),
-            region=campos["region"].get(),
-            cuit=campos["cuit"].get(),
+            bucket=campos[CAMPO_BUCKET].get(),
+            prefix=campos[CAMPO_PREFIX].get(),
+            region=campos[CAMPO_REGION].get(),
+            cuit=campos[CAMPO_CUIT].get(),
             environment=ambiente,
-            access_key_id=campos["access"].get(),
-            secret=campos["secret"].get(),
+            access_key_id=campos[CAMPO_ACCESS].get(),
+            secret=campos[CAMPO_SECRET].get(),
         )
         v.terminar()
 
     _pie(v, BTN_CONTINUAR, _continuar, BTN_VOLVER, lambda: _volver(resultado, v))
-    v.foco_inicial = campos["bucket"]
+    v.foco_inicial = campos[CAMPO_BUCKET]
     v.al_cerrar(v.terminar)
     v.tecla("<Escape>", lambda _e: _volver(resultado, v))
     v.ejecutar()

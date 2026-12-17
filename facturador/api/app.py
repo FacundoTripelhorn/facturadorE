@@ -18,6 +18,7 @@ from ..arca.wscdc import WscdcClient
 from ..arca.wsfex import WsfexClient
 from ..config import Config, load_config
 from ..profile import EnvironmentProfile, ProfileError
+from ..restaurar import restauracion_pendiente
 from ..seed_backup_sync import SeedBackupCoordinator
 from ..service import (
     ArcaUnavailableError,
@@ -135,6 +136,7 @@ def create_app(
         get_state=make_setup_state_provider(
             profile, conn, on_became_ready=_on_became_ready
         ),
+        restoration_pending=lambda: restauracion_pendiente(conn),
     )
     app.add_middleware(CsrfCookieMiddleware)
     app.add_middleware(LocalhostPolicyMiddleware, ports=policy_ports)

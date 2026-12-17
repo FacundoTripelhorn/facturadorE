@@ -8,6 +8,7 @@ from http import HTTPStatus
 from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from ... import repo
 from ...api.deps import ServiceDep
@@ -18,6 +19,7 @@ from ...certs import (
     store_certificate_pair,
 )
 from ...fiscal_identity import FiscalIdentityError, get_sealed_fiscal_cuit
+from ...profile import EnvironmentProfile
 from ...reconstruct import ReconstructError
 from ...restaurar import (
     RestaurarError,
@@ -30,6 +32,7 @@ from ...schemas import (
 )
 from ...seed_import import SeedIdentityError
 from ...service import (
+    InvoiceService,
     ServiceError,
 )
 from ...settings import (
@@ -198,10 +201,14 @@ async def instalar_certificado_setup(
         )
 
     reconcile_setup_state(profile, service.conn)
-    return _tras_certificado(request, service, profile)
+    # La reconstrucción habla con ARCA y puede dormir entre reintentos.
+    # Fuera del event loop, /health sigue respondiendo.
+    return await run_in_threadpool(_tras_certificado, request, service, profile)
 
 
-def _tras_certificado(request: Request, service, profile):
+def _tras_certificado(
+    request: Request, service: InvoiceService, profile: EnvironmentProfile
+) -> HTMLResponse | RedirectResponse:
     """Si la restauración dejó el registro pendiente, lo reconstruye ahora."""
     try:
         report = reconstruir_registro_restaurado(profile, service.wsfex)
@@ -219,8 +226,14 @@ def _tras_certificado(request: Request, service, profile):
     )
 
 
-@router.post("/ui/setup/reconstruir", response_class=HTMLResponse)
-def reintentar_reconstruccion(request: Request, service: ServiceDep):
+@router.post(
+    "/ui/setup/reconstruir",
+    response_class=HTMLResponse,
+    response_model=None,
+)
+def reintentar_reconstruccion(
+    request: Request, service: ServiceDep
+) -> HTMLResponse | RedirectResponse:
     """Vuelve a armar el registro si la restauración quedó pendiente."""
     return _tras_certificado(request, service, request.app.state.profile)
 
