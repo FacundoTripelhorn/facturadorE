@@ -36,7 +36,7 @@ from facturador.seed_backup_sync import (
     mark_seed_backup_pending,
     run_seed_backup,
 )
-from facturador.service import InvoiceService
+from facturador.service import BACKUP_REASON_CLIENT, InvoiceService
 from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
 from tests.arca_fake import FakeArca, FakeWsaa
 from tests.conftest import (
@@ -172,7 +172,7 @@ def test_retry_on_launch_and_manual_trigger(profile_conn):
         coord.shutdown()
 
 
-def test_service_triggers_on_config_events_not_non_default_client(profile_conn):
+def test_service_triggers_on_config_events_and_any_client(profile_conn):
     profile, conn = profile_conn
     reasons: list[str] = []
 
@@ -213,7 +213,7 @@ def test_service_triggers_on_config_events_not_non_default_client(profile_conn):
                 backup_s3_region="sa-east-1",
             )
         )
-        service.create_client(
+        creado = service.create_client(
             ClientIn(
                 razon_social="NO DEFAULT",
                 pais_dst=225,
@@ -229,13 +229,21 @@ def test_service_triggers_on_config_events_not_non_default_client(profile_conn):
                 is_default=True,
             )
         )
+        service.update_client(
+            creado["id"],
+            ClientIn(
+                razon_social="NO DEFAULT EDITADO",
+                pais_dst=225,
+                cuit_pais=55000002002,
+                is_default=False,
+            ),
+        )
         coord.replace_recipients(AGE_KEY_A + "\n")
         assert "emisor" in reasons
         assert "ui_config" in reasons
-        assert "default_client" in reasons
         assert "recipients" in reasons
-        # Non-default client must not trigger.
-        assert reasons.count("default_client") == 1
+        # Alta y edición de cualquier cliente, también si no es el default.
+        assert reasons.count(BACKUP_REASON_CLIENT) == 3
     finally:
         coord.shutdown()
 

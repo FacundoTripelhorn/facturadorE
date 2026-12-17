@@ -38,6 +38,8 @@ from .widgets import PUNTO, Boton, Tarjeta, ventana
 
 BTN_CONTINUAR = "Continuar"
 BTN_VOLVER = "Volver"
+RESULT_OK = "ok"
+RESULT_ERROR = "error"
 BTN_S3 = "Desde S3"
 BTN_ARCHIVO = "Desde un archivo"
 BTN_ELEGIR = "Elegir archivo"
@@ -557,9 +559,9 @@ def _con_progreso(
 
     def _run() -> None:
         try:
-            caja["ok"] = trabajo()
+            caja[RESULT_OK] = trabajo()
         except BaseException as exc:
-            caja["error"] = exc
+            caja[RESULT_ERROR] = exc
         finally:
             hecho.set()
 
@@ -573,10 +575,10 @@ def _con_progreso(
     v.al_cerrar(lambda: None)
     v.despues(50, _vigilar)
     v.ejecutar()
-    error = caja.get("error")
+    error = caja.get(RESULT_ERROR)
     if isinstance(error, BaseException):
         raise error
-    ok = caja.get("ok")
+    ok = caja.get(RESULT_OK)
     if not isinstance(ok, ResultadoRestauracion):
         raise RestaurarError("No se pudo restaurar el backup.")
     return ok

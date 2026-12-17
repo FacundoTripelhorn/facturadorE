@@ -364,30 +364,20 @@ def _aplicar_lista_clientes(
     _borrar_clientes_fuera_de(conn, ids)
 
 
-def apply_seed(conn: sqlite3.Connection, seed: SeedDocument) -> None:
-    """Reemplaza config del perfil con el seed (emisores / settings / cliente).
-
-    No toca el registro de facturas ni ``arca_params``. No sella el CUIT:
-    el perfil debe estar ``ready`` (CUIT ya sellado y validado en pre-flight).
-    Seguro dentro de una transacción corta (sin ``with conn:`` interno).
-    """
-    env = str(seed["environment"]).strip().lower()
-    seed_cuit = str(seed["fiscal_cuit"]).strip()
-    sealed = get_sealed_fiscal_cuit(conn)
-    if sealed is None:
-        raise SeedIdentityError(
-            "Perfil sin CUIT fiscal sellado; completar el setup antes de "
-            "aplicar el seed."
+def _reemplazar_emisores(
+    conn: sqlite3.Connection, seed: SeedDocument, env: str, ts: str
+) -> None:
+    """Reemplaza los emisores. Suelta el vínculo de las facturas para que el
+    DELETE no choque con la clave foránea, y lo devuelve si ese id vuelve."""
+    enlaces = [
+        (str(row["id"]), str(row["emisor_id"]))
+        for row in conn.execute(
+            "SELECT id, emisor_id FROM invoices WHERE emisor_id IS NOT NULL"
         )
-    if sealed != seed_cuit:
-        raise SeedIdentityError(
-            f"CUIT del seed ({seed_cuit}) no coincide con el sello del "
-            f"perfil ({sealed}). Sin override."
-        )
-
-    ts = now()
-    # Emisores: wipe + reinsert con ids del seed (estables entre máquinas).
+    ]
+    conn.execute("UPDATE invoices SET emisor_id = NULL WHERE emisor_id IS NOT NULL")
     conn.execute("DELETE FROM emisores")
+    quedaron: set[str] = set()
     for emisor in seed.get("emisores") or []:
         if not isinstance(emisor, Mapping):
             raise SeedBackupError("seed.emisores contiene una entrada inválida.")
@@ -416,6 +406,38 @@ def apply_seed(conn: sqlite3.Connection, seed: SeedDocument) -> None:
                 ts,
             ),
         )
+        quedaron.add(emisor_id)
+    for invoice_id, emisor_id in enlaces:
+        if emisor_id in quedaron:
+            conn.execute(
+                "UPDATE invoices SET emisor_id = ? WHERE id = ?",
+                (emisor_id, invoice_id),
+            )
+
+
+def apply_seed(conn: sqlite3.Connection, seed: SeedDocument) -> None:
+    """Reemplaza config del perfil con el seed (emisores / settings / cliente).
+
+    No borra facturas ni ``arca_params``. No sella el CUIT: el perfil debe
+    estar ``ready`` (CUIT ya sellado y validado en pre-flight). Seguro dentro
+    de una transacción corta (sin ``with conn:`` interno).
+    """
+    env = str(seed["environment"]).strip().lower()
+    seed_cuit = str(seed["fiscal_cuit"]).strip()
+    sealed = get_sealed_fiscal_cuit(conn)
+    if sealed is None:
+        raise SeedIdentityError(
+            "Perfil sin CUIT fiscal sellado; completar el setup antes de "
+            "aplicar el seed."
+        )
+    if sealed != seed_cuit:
+        raise SeedIdentityError(
+            f"CUIT del seed ({seed_cuit}) no coincide con el sello del "
+            f"perfil ({sealed}). Sin override."
+        )
+
+    ts = now()
+    _reemplazar_emisores(conn, seed, env, ts)
 
     active = seed.get("active_emisor_id")
     settings_rows = {
