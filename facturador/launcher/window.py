@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Protocol
 
+from .new_window import install_new_window_policy
 from .plataforma import Platform
 
 _log = logging.getLogger(__name__)
@@ -87,6 +88,9 @@ def open_app_ui(
             abre, antes de abrir el navegador; bloquea hasta que el usuario
             lo acepta. Sin él, la caída al navegador solo queda en el log.
     """
+    # Before the GUI starts, so the first navigation already uses it.
+    # On Windows this replaces pywebview's handler; elsewhere it returns.
+    install_new_window_policy()
     open_browser = browser_opener or webbrowser.open
     try:
         if webview_module is not None:

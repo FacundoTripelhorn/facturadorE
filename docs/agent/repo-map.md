@@ -279,7 +279,8 @@ Never commit secrets. Key files must stay mode 400/600.
 Homologación/Producción chooser unless `--env` is passed, resolves the hidden
 profile, takes a per-profile lock (`ProfilePaths.launcher_lock`), starts
 `python -m facturador` with that single `ARCA_ENV`, waits for `GET /health`,
-opens a **native pywebview window** (`facturador/launcher/window.py`) to the
+opens a **native pywebview window** (`facturador/launcher/window.py`;
+on Windows, `new_window.py` cancels WebView2's empty extra frame) to the
 loopback URL when ready (fallback: a notice window, then the system browser;
 `--no-browser` skips UI),
 and stops the child when the window closes or on Ctrl+C without orphaning it.
