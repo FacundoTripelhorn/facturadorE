@@ -32,6 +32,7 @@ import sys
 import tarfile
 from pathlib import Path
 
+from .age_process import run_age
 from .db import connect
 from .profile import (
     DB_FILENAME as DB_NAME,
@@ -172,7 +173,7 @@ def encrypt_age(plaintext: bytes, out_path: Path) -> None:
             "FiloSottile.age (Windows) / brew install age (macOS)."
         )
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["age", "-p", "-o", str(out_path)], input=plaintext, check=True)
+    run_age(["age", "-p", "-o", str(out_path)], input=plaintext)
 
 
 def upload_s3(archive: Path, bucket: str, prefix: str) -> str:

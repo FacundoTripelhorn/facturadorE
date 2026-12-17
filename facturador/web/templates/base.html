@@ -5,40 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>facturador — {{ env_label }}</title>
-{# Ctrl/middle/shift-click would ask WebView2 for a new window. On Windows
-   that window is an empty frame. Same-origin links stay in this one. #}
-<script id="sin-ventana-nueva">
-(function () {
-  function enlace(ev) {
-    var nodo = ev.target;
-    if (!nodo) { return null; }
-    if (nodo.nodeType !== 1) { nodo = nodo.parentElement; }
-    if (!nodo || !nodo.closest) { return null; }
-    return nodo.closest("a[href]");
-  }
-  function deLaApp(href) {
-    try { return new URL(href, location.href).origin === location.origin; }
-    catch (e) { return false; }
-  }
-  function quedarse(ev) {
-    var a = enlace(ev);
-    if (!a || a.hasAttribute("download") || a.hasAttribute("data-descarga-pdf")) {
-      return;
-    }
-    if (!deLaApp(a.href)) { return; }
-    ev.preventDefault();
-    location.assign(a.href);
-  }
-  document.addEventListener("click", function (ev) {
-    if (!(ev.ctrlKey || ev.metaKey || ev.shiftKey) || ev.button !== 0) { return; }
-    quedarse(ev);
-  }, true);
-  document.addEventListener("auxclick", function (ev) {
-    if (ev.button !== 1) { return; }
-    quedarse(ev);
-  }, true);
-})();
-</script>
 <link rel="icon" type="image/svg+xml" href="/static/brand/icon.svg">
 <link rel="stylesheet" href="/static/app.css">
 <script src="/static/htmx.min.js"></script>
