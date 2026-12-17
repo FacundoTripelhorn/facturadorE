@@ -10,10 +10,14 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import partial
+from typing import TYPE_CHECKING
 
 from ..constants import ArcaEnvironment
 from .frozen import stdin_is_tty
 from .theme import MARGEN
+
+if TYPE_CHECKING:
+    from .widgets import Ventana
 
 # Títulos = EnvironmentProfile.display_name (Homologación / Producción).
 _HOMO_DESCRIPTION = (
@@ -166,6 +170,29 @@ def prompt_environment_tty(
         print_fn("Opción inválida. Probá de nuevo.")
 
 
+def _environment_badge(
+    environment: ArcaEnvironment,
+    *,
+    current: ArcaEnvironment | None,
+    last_used: ArcaEnvironment | None,
+) -> str | None:
+    if current is not None:
+        return "Actual" if environment is current else None
+    return "Último usado" if environment is last_used else None
+
+
+def _pack_restore_link(v: Ventana, resultado: list[Eleccion]) -> None:
+    from .widgets import Boton
+
+    def _restaurar() -> None:
+        resultado[0] = PEDIDO_RESTAURAR
+        v.terminar()
+
+    Boton(v, v.contenido, TEXTO_RESTAURAR, variante="enlace", command=_restaurar).pack(
+        side="top", anchor="w"
+    )
+
+
 def prompt_environment_gui(
     options: Sequence[EnvironmentOption],
     *,
@@ -203,11 +230,6 @@ def prompt_environment_gui(
             tarjeta.seleccionar(j == i)
         abrir.cambiar_texto(f"Abrir {opciones[i].title}")
 
-    def _etiqueta(environment: ArcaEnvironment) -> str | None:
-        if current is not None:
-            return "Actual" if environment is current else None
-        return "Último usado" if environment is last_used else None
-
     v.texto(v.contenido, "Elegí el ambiente", tamanio=17, negrita=True).pack(
         side="top", anchor="w", padx=v.px(MARGEN), pady=(0, v.px(14 - MARGEN))
     )
@@ -230,20 +252,16 @@ def prompt_environment_gui(
             titulo=option.title,
             descripcion=option.description,
             punto=PUNTO[option.environment],
-            etiqueta=_etiqueta(option.environment),
+            etiqueta=_environment_badge(
+                option.environment, current=current, last_used=last_used
+            ),
             command=_al_click(i),
             al_abrir=_al_doble_click(i),
         )
         tarjeta.pack(side="top", anchor="w", pady=(0, v.px(10 - 2 * MARGEN)))
         tarjetas.append(tarjeta)
 
-    def _restaurar() -> None:
-        resultado[0] = PEDIDO_RESTAURAR
-        v.terminar()
-
-    Boton(v, v.contenido, TEXTO_RESTAURAR, variante="enlace", command=_restaurar).pack(
-        side="top", anchor="w"
-    )
+    _pack_restore_link(v, resultado)
 
     # Creados en el orden de Tab: tarjetas, Cancelar, Abrir. Los botones se
     # empaquetan antes que la ayuda: si falta lugar, se recorta la ayuda.

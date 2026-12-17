@@ -18,7 +18,7 @@ import json
 import sqlite3
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import TypedDict, cast
 
 from . import repo
 from .certs import CertificateError, load_certificate_metadata
@@ -38,7 +38,12 @@ from .seed_backup import (
     SEED_FORMAT,
     SEED_FORMAT_VERSION,
     SEED_FORMAT_VERSION_SIN_CLIENTES,
+    ClientSeed,
+    ListedClientSeed,
     SeedBackupError,
+    SeedDocument,
+    SeedEnvelope,
+    SeedManifest,
     assert_seed_has_no_secrets,
     decrypt_with_identity,
     seed_checksum,
@@ -55,7 +60,7 @@ class SeedIdentityError(SeedBackupError):
     """El seed no coincide con la identidad del perfil (sin escape hatch)."""
 
 
-def envelope_from_plaintext(plaintext: bytes) -> dict[str, Any]:
+def envelope_from_plaintext(plaintext: bytes) -> SeedEnvelope:
     """Parsea el JSON en claro. No lo loguea."""
     try:
         envelope = json.loads(plaintext.decode("utf-8"))
@@ -65,7 +70,7 @@ def envelope_from_plaintext(plaintext: bytes) -> dict[str, Any]:
         ) from exc
     if not isinstance(envelope, dict):
         raise SeedBackupError("Envelope inválido: se esperaba un objeto JSON.")
-    return envelope
+    return cast(SeedEnvelope, envelope)
 
 
 def load_envelope_from_age(
@@ -73,7 +78,7 @@ def load_envelope_from_age(
     identity_path: Path,
     *,
     age_bin: str = "age",
-) -> dict[str, Any]:
+) -> SeedEnvelope:
     """Descifra ``seed.age`` y parsea el envelope JSON."""
     if not ciphertext_path.is_file():
         raise SeedBackupError(f"No existe el seed: {ciphertext_path}")
@@ -86,8 +91,8 @@ def load_envelope_from_age(
 
 
 def parse_envelope(
-    envelope: Mapping[str, Any],
-) -> tuple[dict[str, Any], dict[str, Any]]:
+    envelope: SeedEnvelope,
+) -> tuple[SeedDocument, SeedManifest]:
     """Valida forma/formato del envelope; no chequea identidad del perfil."""
     assert_seed_has_no_secrets(envelope)
     if envelope.get("format") != SEED_FORMAT:
@@ -114,7 +119,7 @@ def parse_envelope(
         ) from exc
     if not isinstance(raw_seed, Mapping) or not isinstance(raw_manifest, Mapping):
         raise SeedBackupError("Envelope inválido: seed/manifest deben ser objetos.")
-    return dict(raw_seed), dict(raw_manifest)
+    return cast(SeedDocument, dict(raw_seed)), cast(SeedManifest, dict(raw_manifest))
 
 
 def assert_profile_ready(
@@ -132,8 +137,8 @@ def assert_profile_ready(
 
 
 def validate_seed_identity(
-    seed: Mapping[str, Any],
-    manifest: Mapping[str, Any],
+    seed: SeedDocument,
+    manifest: SeedManifest,
     profile: EnvironmentProfile,
     *,
     conn: sqlite3.Connection | None = None,
@@ -229,6 +234,23 @@ def validate_seed_identity(
     return accepted
 
 
+class ImportedClient(TypedDict):
+    """Fila de ``clients`` que escribe la restauración."""
+
+    razon_social: str
+    domicilio: str
+    pais_dst: int
+    cuit_pais: int
+    id_impositivo: str
+    moneda_default: str
+    incoterms_default: str
+    idioma_default: int
+    forma_pago_default: str
+    descripcion_default: str
+    cuenta_recaudadora: str | None
+    is_default: int
+
+
 _CAMPOS_CLIENTE = (
     "razon_social",
     "domicilio",
@@ -245,7 +267,9 @@ _CAMPOS_CLIENTE = (
 )
 
 
-def _payload_cliente(client: Mapping[str, Any], *, es_default: int) -> dict[str, Any]:
+def _payload_cliente(
+    client: ClientSeed | ListedClientSeed, *, es_default: int
+) -> ImportedClient:
     if not isinstance(client, Mapping):
         raise SeedBackupError("seed: cliente inválido.")
     return {
@@ -269,13 +293,13 @@ def _payload_cliente(client: Mapping[str, Any], *, es_default: int) -> dict[str,
 
 def _guardar_cliente(
     conn: sqlite3.Connection,
-    client: Mapping[str, Any],
+    client: ClientSeed | ListedClientSeed,
     ts: str,
     *,
     es_default: int,
 ) -> str:
     client_id = str(client["id"])
-    payload = _payload_cliente(client, es_default=es_default)
+    payload: Mapping[str, object] = _payload_cliente(client, es_default=es_default)
     existing = repo.get_client(conn, client_id)
     if existing is None:
         conn.execute(
@@ -312,7 +336,7 @@ def _borrar_clientes_fuera_de(conn: sqlite3.Connection, ids: list[str]) -> None:
 
 
 def _aplicar_cliente_default(
-    conn: sqlite3.Connection, seed: Mapping[str, Any], ts: str
+    conn: sqlite3.Connection, seed: SeedDocument, ts: str
 ) -> None:
     """Seed viejo: solo el cliente default, sin borrar el resto."""
     conn.execute("UPDATE clients SET is_default = 0")
@@ -323,7 +347,7 @@ def _aplicar_cliente_default(
 
 
 def _aplicar_lista_clientes(
-    conn: sqlite3.Connection, seed: Mapping[str, Any], ts: str
+    conn: sqlite3.Connection, seed: SeedDocument, ts: str
 ) -> None:
     clientes = seed.get(CLAVE_CLIENTES)
     if not isinstance(clientes, list):
@@ -340,7 +364,7 @@ def _aplicar_lista_clientes(
     _borrar_clientes_fuera_de(conn, ids)
 
 
-def apply_seed(conn: sqlite3.Connection, seed: Mapping[str, Any]) -> None:
+def apply_seed(conn: sqlite3.Connection, seed: SeedDocument) -> None:
     """Reemplaza config del perfil con el seed (emisores / settings / cliente).
 
     No toca el registro de facturas ni ``arca_params``. No sella el CUIT:
@@ -422,11 +446,11 @@ def apply_seed(conn: sqlite3.Connection, seed: Mapping[str, Any]) -> None:
 
 def import_seed_envelope(
     conn: sqlite3.Connection,
-    envelope: Mapping[str, Any],
+    envelope: SeedEnvelope,
     profile: EnvironmentProfile,
     *,
     require_certificate: bool = True,
-) -> dict[str, Any]:
+) -> SeedDocument:
     """Parse + validate identity + apply. Devuelve el seed aceptado."""
     seed, manifest = parse_envelope(envelope)
     try:

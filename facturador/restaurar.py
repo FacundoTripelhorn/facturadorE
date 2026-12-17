@@ -75,6 +75,8 @@ from .schemas import BackupSettingsIn, CredencialesAwsIn
 from .seed_backup import (
     AGE_V1_PREFIX,
     SeedBackupError,
+    SeedDocument,
+    SeedManifest,
     create_encrypted_seed,
     decrypt_with_identity,
     parse_recipients,
@@ -173,8 +175,8 @@ class AjustesS3:
 
 @dataclass(frozen=True, repr=False)
 class SemillaAbierta:
-    seed: Mapping[str, object]
-    manifest: Mapping[str, object]
+    seed: SeedDocument
+    manifest: SeedManifest
     publica_recuperacion: str | None
 
     def __repr__(self) -> str:

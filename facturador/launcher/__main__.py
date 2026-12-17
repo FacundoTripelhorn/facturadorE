@@ -231,23 +231,12 @@ def _main(
     switching_from: ArcaEnvironment | None = None
 
     while True:
-        if pending is None:
-            try:
-                selected = chooser()
-            except ChooserUnavailable as exc:
-                fail(f"No se pudo mostrar el selector de ambiente. {exc}")
-                return 2
+        selected = _resolve_launch_choice(pending, chooser, fail)
+        if not isinstance(selected, ArcaEnvironment):
             if selected is None:
-                return 0
-            if isinstance(selected, PedidoRestaurar):
-                selected = _correr_restauracion()
-                if selected is None:
-                    continue
-            if not isinstance(selected, ArcaEnvironment):
                 continue
-        else:
-            selected = pending
-            pending = None
+            return selected
+        pending = None
 
         outcome = _run_session(
             selected,
@@ -663,9 +652,8 @@ def _decide_change_environment(
         return None
 
     supervisor.clear_change_environment_request()
-    if isinstance(selected, PedidoRestaurar):
-        selected = _correr_restauracion()
-    if not isinstance(selected, ArcaEnvironment):
+    selected = _environment_to_open(selected)
+    if selected is None:
         # Cancelar: el backend corriente sigue corriendo.
         print("Cambio de ambiente cancelado.", flush=True)
         return None
@@ -760,6 +748,35 @@ def _correr_restauracion() -> ArcaEnvironment | None:
     from .restore_wizard import correr_asistente
 
     return correr_asistente()
+
+
+def _environment_to_open(
+    selected: ArcaEnvironment | PedidoRestaurar | None,
+) -> ArcaEnvironment | None:
+    """El ambiente a abrir. None si canceló o la restauración no siguió."""
+    if isinstance(selected, PedidoRestaurar):
+        selected = _correr_restauracion()
+    if isinstance(selected, ArcaEnvironment):
+        return selected
+    return None
+
+
+def _resolve_launch_choice(
+    pending: ArcaEnvironment | None,
+    chooser: _ChooseFn,
+    fail: Callable[[str], None],
+) -> ArcaEnvironment | int | None:
+    """Ambiente a abrir, un código de salida, o None para volver a preguntar."""
+    if pending is not None:
+        return pending
+    try:
+        selected = chooser()
+    except ChooserUnavailable as exc:
+        fail(f"No se pudo mostrar el selector de ambiente. {exc}")
+        return 2
+    if selected is None:
+        return 0
+    return _environment_to_open(selected)
 
 
 def _choose_for_switch(

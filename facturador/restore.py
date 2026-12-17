@@ -42,7 +42,7 @@ from .reconstruct import (
     targets_from_conn,
     targets_from_seed,
 )
-from .seed_backup import SeedBackupError, seed_archive_path
+from .seed_backup import SeedBackupError, SeedDocument, seed_archive_path
 from .seed_import import (
     SeedIdentityError,
     apply_seed,
@@ -86,7 +86,7 @@ def _build_wsfex(profile: EnvironmentProfile) -> WsfexClient:
 
 
 def _snapshot_from_seed(
-    seed: dict, *, environment: str, cuit_emisor: str
+    seed: SeedDocument, *, environment: str, cuit_emisor: str
 ) -> ProfileSnapshot:
     active = seed.get("active_emisor_id")
     chosen = None

@@ -239,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
             conn.close()
 
         seed = envelope["seed"]
-        cuit = seed["fiscal_cuit"]
+        cuit = seed["fiscal_cuit"] or ""
         prefix = seed["ui"]["backup_s3_prefix"]
         logical = seed_object_key(prefix, cuit, environment)
         print(f"Seed cifrado: {archive} ({archive.stat().st_size} bytes)")
