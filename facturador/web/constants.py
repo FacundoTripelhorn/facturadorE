@@ -23,6 +23,14 @@ class Pagina(StrEnum):
     CONFIGURACION = "/configuracion"
     CONSTATACION = "/constatacion"
     DIAGNOSTICO = "/diagnostico"
+    # Pedido HTMX (y el fallback sin JS) de "Buscar actualizaciones".
+    ACTUALIZACION = "/diagnostico/actualizacion"
+
+
+# Header que HTMX manda en el pedido del botón. Sin él, la misma ruta
+# responde la página entera.
+HEADER_HTMX = "hx-request"
+HTMX_REQUEST = "true"
 
 
 # Sufijo de la página de revisión de un borrador: /facturas/<id>/revisar.

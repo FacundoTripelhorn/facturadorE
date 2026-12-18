@@ -125,6 +125,7 @@ def test_funciona_sin_setup_y_explica_que_falta(tmp_path):
 
 def test_diagnostico_es_setup_exempt():
     assert is_setup_exempt("GET", "/diagnostico")
+    assert is_setup_exempt("GET", "/diagnostico/actualizacion")
 
 
 # --- certificado ---

@@ -26,6 +26,17 @@ from ..setup import SetupState, SetupStateProvider, is_ready
 _SETUP_REDIRECT = "/setup"
 
 
+def _is_diagnostics(path: str) -> bool:
+    """True for the diagnostics page and its on-demand version check.
+
+    Imported lazily: ``facturador.web`` builds the routers at import time,
+    and that package pulls the API app back in.
+    """
+    from ..web.constants import Pagina
+
+    return path in (Pagina.DIAGNOSTICO, Pagina.ACTUALIZACION)
+
+
 def is_setup_exempt(method: str, path: str) -> bool:
     """Rutas permitidas aunque el perfil no esté ``ready``."""
     if path == "/health" or path == "/health/":
@@ -49,8 +60,9 @@ def is_setup_exempt(method: str, path: str) -> bool:
     if path.startswith("/ui/clientes"):
         return True
     # Diagnóstico: justamente explica qué falta; los chequeos de ARCA se
-    # cortan solos si el perfil no está listo.
-    if path == "/diagnostico":
+    # cortan solos si el perfil no está listo. La búsqueda de versión
+    # vive en la misma página y tampoco depende del setup.
+    if _is_diagnostics(path):
         return True
     # Seed backup status / manual trigger: no depende de ARCA.
     if path == "/backup" or path.startswith("/backup/"):
