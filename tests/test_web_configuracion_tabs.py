@@ -15,6 +15,7 @@ from facturador.seed_backup_sync import SeedBackupStatus
 from facturador.service import InvoiceService, ServiceError
 from facturador.web.constants import (
     ANCLA_BACKUPS,
+    GUIA_BACKUPS_URL,
     TITULOS_TAB_CONFIGURACION,
     AvisoConfiguracion,
     ErrorConfiguracion,
@@ -104,6 +105,8 @@ def test_contenido_de_cada_solapa(api):
     assert f'id="{ANCLA_BACKUPS}"' in backup
     assert '<h3 class="seccion">Estado</h3>' in backup
     assert '<h3 class="seccion">Esta máquina</h3>' in backup
+    assert "¿Cómo configuro el backup?" in backup
+    assert f'href="{GUIA_BACKUPS_URL}"' in backup
     assert "Nuevo emisor" not in backup
 
     maquinas = _pagina(api, TabConfiguracion.MAQUINAS).text
