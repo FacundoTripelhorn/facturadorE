@@ -1,8 +1,9 @@
 """age y age-keygen no abren una consola en Windows.
 
 El exe empaquetado no tiene consola. Un hijo de consola hace que Windows
-abra una un instante. Estas llamadas son las de Configuración, Diagnóstico
-y el cifrado del seed.
+abra una un instante. Estas llamadas son las de Configuración, Diagnóstico,
+el cifrado del seed y la restauración: abrir el seed y crear la identidad
+de esta PC.
 """
 
 from __future__ import annotations

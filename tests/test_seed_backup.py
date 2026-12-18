@@ -34,6 +34,7 @@ from facturador.seed_backup import (
     seed_object_key,
     serialize_envelope,
 )
+from facturador.seed_import import apply_seed
 from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
 from tests.conftest import EMISOR_PRUEBA, TEST_CUIT
 
@@ -177,6 +178,31 @@ def test_assemble_seed_tiene_config_y_excluye_comprobantes(perfil_listo):
     assert "last_cmp" not in manifest
     assert manifest["checksum"] == seed_checksum(seed)
     assert manifest["checksum"].startswith("sha256:")
+
+
+def test_apply_seed_con_factura_no_choca_la_clave_foranea(perfil_listo):
+    """Una factura que apunta a un emisor no impide reemplazar la config."""
+    _paths, conn = perfil_listo
+    antes = conn.execute(
+        "SELECT emisor_id FROM invoices WHERE id = 'inv-1'"
+    ).fetchone()[0]
+    seed = assemble_seed(conn, environment="homo")
+    apply_seed(conn, seed)
+    mismo = conn.execute(
+        "SELECT emisor_id FROM invoices WHERE id = 'inv-1'"
+    ).fetchone()[0]
+    assert mismo == antes
+
+    otro = dict(seed["emisores"][0])
+    otro["id"] = "emisor-que-no-estaba"
+    seed["emisores"] = [otro]
+    seed["active_emisor_id"] = otro["id"]
+    apply_seed(conn, seed)
+    suelto = conn.execute(
+        "SELECT emisor_id FROM invoices WHERE id = 'inv-1'"
+    ).fetchone()[0]
+    assert suelto is None
+    assert repo.get_emisor(conn, otro["id"]) is not None
 
 
 @requires_age
@@ -398,6 +424,8 @@ def test_restore_aplica_la_cuenta_recaudadora(perfil_listo, tmp_path):
 
         # Un seed anterior (sin la clave) deja el campo vacío.
         del seed["default_client"]["cuenta_recaudadora"]
+        for cliente in seed.get("clients") or []:
+            cliente.pop("cuenta_recaudadora", None)
         apply_seed(destino, seed)
         destino.commit()
         restaurado = repo.get_default_client(destino)

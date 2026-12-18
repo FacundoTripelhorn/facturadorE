@@ -3,14 +3,16 @@
 Reemplaza el restore legacy de tarball+DB. El bundle es solo el seed
 cifrado; la historia fiscal se reconsulta con FEXGetCMP.
 
-Uso (backend detenido; perfil ya ``ready``)::
+Uso de desarrollo (backend detenido; perfil ya ``ready``)::
 
   uv run python -m facturador.restore --env homo \\
       --seed backups/seed.age --identity ~/.age/key.txt
 
-Completar setup (cert, emisor, PV) **antes** de restaurar: ``apply_seed``
-sobrescribe la config de emisor/UI con la del seed. El launcher expone
-``--restore``.
+En una PC nueva el launcher aplica la configuración sin certificado
+(``facturador.restaurar``) y el registro se reconstruye al cargar el
+certificado. ``--restore`` sigue siendo el camino de desarrollo sobre un
+perfil que ya está listo: ``apply_seed`` sobrescribe la config y después
+se reconstruye desde ARCA.
 """
 
 from __future__ import annotations
@@ -40,7 +42,7 @@ from .reconstruct import (
     targets_from_conn,
     targets_from_seed,
 )
-from .seed_backup import SeedBackupError, seed_archive_path
+from .seed_backup import SeedBackupError, SeedDocument, seed_archive_path
 from .seed_import import (
     SeedIdentityError,
     apply_seed,
@@ -84,7 +86,7 @@ def _build_wsfex(profile: EnvironmentProfile) -> WsfexClient:
 
 
 def _snapshot_from_seed(
-    seed: dict, *, environment: str, cuit_emisor: str
+    seed: SeedDocument, *, environment: str, cuit_emisor: str
 ) -> ProfileSnapshot:
     active = seed.get("active_emisor_id")
     chosen = None

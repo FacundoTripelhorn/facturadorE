@@ -1,15 +1,19 @@
 """Guardia de setup: bloquea facturación y ARCA hasta que el perfil esté listo.
 
 Mientras el estado del perfil no sea ``ready``, las operaciones de
-factura y las que tocan ARCA quedan bloqueadas. Las rutas HTML de la UI
-redirigen a ``/setup`` para que el usuario vea el paso pendiente;
-las APIs JSON siguen respondiendo 503 con ``setup_state``. Quedan libres el
-liveness (``GET /health``), las rutas de setup (``/setup``), estáticos,
-configuración de emisor, clientes (CRUD offline con params cacheados) y el
-diagnóstico del perfil.
+factura y las que tocan ARCA quedan bloqueadas. También mientras una
+restauración dejó el registro pendiente de reconstruir: el setup ya puede
+estar ``ready``, pero un reintento borra las facturas creadas en el medio.
+Las rutas HTML de la UI redirigen a ``/setup`` para que el usuario vea el
+paso pendiente; las APIs JSON siguen respondiendo 503 con ``setup_state``.
+Quedan libres el liveness (``GET /health``), las rutas de setup
+(``/setup``), estáticos, configuración de emisor, clientes (CRUD offline
+con params cacheados) y el diagnóstico del perfil.
 """
 
 from __future__ import annotations
+
+from collections.abc import Callable
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse
@@ -111,12 +115,61 @@ def setup_blocked_detail(state: SetupState) -> dict[str, str]:
     }
 
 
+def restoration_blocked_detail() -> dict[str, str]:
+    return {
+        "detail": (
+            "Falta recuperar el registro de comprobantes desde ARCA. "
+            "Completar en /setup."
+        ),
+        "setup_state": SetupState.READY.value,
+        "setup_url": _SETUP_REDIRECT,
+    }
+
+
+def invoicing_allowed(state: SetupState, *, restoration_pending: bool) -> bool:
+    """Se puede emitir: el setup está listo y no queda un registro por armar."""
+    return is_ready(state) and not restoration_pending
+
+
+def _no_restoration_pending() -> bool:
+    return False
+
+
+def _blocked_response(
+    method: str,
+    path: str,
+    state: SetupState,
+    *,
+    restoration_pending: bool,
+) -> RedirectResponse | JSONResponse:
+    if is_html_ui_route(method, path):
+        if restoration_pending and is_ready(state):
+            target = _SETUP_REDIRECT
+        else:
+            # 303: el launcher abre ``/``; el usuario termina en el onboarding
+            # con el paso pendiente (certificado, emisor, PV) en pantalla.
+            target = f"{_SETUP_REDIRECT}?desde={state.value}"
+        return RedirectResponse(url=target, status_code=303)
+    if restoration_pending and is_ready(state):
+        body = restoration_blocked_detail()
+    else:
+        body = setup_blocked_detail(state)
+    return JSONResponse(body, status_code=503)
+
+
 class SetupGuardMiddleware:
     """Bloquea facturación/ARCA hasta ``ready``; setup y health quedan libres."""
 
-    def __init__(self, app: ASGIApp, *, get_state: SetupStateProvider) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        get_state: SetupStateProvider,
+        restoration_pending: Callable[[], bool] | None = None,
+    ) -> None:
         self.app = app
         self.get_state = get_state
+        self.restoration_pending = restoration_pending or _no_restoration_pending
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -131,20 +184,10 @@ class SetupGuardMiddleware:
             return
 
         state = self.get_state()
-        if is_ready(state):
+        pending = self.restoration_pending()
+        if invoicing_allowed(state, restoration_pending=pending):
             await self.app(scope, receive, send)
             return
 
-        if is_html_ui_route(method, path):
-            # 303: el launcher abre ``/``; el usuario termina en el onboarding
-            # con el paso pendiente (certificado, emisor, PV) en pantalla.
-            target = f"{_SETUP_REDIRECT}?desde={state.value}"
-            response: RedirectResponse | JSONResponse = RedirectResponse(
-                url=target, status_code=303
-            )
-        else:
-            response = JSONResponse(
-                setup_blocked_detail(state),
-                status_code=503,
-            )
+        response = _blocked_response(method, path, state, restoration_pending=pending)
         await response(scope, receive, send)

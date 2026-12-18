@@ -162,6 +162,10 @@ def _punto_de_venta(habilitados: Sequence[int], pedido: int | None) -> int:
     return pv
 
 
+# El seed guarda todos los clientes, no solo el default.
+BACKUP_REASON_CLIENT = "client"
+
+
 class InvoiceService:
     def __init__(
         self,
@@ -406,21 +410,16 @@ class InvoiceService:
     def create_client(self, payload: ClientIn) -> sqlite3.Row:
         self._validate_client_codes(payload)
         row = repo.create_client(self.conn, payload.model_dump())
-        # Solo el cliente default viaja en el seed.
-        if row["is_default"]:
-            self._notify_seed_backup("default_client")
+        self._notify_seed_backup(BACKUP_REASON_CLIENT)
         return row
 
     def update_client(self, client_id: str, payload: ClientIn) -> sqlite3.Row:
         self._validate_client_codes(payload)
-        before = repo.get_client(self.conn, client_id)
-        was_default = bool(before["is_default"]) if before is not None else False
         row = repo.update_client(self.conn, client_id, payload.model_dump())
         if row is None:
             raise NotFoundError(f"Cliente {client_id} no existe")
         # No toca facturas: los datos viajan snapshoteados en cada invoice.
-        if row["is_default"] or was_default:
-            self._notify_seed_backup("default_client")
+        self._notify_seed_backup(BACKUP_REASON_CLIENT)
         return row
 
     def _validate_client_codes(self, payload: ClientIn) -> None:

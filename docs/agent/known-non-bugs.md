@@ -141,6 +141,9 @@ in WSASS, authorize service `wsfex`.
 **Expected.** Each profile stores setup progress in `data/onboarding.json`.
 Until the state is `ready` (valid cert pair + active complete emisor with at
 least one point of sale), the guard blocks invoice and ARCA operations.
+It also blocks them while a restore still has the register pending, even
+if setup is already `ready`: a later full rebuild would delete drafts
+created in between. HTML then redirects to `/setup`, where the retry lives.
 HTML entry points send the user to the onboarding UI; APIs keep
 JSON 503 for clients. `GET /health` and `GET /setup` stay available;
 `/configuracion` remains open so emisor/PV can be completed.

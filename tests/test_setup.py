@@ -9,12 +9,18 @@ from fastapi.testclient import TestClient
 from facturador import db, repo
 from facturador.api import create_app
 from facturador.api.localhost_policy import loopback_base_url
-from facturador.api.setup_guard import is_setup_exempt, requires_ready_profile
+from facturador.api.setup_guard import (
+    invoicing_allowed,
+    is_setup_exempt,
+    requires_ready_profile,
+)
 from facturador.arca.wsfex import WsfexClient
 from facturador.config import Config, load_config
 from facturador.constants import ArcaEnvironment
 from facturador.fiscal_identity import seal_fiscal_cuit
 from facturador.profile import EnvironmentProfile
+from facturador.repo.settings import RESTORE_PENDING_KEY
+from facturador.restaurar import PENDIENTE
 from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
 from facturador.setup import (
     SetupError,
@@ -257,6 +263,47 @@ def test_requires_ready_matrix(method, path, blocked):
     assert requires_ready_profile(method, path) is blocked
 
 
+def test_emision_bloqueada_si_la_restauracion_sigue_pendiente(
+    tmp_path, test_cert_and_key
+):
+    """Un perfil ready con el registro pendiente no deja crear facturas."""
+    profile = EnvironmentProfile.for_testing(ArcaEnvironment.HOMO, tmp_path / "p")
+    profile.paths.ensure_layout()
+    conn = db.connect(profile.paths.db)
+    cert_pem, key_pem = test_cert_and_key
+    install_test_cert_pair(profile.paths, cert_pem, key_pem)
+    save_settings(conn, Settings(emisor=Emisor(**EMISOR_PRUEBA, ambiente="homo")))
+    set_active_emisor(conn, repo.list_emisores(conn)[0]["id"])
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?, ?)",
+        (RESTORE_PENDING_KEY, PENDIENTE),
+    )
+    conn.commit()
+    assert invoicing_allowed(SetupState.READY, restoration_pending=True) is False
+
+    client = _client_for_profile(profile, seed=False)
+    detalle = client.get("/facturas/any-id", follow_redirects=False)
+    assert detalle.status_code == 303
+    assert detalle.headers["location"] == "/setup"
+
+    create = client.post(
+        "/invoices",
+        json={"imp_total": "100.00", "descripcion": "servicio"},
+    )
+    assert create.status_code == 503
+    assert create.json()["setup_url"] == "/setup"
+    assert client.get("/health").status_code == 200
+    pagina = client.get("/setup")
+    assert pagina.status_code == 200
+    assert "Recuperar comprobantes" in pagina.text
+
+    client.conn.execute("DELETE FROM settings WHERE key = ?", (RESTORE_PENDING_KEY,))
+    client.conn.commit()
+    assert invoicing_allowed(SetupState.READY, restoration_pending=False) is True
+    home = client.get("/", follow_redirects=False)
+    assert home.status_code == 200
+
+
 def test_detalle_html_bloqueado_hasta_ready(tmp_path):
     """Codex review: GET /facturas/{id} reconcilia UNKNOWN y no debe tocar ARCA."""
     profile = EnvironmentProfile.for_testing(ArcaEnvironment.HOMO, tmp_path / "p")
@@ -266,6 +313,21 @@ def test_detalle_html_bloqueado_hasta_ready(tmp_path):
     assert r.headers["location"] == (
         f"/setup?desde={SetupState.CERTIFICATE_REQUIRED.value}"
     )
+
+
+def test_setup_muestra_el_cuit_sellado_y_el_registro(tmp_path):
+    """Tras restaurar, el paso de certificado ya conoce el CUIT y el aviso cuenta."""
+    profile = EnvironmentProfile.for_testing(ArcaEnvironment.HOMO, tmp_path / "p")
+    client = _client_for_profile(profile, seed=False)
+    seal_fiscal_cuit(client.conn, VALID_CUIT)
+    pagina = client.get("/setup")
+    assert pagina.status_code == 200
+    assert VALID_CUIT in pagina.text
+    assert "sellado al CUIT" in pagina.text
+    aviso = client.get("/setup?aviso=registro&recuperados=3&huecos=1")
+    assert aviso.status_code == 200
+    assert "Se recuperaron 3 comprobantes" in aviso.text
+    assert "1 huecos" in aviso.text
 
 
 def test_ui_sin_ready_redirige_a_setup(tmp_path):

@@ -37,16 +37,29 @@ def get_sealed_fiscal_cuit(conn: sqlite3.Connection) -> str | None:
     return value or None
 
 
-def seal_fiscal_cuit(conn: sqlite3.Connection, cuit: str) -> str:
-    """Sella el CUIT del perfil. Idempotente si coincide; rechaza otro CUIT."""
+def seal_fiscal_cuit(
+    conn: sqlite3.Connection, cuit: str, *, commit: bool = True
+) -> str:
+    """Sella el CUIT del perfil. Idempotente si coincide; rechaza otro CUIT.
+
+    ``commit=False`` deja el INSERT en la transacción del llamador (un
+    restore que tiene que poder revertir todo junto).
+    """
     normalized = _normalize_cuit(cuit)
     current = get_sealed_fiscal_cuit(conn)
     if current is None:
-        with conn:
+
+        def _insert() -> None:
             conn.execute(
                 "INSERT INTO settings (key, value) VALUES (?, ?)",
                 (FISCAL_CUIT_KEY, normalized),
             )
+
+        if commit:
+            with conn:
+                _insert()
+        else:
+            _insert()
         return normalized
     if current != normalized:
         raise FiscalIdentityError(

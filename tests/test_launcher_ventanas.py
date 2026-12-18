@@ -11,7 +11,12 @@ from collections.abc import Callable, Iterator
 import pytest
 
 from facturador.constants import ArcaEnvironment
-from facturador.launcher.chooser import ENVIRONMENT_OPTIONS, prompt_environment_gui
+from facturador.launcher.chooser import (
+    ENVIRONMENT_OPTIONS,
+    PEDIDO_RESTAURAR,
+    TEXTO_RESTAURAR,
+    prompt_environment_gui,
+)
 from facturador.launcher.failure_window import FailureAction, show_failure_window
 from facturador.launcher.fallback_window import (
     HELP_URL,
@@ -86,6 +91,27 @@ def test_selector_flechas_y_enter(programar):
 
     programar(_teclas)
     assert prompt_environment_gui(ENVIRONMENT_OPTIONS) is ArcaEnvironment.PROD
+
+
+def test_selector_link_de_restaurar(programar):
+    programar(lambda root: _botones(root)[TEXTO_RESTAURAR].invocar())
+    assert prompt_environment_gui(ENVIRONMENT_OPTIONS) is PEDIDO_RESTAURAR
+
+
+def test_resultado_de_restaurar_abre_el_ambiente(programar):
+    from facturador.launcher.restore_wizard import _mostrar_resultado
+    from facturador.restaurar import ResultadoRestauracion
+
+    programar(lambda root: _botones(root)["Abrir Homologación"].invocar())
+    elegido = _mostrar_resultado(
+        ResultadoRestauracion(
+            cuit="20111111112",
+            emisor="MI EMPRESA S.R.L.",
+            puntos_venta=(1,),
+            ambiente=ArcaEnvironment.HOMO,
+        )
+    )
+    assert elegido is ArcaEnvironment.HOMO
 
 
 def test_selector_esc_cancela(programar):

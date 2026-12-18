@@ -30,6 +30,8 @@ from . import repo
 ACTIVE_EMISOR_KEY = "active_emisor_id"
 CONDICION_IVA_DEFAULT = "IVA Responsable Inscripto"
 BACKUP_PREFIX_DEFAULT = "facturador"
+BACKUP_S3_BUCKET_KEY = "backup_s3_bucket"
+BACKUP_S3_PREFIX_KEY = "backup_s3_prefix"
 BACKUP_S3_REGION_KEY = "backup_s3_region"
 
 

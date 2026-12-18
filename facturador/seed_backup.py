@@ -3,8 +3,9 @@
 ARCA es el ledger autoritativo. La DB local y los PDFs son copias de
 conveniencia regenerables (rebuild desde ARCA / cache de PDF). El backup que
 sale de la máquina es un seed casi estático de kilobytes: emisores, CUIT
-fiscal, ambiente, PV/tipos, cliente default / UI, versión de esquema, más
-un manifiesto de sanidad. Sin DB, sin secretos, sin PDFs, sin datos por
+fiscal, ambiente, PV/tipos, la lista de clientes (y cuál es el default),
+UI, versión de esquema, más un manifiesto de sanidad. Sin DB, sin secretos,
+sin PDFs, sin datos por
 comprobante, sin ``last_CMP``.
 
 Cifrado: ``age`` a **todas** las claves públicas listadas en el
@@ -24,7 +25,7 @@ import uuid
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Final, NotRequired, TypedDict, cast
 
 from . import repo
 from .age_process import run_age
@@ -43,8 +44,16 @@ from .settings import (
 )
 
 SEED_FORMAT = "facturador.seed"
-SEED_FORMAT_VERSION = 1
+# Un seed anterior no trae la lista de clientes: solo el default.
+SEED_FORMAT_VERSION_SIN_CLIENTES = 1
+SEED_FORMAT_VERSION = 2
 SEED_FILENAME = "seed.age"
+CLAVE_CLIENTES: Final = "clients"
+CLAVE_ES_DEFAULT: Final = "is_default"
+# 0/1 en el JSON: el mismo significado que la columna de la base.
+FLAG_NO_DEFAULT = 0
+FLAG_DEFAULT = 1
+AGE_V1_PREFIX = b"age-encryption.org/v1"
 RECIPIENTS_FILENAME = "recipients.txt"
 DEVICE_ID_FILENAME = "device_id"
 
@@ -60,6 +69,76 @@ DEFAULT_COMPROBANTE_TIPOS: tuple[int, ...] = (
 DEFAULT_PDF_RENDER_VERSION = 1
 
 _AGE_RECIPIENT_PREFIX = "age1"
+
+
+class EmisorSeed(TypedDict):
+    """Un emisor tal como viaja en el seed."""
+
+    id: str
+    razon_social: str
+    domicilio: str
+    iibb: str
+    inicio_actividades: str
+    condicion_iva: str
+    ambiente: str
+    puntos_venta: list[int]
+
+
+class ClientSeed(TypedDict):
+    """Un cliente. ``cuenta_recaudadora`` falta en seeds anteriores."""
+
+    id: str
+    razon_social: str
+    domicilio: str
+    pais_dst: int
+    cuit_pais: int
+    id_impositivo: str
+    moneda_default: str
+    incoterms_default: str
+    idioma_default: int
+    forma_pago_default: str
+    descripcion_default: str
+    cuenta_recaudadora: NotRequired[str]
+
+
+class ListedClientSeed(ClientSeed):
+    """Cliente de la lista, con la marca de por defecto."""
+
+    is_default: int
+
+
+class SeedUi(TypedDict):
+    backup_s3_bucket: str
+    backup_s3_prefix: str
+    pdf_render_version: int
+
+
+class SeedDocument(TypedDict):
+    """Cuerpo del seed. ``clients`` falta en los seeds anteriores."""
+
+    schema_version: int
+    environment: str
+    fiscal_cuit: str | None
+    emisores: list[EmisorSeed]
+    active_emisor_id: str | None
+    comprobante_tipos: list[int]
+    default_client: ClientSeed | None
+    ui: SeedUi
+    clients: NotRequired[list[ListedClientSeed]]
+
+
+class SeedManifest(TypedDict):
+    schema_version: int
+    device_id: str
+    timestamp: str
+    checksum: str
+
+
+class SeedEnvelope(TypedDict):
+    format: str
+    format_version: int
+    seed: SeedDocument
+    manifest: SeedManifest
 
 
 class SeedBackupError(RuntimeError):
@@ -176,7 +255,7 @@ def load_recipients(path: Path) -> list[str]:
     return recipients
 
 
-def _emisor_payload(row: sqlite3.Row) -> dict[str, Any]:
+def _emisor_payload(row: sqlite3.Row) -> EmisorSeed:
     try:
         puntos = json.loads(row["puntos_venta"])
     except (TypeError, ValueError):
@@ -196,10 +275,7 @@ def _emisor_payload(row: sqlite3.Row) -> dict[str, Any]:
     }
 
 
-def _default_client_payload(conn: sqlite3.Connection) -> dict[str, Any] | None:
-    row = repo.get_default_client(conn)
-    if row is None:
-        return None
+def _cliente_payload(row: sqlite3.Row) -> ClientSeed:
     return {
         "id": row["id"],
         "razon_social": row["razon_social"],
@@ -216,11 +292,34 @@ def _default_client_payload(conn: sqlite3.Connection) -> dict[str, Any] | None:
     }
 
 
+def _default_client_payload(conn: sqlite3.Connection) -> ClientSeed | None:
+    row = repo.get_default_client(conn)
+    if row is None:
+        return None
+    return _cliente_payload(row)
+
+
+def _clients_payload(conn: sqlite3.Connection) -> list[ListedClientSeed]:
+    """Todos los clientes, con cuál es el default. Mismos campos que el default."""
+    items: list[ListedClientSeed] = []
+    for row in repo.list_clients(conn):
+        base = _cliente_payload(row)
+        items.append(
+            {
+                **base,
+                CLAVE_ES_DEFAULT: (
+                    FLAG_DEFAULT if row["is_default"] else FLAG_NO_DEFAULT
+                ),
+            }
+        )
+    return items
+
+
 def assemble_seed(
     conn: sqlite3.Connection,
     *,
     environment: str,
-) -> dict[str, Any]:
+) -> SeedDocument:
     """Arma el cuerpo del seed (sin manifiesto) desde la DB del perfil.
 
     No incluye filas de facturas, keys, certificados ni params ARCA.
@@ -247,6 +346,7 @@ def assemble_seed(
         "active_emisor_id": active,
         "comprobante_tipos": list(DEFAULT_COMPROBANTE_TIPOS),
         "default_client": _default_client_payload(conn),
+        CLAVE_CLIENTES: _clients_payload(conn),
         "ui": {
             "backup_s3_bucket": (raw_settings.get("backup_s3_bucket") or "").strip(),
             "backup_s3_prefix": (
@@ -258,24 +358,24 @@ def assemble_seed(
     }
 
 
-def canonical_seed_bytes(seed: Mapping[str, Any]) -> bytes:
+def canonical_seed_bytes(seed: SeedDocument) -> bytes:
     """JSON canónico del seed para checksum (orden estable, sin spaces)."""
     return json.dumps(
         seed, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
 
 
-def seed_checksum(seed: Mapping[str, Any]) -> str:
+def seed_checksum(seed: SeedDocument) -> str:
     digest = hashlib.sha256(canonical_seed_bytes(seed)).hexdigest()
     return f"sha256:{digest}"
 
 
 def build_manifest(
-    seed: Mapping[str, Any],
+    seed: SeedDocument,
     *,
     device_id: str,
     timestamp: datetime | None = None,
-) -> dict[str, Any]:
+) -> SeedManifest:
     """Manifiesto de sanidad: sin last_CMP ni contadores de secuencia."""
     ts = timestamp or datetime.now(UTC)
     if ts.tzinfo is None:
@@ -289,18 +389,18 @@ def build_manifest(
 
 
 def build_envelope(
-    seed: Mapping[str, Any],
-    manifest: Mapping[str, Any],
-) -> dict[str, Any]:
+    seed: SeedDocument,
+    manifest: SeedManifest,
+) -> SeedEnvelope:
     return {
         "format": SEED_FORMAT,
         "format_version": SEED_FORMAT_VERSION,
-        "seed": dict(seed),
-        "manifest": dict(manifest),
+        "seed": cast(SeedDocument, dict(seed)),
+        "manifest": cast(SeedManifest, dict(manifest)),
     }
 
 
-def serialize_envelope(envelope: Mapping[str, Any]) -> bytes:
+def serialize_envelope(envelope: SeedEnvelope) -> bytes:
     return (
         json.dumps(envelope, ensure_ascii=False, sort_keys=True, indent=2).encode(
             "utf-8"
@@ -351,8 +451,11 @@ _CLIENT_KEYS = frozenset(
         "descripcion_default",
     }
 )
+# La lista agrega cuál es el default. El cliente suelto (seeds viejos) no.
+_CLIENT_LIST_KEYS = _CLIENT_KEYS | frozenset({CLAVE_ES_DEFAULT})
 # Claves que un seed anterior puede no traer (se agregaron después).
 _CLIENT_OPTIONAL_KEYS = frozenset({"cuenta_recaudadora"})
+_SEED_OPTIONAL_KEYS = frozenset({CLAVE_CLIENTES})
 _UI_KEYS = frozenset({"backup_s3_bucket", "backup_s3_prefix", "pdf_render_version"})
 _MANIFEST_KEYS = frozenset({"schema_version", "device_id", "timestamp", "checksum"})
 
@@ -368,7 +471,7 @@ _SECRET_MARKERS = (
 
 
 def _require_exact_keys(
-    obj: Mapping[str, Any],
+    obj: Mapping[str, object],
     allowed: frozenset[str],
     *,
     where: str,
@@ -406,7 +509,41 @@ def _assert_no_secret_markers(value: object, *, where: str) -> None:
             _assert_no_secret_markers(child, where=f"{where}[{idx}]")
 
 
-def assert_seed_has_no_secrets(envelope: Mapping[str, Any]) -> None:
+def _flag_default(value: object) -> bool:
+    return type(value) is int and value in (FLAG_NO_DEFAULT, FLAG_DEFAULT)
+
+
+def _assert_clients(seed: SeedDocument) -> None:
+    """La lista es opcional: un seed viejo no la trae."""
+    if CLAVE_CLIENTES not in seed:
+        return
+    clients = seed[CLAVE_CLIENTES]
+    if not isinstance(clients, list):
+        raise SeedBackupError("seed.clients debe ser una lista.")
+    vistos: set[str] = set()
+    defaults = 0
+    for idx, client in enumerate(clients):
+        if not isinstance(client, Mapping):
+            raise SeedBackupError(f"seed.clients[{idx}] inválido.")
+        _require_exact_keys(
+            client,
+            _CLIENT_LIST_KEYS,
+            where=f"seed.clients[{idx}]",
+            optional=_CLIENT_OPTIONAL_KEYS,
+        )
+        if not _flag_default(client[CLAVE_ES_DEFAULT]):
+            raise SeedBackupError(f"seed.clients[{idx}].{CLAVE_ES_DEFAULT} inválido.")
+        if client[CLAVE_ES_DEFAULT] == FLAG_DEFAULT:
+            defaults += 1
+        client_id = str(client["id"])
+        if client_id in vistos:
+            raise SeedBackupError("seed.clients tiene un id repetido.")
+        vistos.add(client_id)
+    if defaults > 1:
+        raise SeedBackupError("El seed marca más de un cliente por defecto.")
+
+
+def assert_seed_has_no_secrets(envelope: SeedEnvelope) -> None:
     """Valida forma del envelope y ausencia de material privado real.
 
     Allowlist de claves (sin invoices/raw_*/secrets) + marcadores PEM/age.
@@ -418,7 +555,7 @@ def assert_seed_has_no_secrets(envelope: Mapping[str, Any]) -> None:
     if not isinstance(seed, Mapping) or not isinstance(manifest, Mapping):
         raise SeedBackupError("Envelope inválido: seed/manifest deben ser objetos.")
 
-    _require_exact_keys(seed, _SEED_KEYS, where="seed")
+    _require_exact_keys(seed, _SEED_KEYS, where="seed", optional=_SEED_OPTIONAL_KEYS)
     _require_exact_keys(manifest, _MANIFEST_KEYS, where="manifest")
 
     emisores = seed["emisores"]
@@ -439,6 +576,8 @@ def assert_seed_has_no_secrets(envelope: Mapping[str, Any]) -> None:
             where="seed.default_client",
             optional=_CLIENT_OPTIONAL_KEYS,
         )
+
+    _assert_clients(seed)
 
     ui = seed["ui"]
     if not isinstance(ui, Mapping):
@@ -480,7 +619,7 @@ def encrypt_to_recipients(
             f"age falló al cifrar el seed (exit {exc.returncode})."
         ) from exc
     ciphertext = completed.stdout
-    if not ciphertext.startswith(b"age-encryption.org/v1"):
+    if not ciphertext.startswith(AGE_V1_PREFIX):
         raise SeedBackupError("La salida de age no parece un archivo age v1.")
     return ciphertext
 
@@ -526,7 +665,7 @@ def create_encrypted_seed(
     *,
     environment: str,
     recipients_file: Path | None = None,
-) -> tuple[Path, dict[str, Any]]:
+) -> tuple[Path, SeedEnvelope]:
     """Arma, cifra y persiste el seed local. Devuelve (path, envelope).
 
     El envelope en claro NO se escribe a disco; solo el ciphertext.

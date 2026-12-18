@@ -33,6 +33,16 @@
 {% elif aviso == "listo" %}
 <div class="panel ok"><div><strong>Configuración inicial completa.</strong>
   <a href="/">Ir a Emitir</a>.</div></div>
+{% elif aviso == "registro" and recuperados is not none %}
+<div class="panel ok"><div>
+  <strong>Registro recuperado.</strong>
+  Se recuperaron {{ recuperados }} comprobantes.
+  {% if huecos %}Hay {{ huecos }} huecos conocidos.
+  {% else %}No hay huecos.{% endif %}
+  {% if state == "ready" %}
+  <p>El perfil ya está listo para emitir. <a href="/">Ir a Emitir</a>.</p>
+  {% endif %}
+</div></div>
 {% endif %}
 {% if error %}<div class="panel error"><div>{{ error }}</div></div>{% endif %}
 
@@ -81,6 +91,20 @@
         — {{ cert_meta.not_valid_after.date().isoformat() }}
       </div>
     </div>
+    {% endif %}
+
+    {% if state == "certificate_required" and cuit_sellado %}
+    <p class="nota">Este perfil está sellado al CUIT
+      <span class="num">{{ cuit_sellado }}</span>.
+      El certificado tiene que ser de ese CUIT.</p>
+    {% endif %}
+
+    {% if restauracion_pendiente and state != "certificate_required" %}
+    <form method="post" action="/ui/setup/reconstruir">
+      {% include "_csrf_field.html" %}
+      <p class="nota">Falta recuperar el registro de comprobantes desde ARCA.</p>
+      <button type="submit">Recuperar comprobantes</button>
+    </form>
     {% endif %}
 
     {% if state == "certificate_required" %}

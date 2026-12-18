@@ -10,10 +10,14 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import partial
+from typing import TYPE_CHECKING
 
 from ..constants import ArcaEnvironment
 from .frozen import stdin_is_tty
 from .theme import MARGEN
+
+if TYPE_CHECKING:
+    from .widgets import Ventana
 
 # Títulos = EnvironmentProfile.display_name (Homologación / Producción).
 _HOMO_DESCRIPTION = (
@@ -23,6 +27,18 @@ _HOMO_DESCRIPTION = (
 _PROD_DESCRIPTION = (
     "Emisión fiscal real. Los comprobantes que autorices tienen validez fiscal."
 )
+
+
+class PedidoRestaurar:
+    """El usuario eligió restaurar desde un backup, no abrir un ambiente."""
+
+
+PEDIDO_RESTAURAR = PedidoRestaurar()
+TEXTO_RESTAURAR = "Restaurar desde backup"
+COMANDO_RESTAURAR = "r"
+COMANDO_RESTAURAR_LARGO = "restaurar"
+_ALIAS_RESTAURAR = frozenset({COMANDO_RESTAURAR, COMANDO_RESTAURAR_LARGO})
+Eleccion = ArcaEnvironment | PedidoRestaurar | None
 
 
 @dataclass(frozen=True)
@@ -56,13 +72,11 @@ def environment_options() -> tuple[EnvironmentOption, ...]:
 def choose_environment(
     *,
     options: Sequence[EnvironmentOption] | None = None,
-    prompt_gui: Callable[[Sequence[EnvironmentOption]], ArcaEnvironment | None]
-    | None = None,
-    prompt_tty: Callable[[Sequence[EnvironmentOption]], ArcaEnvironment | None]
-    | None = None,
+    prompt_gui: Callable[[Sequence[EnvironmentOption]], Eleccion] | None = None,
+    prompt_tty: Callable[[Sequence[EnvironmentOption]], Eleccion] | None = None,
     force_tty: bool = False,
     current: ArcaEnvironment | None = None,
-) -> ArcaEnvironment | None:
+) -> Eleccion:
     """Pide Homologación o Producción; ``None`` si el usuario cancela.
 
     La pantalla gráfica es el camino principal; el menú TTY es respaldo
@@ -93,7 +107,7 @@ def choose_environment(
 def _default_gui(
     choices: Sequence[EnvironmentOption],
     current: ArcaEnvironment | None,
-) -> Callable[[Sequence[EnvironmentOption]], ArcaEnvironment | None]:
+) -> Callable[[Sequence[EnvironmentOption]], Eleccion]:
     """La ventana con la preselección resuelta."""
     from .last_environment import read_last_environment
 
@@ -124,14 +138,16 @@ def prompt_environment_tty(
     *,
     input_fn: Callable[[str], str] = input,
     print_fn: Callable[..., None] = print,
-) -> ArcaEnvironment | None:
-    """Menú textual: 1/2 o vacío/q para cancelar."""
+) -> Eleccion:
+    """Menú textual: 1/2, r para restaurar, o vacío/q para cancelar."""
     print_fn("FacturadorE — elegí el ambiente")
     print_fn("")
     for index, option in enumerate(options, start=1):
         print_fn(f"  {index}) {option.title}")
         print_fn(f"     {option.description}")
         print_fn("")
+    print_fn(f"  {COMANDO_RESTAURAR}) Restaurar desde backup")
+    print_fn("")
     print_fn("  Enter o q para cancelar.")
     print_fn("")
 
@@ -142,6 +158,8 @@ def prompt_environment_tty(
             return None
         if raw in {"", "q", "quit", "salir"}:
             return None
+        if raw in _ALIAS_RESTAURAR:
+            return PEDIDO_RESTAURAR
         if raw.isdigit():
             idx = int(raw)
             if 1 <= idx <= len(options):
@@ -152,13 +170,36 @@ def prompt_environment_tty(
         print_fn("Opción inválida. Probá de nuevo.")
 
 
+def _environment_badge(
+    environment: ArcaEnvironment,
+    *,
+    current: ArcaEnvironment | None,
+    last_used: ArcaEnvironment | None,
+) -> str | None:
+    if current is not None:
+        return "Actual" if environment is current else None
+    return "Último usado" if environment is last_used else None
+
+
+def _pack_restore_link(v: Ventana, resultado: list[Eleccion]) -> None:
+    from .widgets import Boton
+
+    def _restaurar() -> None:
+        resultado[0] = PEDIDO_RESTAURAR
+        v.terminar()
+
+    Boton(v, v.contenido, TEXTO_RESTAURAR, variante="enlace", command=_restaurar).pack(
+        side="top", anchor="w"
+    )
+
+
 def prompt_environment_gui(
     options: Sequence[EnvironmentOption],
     *,
     selected: ArcaEnvironment | None = None,
     current: ArcaEnvironment | None = None,
     last_used: ArcaEnvironment | None = None,
-) -> ArcaEnvironment | None:
+) -> Eleccion:
     """Ventana del selector: tarjetas seleccionables y un botón "Abrir …".
 
     ``selected`` es la tarjeta preseleccionada (por defecto, la primera).
@@ -177,7 +218,7 @@ def prompt_environment_gui(
     opciones = list(options)
     elegidas = [o.environment for o in opciones]
     indice = [elegidas.index(selected) if selected in elegidas else 0]
-    resultado: list[ArcaEnvironment | None] = [None]
+    resultado: list[Eleccion] = [None]
 
     def _abrir() -> None:
         resultado[0] = opciones[indice[0]].environment
@@ -188,11 +229,6 @@ def prompt_environment_gui(
         for j, tarjeta in enumerate(tarjetas):
             tarjeta.seleccionar(j == i)
         abrir.cambiar_texto(f"Abrir {opciones[i].title}")
-
-    def _etiqueta(environment: ArcaEnvironment) -> str | None:
-        if current is not None:
-            return "Actual" if environment is current else None
-        return "Último usado" if environment is last_used else None
 
     v.texto(v.contenido, "Elegí el ambiente", tamanio=17, negrita=True).pack(
         side="top", anchor="w", padx=v.px(MARGEN), pady=(0, v.px(14 - MARGEN))
@@ -216,12 +252,16 @@ def prompt_environment_gui(
             titulo=option.title,
             descripcion=option.description,
             punto=PUNTO[option.environment],
-            etiqueta=_etiqueta(option.environment),
+            etiqueta=_environment_badge(
+                option.environment, current=current, last_used=last_used
+            ),
             command=_al_click(i),
             al_abrir=_al_doble_click(i),
         )
         tarjeta.pack(side="top", anchor="w", pady=(0, v.px(10 - 2 * MARGEN)))
         tarjetas.append(tarjeta)
+
+    _pack_restore_link(v, resultado)
 
     # Creados en el orden de Tab: tarjetas, Cancelar, Abrir. Los botones se
     # empaquetan antes que la ayuda: si falta lugar, se recorta la ayuda.
