@@ -178,6 +178,18 @@ class TabComprobantes(StrEnum):
             return cls.TODAS
 
 
+# Invoices per page on the HTML listing. ``GET /invoices`` has its own
+# ``limit`` (the client chooses it); this cap is only the screen's.
+COMPROBANTES_POR_PAGINA = 50
+
+
+class ClaveComprobantes(StrEnum):
+    """Claves del query string de ``/comprobantes`` que arma el listado."""
+
+    ESTADO = "estado"
+    PAGINA = "page"
+
+
 class AvisoSetup(StrEnum):
     """``/setup?aviso=<valor>``: qué paso del onboarding se acaba de completar."""
 

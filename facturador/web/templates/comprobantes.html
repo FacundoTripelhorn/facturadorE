@@ -19,7 +19,7 @@
   {% with vista = "listado" %}{% include "_vistas_comprobantes.html" %}{% endwith %}
   <nav class="tabs estados" aria-label="Estado">
     {% for tab, label in tabs.items() %}
-    <a href="/comprobantes?estado={{ tab }}"
+    <a href="{{ url_comprobantes(tab) }}"
        {% if tab == estado %}aria-current="page"{% endif %}>
       {{ label }} <span class="conteo num">{{ tab_counts[tab] }}</span>
     </a>
@@ -28,6 +28,17 @@
   <div class="tabla-scroll">
     {% include "_listado.html" %}
   </div>
+  {% if url_anterior or url_siguiente %}
+  <nav class="paginacion" aria-label="Páginas">
+    <span class="paso">
+      {% if url_anterior %}<a href="{{ url_anterior }}" rel="prev">Anterior</a>{% endif %}
+    </span>
+    <span class="posicion">Página {{ pagina }} de {{ paginas }}</span>
+    <span class="paso">
+      {% if url_siguiente %}<a href="{{ url_siguiente }}" rel="next">Siguiente</a>{% endif %}
+    </span>
+  </nav>
+  {% endif %}
 </section>
 {% include "_descarga_pdf.html" %}
 
