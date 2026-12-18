@@ -60,4 +60,22 @@
   </div>
 </section>
 
+<section class="card">
+  <h2>Actualización <span class="sub">solo cuando lo pedís</span></h2>
+  <div class="cuerpo">
+    <div id="resultado-actualizacion" aria-live="polite">
+      {% if update %}{% include "_actualizacion.html" %}{% endif %}
+    </div>
+    <form class="acciones-arca" method="get" action="{{ Pagina.ACTUALIZACION }}"
+          hx-get="{{ Pagina.ACTUALIZACION }}"
+          hx-target="#resultado-actualizacion"
+          hx-swap="innerHTML">
+      <button type="submit">
+        Buscar actualizaciones
+        <span class="spinner" aria-hidden="true"></span>
+      </button>
+    </form>
+  </div>
+</section>
+
 {% endblock %}

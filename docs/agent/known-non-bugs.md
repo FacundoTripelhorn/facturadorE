@@ -338,6 +338,23 @@ opens apps; `open -n` starts a second launcher, which reuses the session.
 
 ---
 
+## The app does not look for updates on its own
+
+**Symptom:** Diagnóstico has "Buscar actualizaciones", but nothing calls
+GitHub at startup, on a timer, or from the bell. Configuración has no switch
+to turn the check off.
+
+**Expected.** The check runs only when that button is pressed. The installed
+version is `version.txt` in the exe (the release tag) and `dev` from source.
+`dev` and `dev-<sha>` are not compared. "Ver la versión nueva" opens the
+GitHub Release in the system browser; the app does not download or run the
+installer.
+
+**Do not** add a background check, a startup request, or a setting to disable
+a check the app never starts by itself.
+
+---
+
 ## Quick triage
 
 | Observation | Likely cause | Action |

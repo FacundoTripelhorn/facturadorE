@@ -649,22 +649,38 @@ def test_open_app_ui_webview_closed_con_modulo_inyectado():
     assert browser_hits == []
 
 
-def test_open_app_ui_habilita_descargas_antes_de_crear_la_ventana():
-    """Las descargas del PDF abren el diálogo de guardado dentro de la app."""
+def test_open_app_ui_habilita_descargas_y_links_externos():
+    """PDF downloads stay in the window; target=_blank opens the system browser.
+
+    The Release link in Diagnóstico is a ``target="_blank"`` anchor. pywebview
+    sends that to the system browser only when this flag is on, and it has to
+    be on before the window is created.
+    """
     from webview.util import ImmutableDict
 
     from facturador.launcher import UiEndReason, open_app_ui
+    from facturador.launcher.window import WebviewSetting
 
     # Mismo tipo que ``webview.settings``: solo acepta claves existentes.
-    settings = ImmutableDict({"ALLOW_DOWNLOADS": False})
-    visto_al_crear: list[bool] = []
+    settings = ImmutableDict(
+        {
+            WebviewSetting.ALLOW_DOWNLOADS: False,
+            WebviewSetting.OPEN_EXTERNAL_LINKS_IN_BROWSER: False,
+        }
+    )
+    visto_al_crear: list[tuple[bool, bool]] = []
 
     class _FakeWebview:
         def __init__(self) -> None:
             self.settings = settings
 
         def create_window(self, title, url=None, **_kwargs):
-            visto_al_crear.append(settings["ALLOW_DOWNLOADS"])
+            visto_al_crear.append(
+                (
+                    settings[WebviewSetting.ALLOW_DOWNLOADS],
+                    settings[WebviewSetting.OPEN_EXTERNAL_LINKS_IN_BROWSER],
+                )
+            )
             return object()
 
         def start(self, func=None, args=None, **_kwargs):
@@ -677,7 +693,7 @@ def test_open_app_ui_habilita_descargas_antes_de_crear_la_ventana():
         browser_opener=lambda _u: None,
     )
     assert result.reason is UiEndReason.CLOSED
-    assert visto_al_crear == [True]
+    assert visto_al_crear == [(True, True)]
 
 
 def test_open_app_ui_sin_settings_abre_la_ventana_igual():

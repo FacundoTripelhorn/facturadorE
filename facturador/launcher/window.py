@@ -24,7 +24,7 @@ import logging
 import sys
 import time
 import webbrowser
-from collections.abc import Callable
+from collections.abc import Callable, MutableMapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Protocol
@@ -36,6 +36,15 @@ _log = logging.getLogger(__name__)
 _POLL_INTERVAL_S = 0.25
 _DEFAULT_WIDTH = 1100
 _DEFAULT_HEIGHT = 780
+
+
+class WebviewSetting(StrEnum):
+    """Keys of ``webview.settings`` this window turns on."""
+
+    ALLOW_DOWNLOADS = "ALLOW_DOWNLOADS"
+    # target="_blank" (the Release link in Diagnóstico) opens in the
+    # system browser instead of a second webview.
+    OPEN_EXTERNAL_LINKS_IN_BROWSER = "OPEN_EXTERNAL_LINKS_IN_BROWSER"
 
 
 class UiEndReason(StrEnum):
@@ -108,7 +117,7 @@ def open_app_ui(
 
     interrupted = False
     try:
-        _enable_downloads(webview)
+        _configure_webview(webview)
         window = webview.create_window(
             title,
             url,
@@ -160,25 +169,39 @@ def open_app_ui(
     return UiOpenResult(reason=UiEndReason.CLOSED)
 
 
-def _enable_downloads(webview: Any) -> None:
-    """Descargas dentro de la ventana: respuestas ``attachment`` y links con
-    ``download`` abren el diálogo de guardado nativo en lugar de cancelarse.
+def _configure_webview(webview: Any) -> None:
+    """Native downloads, and ``target="_blank"`` links in the system browser.
 
-    pywebview las bloquea por defecto. Si el módulo no expone ``settings``
-    (versión vieja o doble de test), se sigue sin descargas: la ventana
-    abre igual y el usuario todavía ve el PDF en el modal.
+    pywebview blocks downloads by default. The Release link in Diagnóstico
+    uses ``target="_blank"``; with ``OPEN_EXTERNAL_LINKS_IN_BROWSER`` the
+    system browser opens it instead of another webview. A module without
+    ``settings`` still opens the window.
     """
     settings = getattr(webview, "settings", None)
-    if settings is None:
-        _log.warning("pywebview sin 'settings'; las descargas quedan bloqueadas")
-        return
-    try:
-        settings["ALLOW_DOWNLOADS"] = True
-    except (KeyError, TypeError):
+    if not isinstance(settings, MutableMapping):
         _log.warning(
-            "pywebview no acepta ALLOW_DOWNLOADS; las descargas quedan bloqueadas",
-            exc_info=True,
+            "pywebview sin 'settings'; las descargas quedan bloqueadas "
+            "y los links se abren en la ventana"
         )
+        return
+    _set_flag(
+        settings,
+        WebviewSetting.ALLOW_DOWNLOADS,
+        "pywebview no acepta ALLOW_DOWNLOADS; las descargas quedan bloqueadas",
+    )
+    _set_flag(
+        settings,
+        WebviewSetting.OPEN_EXTERNAL_LINKS_IN_BROWSER,
+        "pywebview no acepta OPEN_EXTERNAL_LINKS_IN_BROWSER; "
+        "los links se abren en la ventana",
+    )
+
+
+def _set_flag(settings: MutableMapping[str, object], key: str, warning: str) -> None:
+    try:
+        settings[key] = True
+    except (KeyError, TypeError):
+        _log.warning(warning, exc_info=True)
 
 
 class _DestroyableWindow(Protocol):
