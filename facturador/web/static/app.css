@@ -400,6 +400,21 @@ td.num { white-space: nowrap; }
 }
 .tabs a[aria-current="page"] .conteo { background: var(--acento-tinte); color: var(--acento); }
 
+/* ---- paginación del listado ---- */
+.paginacion {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .75rem; padding: .75rem 1.5rem;
+  border-top: 1px solid var(--borde); font-size: .88rem;
+}
+.paginacion .paso { flex: 1; min-width: 0; }
+.paginacion .paso:last-child { text-align: right; }
+.paginacion .posicion {
+  color: var(--tinta-suave); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .paginacion { padding-left: 1rem; padding-right: 1rem; }
+}
+
 /* ---- grilla de datos (revisión y constatación) ---- */
 .revisar-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
