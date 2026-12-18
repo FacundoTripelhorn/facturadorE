@@ -8,6 +8,10 @@ homologación no valen nada.
 FacturadorE es **una sola app**: Homologación y Producción son dos opciones del
 launcher, cada una con estado aislado. No hace falta una segunda instalación.
 Para el pasaje a producción, ver [`setup-produccion.md`](setup-produccion.md).
+Para la app instalada en Windows, el recorrido completo (instalación,
+certificado, backup y más de una PC) está en
+[`backups-y-pcs.md`](backups-y-pcs.md). Esta guía detalla el trámite en ARCA
+y el camino de desarrollo o Docker.
 Contrato de ambientes: [`design.md`](design.md), §2.5, "Contrato de ambientes".
 
 ## Requisitos previos
