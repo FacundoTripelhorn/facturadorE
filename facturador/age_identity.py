@@ -26,9 +26,11 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from .age_process import run_age
 from .profile import ProfilePaths, machine_identity_path
 
 KEYGEN_BIN = "age-keygen"
+_KEYGEN_TIMEOUT_S = 30
 
 logger = logging.getLogger(__name__)
 
@@ -163,12 +165,11 @@ def generar_clave_recuperacion(*, keygen_bin: str = KEYGEN_BIN) -> ClaveRecupera
     """
     keygen = _keygen(keygen_bin)
     try:
-        completed = subprocess.run(
+        completed = run_age(
             [keygen],
-            check=True,
             capture_output=True,
             stdin=subprocess.DEVNULL,
-            timeout=30,
+            timeout=_KEYGEN_TIMEOUT_S,
         )
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
         raise AgeIdentityError(
@@ -226,12 +227,11 @@ class MachineIdentity:
         if not self.exists():
             return None
         try:
-            completed = subprocess.run(
+            completed = run_age(
                 [_keygen(self._keygen_bin), "-y", str(self._path)],
-                check=True,
                 capture_output=True,
                 stdin=subprocess.DEVNULL,
-                timeout=30,
+                timeout=_KEYGEN_TIMEOUT_S,
             )
         except (
             subprocess.CalledProcessError,
@@ -265,12 +265,11 @@ class MachineIdentity:
                 try:
                     # -o escribe la identidad con permisos 600; la clave
                     # pública sale por stderr, que se descarta.
-                    subprocess.run(
+                    run_age(
                         [keygen, "-o", str(tmp_key)],
-                        check=True,
                         capture_output=True,
                         stdin=subprocess.DEVNULL,
-                        timeout=30,
+                        timeout=_KEYGEN_TIMEOUT_S,
                     )
                 except (
                     subprocess.CalledProcessError,

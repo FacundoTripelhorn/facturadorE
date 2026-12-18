@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from . import repo
+from .age_process import run_age
 from .constants import (
     CBTE_TIPO_FACTURA_E,
     CBTE_TIPO_NOTA_CREDITO_E,
@@ -472,12 +473,7 @@ def encrypt_to_recipients(
     for recipient in recipients:
         cmd.extend(["-r", recipient])
     try:
-        completed = subprocess.run(
-            cmd,
-            input=plaintext,
-            check=True,
-            capture_output=True,
-        )
+        completed = run_age(cmd, input=plaintext, capture_output=True)
     except subprocess.CalledProcessError as exc:
         # stderr de age no debe filtrar plaintext; solo el código.
         raise SeedBackupError(
@@ -501,10 +497,9 @@ def decrypt_with_identity(
     if shutil.which(age_bin) is None:
         raise SeedBackupError("No se encontró `age` en el PATH.")
     try:
-        completed = subprocess.run(
+        completed = run_age(
             [age_bin, "-d", "-i", str(identity_path)],
             input=ciphertext,
-            check=True,
             capture_output=True,
         )
     except subprocess.CalledProcessError as exc:

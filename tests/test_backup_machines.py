@@ -651,7 +651,7 @@ def test_generar_en_memoria_no_escribe_ni_muestra_la_privada_en_repr(
         comandos.append(list(cmd))
         return real(cmd, **kwargs)
 
-    monkeypatch.setattr("facturador.age_identity.subprocess.run", espia)
+    monkeypatch.setattr("facturador.age_process.subprocess.run", espia)
     antes = {p.name for p in tmp_path.iterdir()}
     clave = generar_clave_recuperacion()
     assert {p.name for p in tmp_path.iterdir()} == antes
