@@ -180,7 +180,7 @@ class TabComprobantes(StrEnum):
 
 # Invoices per page on the HTML listing. ``GET /invoices`` has its own
 # ``limit`` (the client chooses it); this cap is only the screen's.
-COMPROBANTES_POR_PAGINA = 50
+COMPROBANTES_POR_PAGINA = 10
 
 
 class ClaveComprobantes(StrEnum):
