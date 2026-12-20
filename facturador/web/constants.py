@@ -160,6 +160,11 @@ CONFIRMACION_CLAVE_RECUPERACION = "confirmacion_clave_recuperacion"
 # Id (y fragmento de URL) de la tarjeta de la solapa Backup.
 ANCLA_BACKUPS = "backups"
 
+# Guía de la app instalada, desde Configuración → Backup.
+GUIA_BACKUPS_URL = (
+    "https://github.com/FacundoTripelhorn/facturadorE/blob/master/docs/backups-y-pcs.md"
+)
+
 
 class TabComprobantes(StrEnum):
     """Solapas de ``/comprobantes`` (``?estado=<valor>``)."""

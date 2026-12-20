@@ -269,6 +269,7 @@ which one operates; PV selection when more than one is enabled. See
 | Restore CLI (seed + rebuild) | `facturador/restore.py` (`python -m facturador.restore`) |
 | Homologación setup walkthrough | `docs/setup-homologacion.md` |
 | Production setup walkthrough | `docs/setup-produccion.md` |
+| Installed Windows app: S3 backup, restore, add and retire a PC | `docs/backups-y-pcs.md` |
 | Config / profile tests | `tests/test_config.py`, `tests/test_profile.py`, `tests/test_settings.py` |
 | Launcher + isolation tests | `tests/test_launcher.py`, `tests/test_profile_isolation.py` |
 

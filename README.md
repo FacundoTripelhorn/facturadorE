@@ -44,10 +44,11 @@ Qué incluye:
 - **Certificado ARCA** autorizado al servicio `wsfex` (ver más abajo).
 - **Reloj sincronizado** (NTP): el WSAA rechaza pedidos con clock skew. macOS y
   la mayoría de las distros Linux lo traen activo por defecto.
-- Para backups: **[age](https://age-encryption.org)** (la app de Windows ya
-  lo trae; si no, `winget install FiloSottile.age` / `brew install age`).
-  Para subir a S3 no hace falta la AWS CLI: el bucket, la región y las
-  credenciales se cargan en Configuración → S3.
+- **Backups de la app instalada:** nada más que el Setup. La guía está en
+  [`docs/backups-y-pcs.md`](docs/backups-y-pcs.md).
+- **Desarrollo:** **[age](https://age-encryption.org)** y `age-keygen` en el
+  PATH (`winget install FiloSottile.age` / `brew install age`). Los usa
+  `just test`.
 
 ## Ambientes: una sola app
 
@@ -62,11 +63,13 @@ en caliente dentro del mismo proceso. El ambiente activo se ve siempre en la
 app (badge). Contrato completo: [`docs/design.md`](docs/design.md),
 §2.5, "Contrato de ambientes".
 
-Guías paso a paso (trámites en ARCA, certificados y verificación):
+Guías paso a paso:
 
-- **[Homologación](docs/setup-homologacion.md)** — empezar acá: certificado vía
-  WSASS, autorización al servicio `wsfex`, smoke tests y primera emisión de
-  prueba.
+- **[Backups y PCs con Windows](docs/backups-y-pcs.md)** — app instalada:
+  primera PC, recuperarse, sumar otra y retirar una, con backup en S3.
+- **[Homologación](docs/setup-homologacion.md)** — trámite del certificado
+  vía WSASS, autorización al servicio `wsfex`, y el camino de desarrollo o
+  Docker.
 - **[Producción](docs/setup-produccion.md)** — certificado productivo,
   asociación a "Facturación Electrónica de Exportación", punto de venta RECE,
   smoke test y primera factura real, más cuidados operativos.
@@ -96,8 +99,8 @@ marcha reabre la misma sesión, sin levantar otra copia.
   Edge actualizado. Si la ventana no puede abrir, la app avisa y se abre en
   el navegador: ver
   [La ventana no abre y se abre el navegador](#la-ventana-no-abre-y-se-abre-el-navegador).
-- **Backups:** la app trae `age` y `age-keygen` (en `_internal\bin`); no hace
-  falta instalarlos.
+- **Backups:** la app trae `age` y `age-keygen`; el recorrido está en
+  [`docs/backups-y-pcs.md`](docs/backups-y-pcs.md).
 - **Si algo falla al abrir:** un diálogo explica el error. El detalle queda
   en `%LOCALAPPDATA%\FacturadorE\launcher.log` y en los logs del perfil.
 
@@ -314,80 +317,13 @@ ARCA_ENV=homo uv run python scripts/check_wsfex.py    # FEXDummy + params
 ARCA_ENV=homo uv run python scripts/authorize_homo.py # emisión de prueba
 ```
 
-## Backups (seed)
+## Backups
 
-**ARCA es el ledger autoritativo.** La DB local y los PDFs son regenerables;
-el backup que sale de la máquina es un **seed** de configuración (emisores,
-CUIT, ambiente, PV/tipos, cliente default / UI, versión de esquema +
-manifiesto), cifrado con [age](https://age-encryption.org) a las claves
-públicas listadas en `backups/recipients.txt` del perfil (una por máquina).
-No incluye DB, certificados, claves privadas ni datos por comprobante.
-
-Aprovisionamiento por máquina: cada máquina que pueda restaurar el perfil
-tiene su propia identidad `age`, y el seed se cifra a las claves públicas de
-todas ellas. Todo se hace desde **Configuración → Backups**, sin terminal:
-
-1. **Esta máquina → Crear identidad de esta máquina.** La identidad queda en
-   el app-data, fuera de los perfiles (`%LOCALAPPDATA%\FacturadorE\age\key.txt`
-   en Windows; con Docker, `<FACTURADOR_HOME>/age/key.txt` en el host, para
-   que sobreviva a recrear el contenedor) y es una sola para los dos
-   ambientes. La parte privada nunca se muestra, no entra al seed y no sube
-   a S3.
-2. **Agregar esta máquina** suma su clave pública a la lista del perfil.
-3. **Máquinas con acceso → Crear clave de recuperación.** Es una identidad
-   aparte de las PCs. La clave privada se muestra una sola vez: guardarla
-   fuera de la PC (gestor de contraseñas o impresa). La app no la guarda.
-   Solo la pública queda en la lista, con el comentario `# Recuperación`.
-   Sin ella, perder esta PC deja el backup de S3 sin poder abrirse. Generar
-   una nueva saca la anterior de los backups nuevos; las versiones viejas
-   del bucket todavía se abren con la clave anterior.
-4. Para darle acceso a otra PC: copiar su clave pública (en esa PC,
-   Configuración → Backups → Esta máquina) y pegarla en **Máquinas con acceso
-   al backup** de la PC que ya tiene el perfil. Cada clave lleva su nombre en
-   la línea `# nombre` de arriba.
-5. **Hacer backup ahora** (o esperar: cada cambio en la lista dispara un
-   backup). El estado muestra el último backup y si subió a S3 o quedó local.
-
-La lista local (`backups/recipients.txt` del perfil) es la que manda: cada
-upload reemplaza la de S3 con la local. Cambiar la lista desde una sola
-máquina a la vez.
-
-Sin la app (desarrollo), el mismo seed local se genera con el CLI:
-
-```bash
-# Launcher nativo: --env resuelve el perfil en el app-data del SO
-uv run python -m facturador.backup --env homo
-
-# Docker: apuntar a la raíz montada en el host
-uv run python -m facturador.backup --root ~/facturador/profiles/homo
-```
-
-El CLI escribe `backups/seed.age` (nombre fijo, overwrite) y **no sube nada a
-S3**: es solo local. El upload lo hace la app: se dispara solo después de cada
-cambio de configuración del perfil (y se reintenta al arrancar si quedó
-pendiente), o a pedido con **Hacer backup ahora** (`POST /backup/seed`).
-Correr el CLI sobre un perfil sin cambios no actualiza el seed del bucket. La
-clave lógica en el bucket del usuario es `{prefix}/{cuit}/{env}/seed.age`
-(versioning del bucket como red de seguridad). El registro de comprobantes se
-reconstruye desde ARCA, no desde S3.
-
-Editar `recipients.txt` a mano no dispara un upload: después, usar **Hacer
-backup ahora** para que el seed del bucket quede cifrado a la lista nueva.
-
-Para restaurar en otra máquina: completar el setup del perfil (certificado,
-emisor, PV), bajar el seed del bucket (p.ej.
-`aws s3 cp s3://<bucket>/<prefix>/<cuit>/<env>/seed.age .`), detener el
-backend y correr:
-
-```bash
-uv run python -m facturador.launcher --restore --env prod \
-    --identity <app-data>/age/key.txt --seed ./seed.age
-```
-
-Sin `--seed` usa `backups/seed.age` del perfil.
-
-Nunca emitir desde dos máquinas en paralelo: el chequeo de registro desactualizado bloquea si el
-registro local quedó detrás de ARCA.
+El backup que sale de la PC es un seed de configuración cifrado con
+[age](https://age-encryption.org). Para la app instalada en Windows —primera
+PC, recuperarse, sumar otra y retirar una— seguí
+[`docs/backups-y-pcs.md`](docs/backups-y-pcs.md). El contenido del seed está
+en [`docs/design.md`](docs/design.md).
 
 ## Desarrollo
 
@@ -397,6 +333,31 @@ uv run pytest                # tests (usan un ARCA falso; no requieren red ni ce
 uv run ruff check .          # lint
 uv run ruff format --check . # formato (aplicar con: uv run ruff format .)
 uv run mypy                  # type check
+```
+
+El seed local, sin subir a S3, se genera con el CLI. Hace falta `age` en el
+PATH. `--env` resuelve el perfil en el app-data del sistema; en Docker, `--root`
+apunta a la raíz montada en el host:
+
+```bash
+uv run python -m facturador.backup --env homo
+uv run python -m facturador.backup --root ~/facturador/profiles/homo
+```
+
+Escribe `backups/seed.age` (nombre fijo, se pisa) y no lo sube. El upload lo
+hace la app, después de un cambio de configuración del perfil o con **Hacer
+backup ahora**. Correr el CLI sobre un perfil sin cambios no actualiza el
+objeto del bucket (`{prefix}/{cuit}/{env}/seed.age`). Editar `recipients.txt`
+a mano tampoco: después, **Hacer backup ahora** en la app.
+
+`--restore` es el mismo camino para un perfil de desarrollo que ya está
+listo (certificado, emisor y punto de venta). Sin `--seed` usa
+`backups/seed.age` del perfil. La app instalada restaura desde el selector;
+está en [`docs/backups-y-pcs.md`](docs/backups-y-pcs.md).
+
+```bash
+uv run python -m facturador.launcher --restore --env prod \
+    --identity <app-data>/age/key.txt --seed ./seed.age
 ```
 
 Estructura del código:
@@ -436,6 +397,7 @@ docs/
   adr/                  # decisiones de arquitectura (perfiles de ambiente)
   setup-homologacion.md # guía de setup del ambiente de prueba
   setup-produccion.md   # guía de pasaje a producción
+  backups-y-pcs.md      # app de Windows: backup en S3, PCs y restauración
 ```
 
 ## Seguridad
