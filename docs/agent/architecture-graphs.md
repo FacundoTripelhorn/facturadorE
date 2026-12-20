@@ -53,6 +53,7 @@ flowchart TB
     WSFEX["ARCA WSFEXv1<br/>FEXAuthorize, params, …"]
     WSCDC["ARCA WSCDC<br/>ComprobanteConstatar"]
     S3["S3 backup<br/>(CLI, off critical path)"]
+    GH["GitHub Releases<br/>(only when Diagnóstico asks)"]
   end
 
   PROC -->|"lee/escribe SOLO su perfil"| SEL
@@ -65,6 +66,7 @@ flowchart TB
   ARCA --> WSAA
   ARCA --> WSFEX
   ARCA --> WSCDC
+  WEB -->|"solo al pedir Buscar actualizaciones"| GH
   subgraph backup_cli["Backup CLI (off critical path)"]
     BAK["backup.py / restore.py"]
   end
@@ -328,8 +330,9 @@ sequenceDiagram
 
 ## Localhost security model
 
-The app is a **local desktop tool**, not a network service. The only outbound
-connections are to ARCA (and optional S3 backup via CLI).
+The app is a **local desktop tool**, not a network service. Outbound
+connections are to ARCA, optional S3 backup via CLI, and GitHub Releases
+only when Diagnóstico asks.
 
 ```mermaid
 flowchart TB
