@@ -400,6 +400,17 @@ td.num { white-space: nowrap; }
 }
 .tabs a[aria-current="page"] .conteo { background: var(--acento-tinte); color: var(--acento); }
 
+/* ---- tamaño de página del listado ---- */
+.tamano-pagina {
+  display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+  padding: .75rem 1.5rem; border-bottom: 1px solid var(--borde);
+}
+.tamano-pagina label { margin: 0; }
+.tamano-pagina select { width: auto; padding: .35rem .6rem; }
+@media (max-width: 640px) {
+  .tamano-pagina { padding-left: 1rem; padding-right: 1rem; }
+}
+
 /* ---- paginación del listado ---- */
 .paginacion {
   display: flex; align-items: center; justify-content: space-between;

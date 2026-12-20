@@ -15,10 +15,11 @@ from ... import repo
 from ...api.deps import ServiceDep
 from ...resumen import MESES, resumir
 from ..constants import (
-    COMPROBANTES_POR_PAGINA,
+    TAMANO_PAGINA_COMPROBANTES,
     ClaveComprobantes,
     Pagina,
     TabComprobantes,
+    TamanoPaginaComprobantes,
 )
 from ..grafico import grafico_por_mes
 from ._comun import (
@@ -50,21 +51,42 @@ def _pagina_solicitada(valor: str | None) -> int:
     return _PRIMERA_PAGINA
 
 
-def _cantidad_paginas(total: int) -> int:
+def _tamano_pagina_solicitado(valor: str | None) -> TamanoPaginaComprobantes:
+    """Requested page size. Anything other than 10, 25 or 50 is the default."""
+    if valor is not None and re.fullmatch(r"[1-9][0-9]*", valor):
+        try:
+            return TamanoPaginaComprobantes(int(valor))
+        except ValueError:
+            return TAMANO_PAGINA_COMPROBANTES
+    return TAMANO_PAGINA_COMPROBANTES
+
+
+def _cantidad_paginas(total: int, por_pagina: int) -> int:
     if total <= 0:
         return _PRIMERA_PAGINA
-    return (total + COMPROBANTES_POR_PAGINA - 1) // COMPROBANTES_POR_PAGINA
+    return (total + por_pagina - 1) // por_pagina
 
 
-def url_comprobantes(estado: TabComprobantes, pagina: int = _PRIMERA_PAGINA) -> str:
-    """Listing URL for one status tab. The first page omits the page number."""
+def url_comprobantes(
+    estado: TabComprobantes,
+    pagina: int = _PRIMERA_PAGINA,
+    por_pagina: int = TAMANO_PAGINA_COMPROBANTES,
+) -> str:
+    """Listing URL for one status tab.
+
+    The first page omits the page number. The default size omits ``limit``.
+    """
     params: dict[str, str] = {ClaveComprobantes.ESTADO: estado}
     if pagina > _PRIMERA_PAGINA:
         params[ClaveComprobantes.PAGINA] = str(pagina)
+    if por_pagina != TAMANO_PAGINA_COMPROBANTES:
+        params[ClaveComprobantes.LIMITE] = str(por_pagina)
     return f"{Pagina.COMPROBANTES}?{urlencode(params)}"
 
 
 templates.env.globals["url_comprobantes"] = url_comprobantes
+templates.env.globals["ClaveComprobantes"] = ClaveComprobantes
+templates.env.globals["TamanoPaginaComprobantes"] = TamanoPaginaComprobantes
 
 
 @router.get(Pagina.COMPROBANTES, response_class=HTMLResponse)
@@ -88,7 +110,10 @@ def comprobantes(
         )
         for tab, statuses in TAB_FILTERS.items()
     }
-    paginas = _cantidad_paginas(tab_counts[tab])
+    por_pagina = _tamano_pagina_solicitado(
+        request.query_params.get(ClaveComprobantes.LIMITE)
+    )
+    paginas = _cantidad_paginas(tab_counts[tab], por_pagina)
     pagina = min(
         _pagina_solicitada(request.query_params.get(ClaveComprobantes.PAGINA)),
         paginas,
@@ -104,17 +129,22 @@ def comprobantes(
             "error": error or None,
             "facturas": repo.list_invoices(
                 service.conn,
-                limit=COMPROBANTES_POR_PAGINA,
-                offset=(pagina - _PRIMERA_PAGINA) * COMPROBANTES_POR_PAGINA,
+                limit=por_pagina,
+                offset=(pagina - _PRIMERA_PAGINA) * por_pagina,
                 statuses=TAB_FILTERS[tab],
             ),
             "pagina": pagina,
             "paginas": paginas,
+            "por_pagina": por_pagina,
             "url_anterior": (
-                url_comprobantes(tab, pagina - 1) if pagina > _PRIMERA_PAGINA else None
+                url_comprobantes(tab, pagina - 1, por_pagina)
+                if pagina > _PRIMERA_PAGINA
+                else None
             ),
             "url_siguiente": (
-                url_comprobantes(tab, pagina + 1) if pagina < paginas else None
+                url_comprobantes(tab, pagina + 1, por_pagina)
+                if pagina < paginas
+                else None
             ),
         },
     )

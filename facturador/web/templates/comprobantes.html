@@ -19,12 +19,26 @@
   {% with vista = "listado" %}{% include "_vistas_comprobantes.html" %}{% endwith %}
   <nav class="tabs estados" aria-label="Estado">
     {% for tab, label in tabs.items() %}
-    <a href="{{ url_comprobantes(tab) }}"
+    <a href="{{ url_comprobantes(tab, por_pagina=por_pagina) }}"
        {% if tab == estado %}aria-current="page"{% endif %}>
       {{ label }} <span class="conteo num">{{ tab_counts[tab] }}</span>
     </a>
     {% endfor %}
   </nav>
+  {% if tab_counts[estado] %}
+  <form class="tamano-pagina" method="get" action="/comprobantes">
+    <input type="hidden" name="{{ ClaveComprobantes.ESTADO }}" value="{{ estado }}">
+    <label for="{{ ClaveComprobantes.LIMITE }}">Por página</label>
+    <select id="{{ ClaveComprobantes.LIMITE }}" name="{{ ClaveComprobantes.LIMITE }}"
+            onchange="this.form.submit()">
+      {% for tamano in TamanoPaginaComprobantes %}
+      <option value="{{ tamano }}"
+              {% if tamano == por_pagina %}selected{% endif %}>{{ tamano }}</option>
+      {% endfor %}
+    </select>
+    <noscript><button type="submit" class="secundario">Ver</button></noscript>
+  </form>
+  {% endif %}
   <div class="tabla-scroll">
     {% include "_listado.html" %}
   </div>

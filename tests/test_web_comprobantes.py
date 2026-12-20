@@ -1,4 +1,4 @@
-"""Listado de /comprobantes: una página por vez, conservando la solapa."""
+"""Listado de /comprobantes: una página por vez, conservando solapa y tamaño."""
 
 from __future__ import annotations
 
@@ -11,9 +11,17 @@ from httpx import Response
 
 from facturador import repo
 from facturador.constants import ArcaEnvironment
-from facturador.web.constants import COMPROBANTES_POR_PAGINA, TabComprobantes
+from facturador.web.constants import (
+    TAMANO_PAGINA_COMPROBANTES,
+    ClaveComprobantes,
+    TabComprobantes,
+    TamanoPaginaComprobantes,
+)
 
 _PREFIJO = "PAG"
+_POR_PAGINA = TAMANO_PAGINA_COMPROBANTES
+_VEINTICINCO = TamanoPaginaComprobantes.VEINTICINCO
+_CINCUENTA = TamanoPaginaComprobantes.CINCUENTA
 
 
 class ClienteListado(Protocol):
@@ -58,23 +66,33 @@ def _sembrar(conn: sqlite3.Connection, cantidad: int) -> None:
         _borrador(conn, indice)
 
 
+def _nombre(indice: int) -> str:
+    return f"{_PREFIJO}-{indice:02d}"
+
+
+def _opcion_elegida(html: str, tamano: int) -> bool:
+    return re.search(rf'value="{tamano}"\s+selected', html) is not None
+
+
 def test_una_pagina_exacta_no_muestra_navegacion(api: ClienteListado) -> None:
-    _sembrar(api.conn, COMPROBANTES_POR_PAGINA)
+    _sembrar(api.conn, _POR_PAGINA)
 
     pagina = api.get("/comprobantes")
     assert pagina.status_code == 200
-    assert f"{_PREFIJO}-00" in pagina.text
-    assert f"{_PREFIJO}-{COMPROBANTES_POR_PAGINA - 1:02d}" in pagina.text
+    assert _nombre(0) in pagina.text
+    assert _nombre(_POR_PAGINA - 1) in pagina.text
     assert 'rel="next"' not in pagina.text
     assert 'rel="prev"' not in pagina.text
     assert "Página" not in pagina.text
+    assert 'name="limit"' in pagina.text
+    assert _opcion_elegida(pagina.text, _POR_PAGINA)
 
 
 def test_la_segunda_pagina_muestra_los_mas_viejos(api: ClienteListado) -> None:
-    _sembrar(api.conn, COMPROBANTES_POR_PAGINA + 1)
-    mas_nuevo = f"{_PREFIJO}-{COMPROBANTES_POR_PAGINA:02d}"
-    mas_viejo = f"{_PREFIJO}-00"
-    siguiente = f"{_PREFIJO}-01"
+    _sembrar(api.conn, _POR_PAGINA + 1)
+    mas_nuevo = _nombre(_POR_PAGINA)
+    mas_viejo = _nombre(0)
+    siguiente = _nombre(1)
 
     primera = api.get("/comprobantes")
     assert primera.status_code == 200
@@ -83,8 +101,8 @@ def test_la_segunda_pagina_muestra_los_mas_viejos(api: ClienteListado) -> None:
     assert 'href="/comprobantes?estado=todas&amp;page=2" rel="next"' in primera.text
     assert 'rel="prev"' not in primera.text
     assert "Página 1 de 2" in primera.text
-    assert f'class="conteo num">{COMPROBANTES_POR_PAGINA + 1}<' in primera.text
-    assert primera.text.count("<tr>") == COMPROBANTES_POR_PAGINA + 1
+    assert f'class="conteo num">{_POR_PAGINA + 1}<' in primera.text
+    assert primera.text.count("<tr>") == _POR_PAGINA + 1
 
     segunda = api.get("/comprobantes?page=2")
     assert segunda.status_code == 200
@@ -98,7 +116,7 @@ def test_la_segunda_pagina_muestra_los_mas_viejos(api: ClienteListado) -> None:
 
 
 def test_la_paginacion_conserva_la_solapa(api: ClienteListado) -> None:
-    _sembrar(api.conn, COMPROBANTES_POR_PAGINA + 1)
+    _sembrar(api.conn, _POR_PAGINA + 1)
 
     borradores = api.get(f"/comprobantes?estado={TabComprobantes.BORRADORES}")
     assert (
@@ -109,7 +127,7 @@ def test_la_paginacion_conserva_la_solapa(api: ClienteListado) -> None:
     assert "estado=autorizadas&amp;page" not in borradores.text
 
     segunda = api.get(f"/comprobantes?estado={TabComprobantes.BORRADORES}&page=2")
-    assert f"{_PREFIJO}-00" in segunda.text
+    assert _nombre(0) in segunda.text
     assert 'href="/comprobantes?estado=borradores" rel="prev"' in segunda.text
     assert re.search(
         r'href="/comprobantes\?estado=borradores"\s+aria-current="page"',
@@ -119,15 +137,16 @@ def test_la_paginacion_conserva_la_solapa(api: ClienteListado) -> None:
     autorizadas = api.get(f"/comprobantes?estado={TabComprobantes.AUTORIZADAS}&page=2")
     assert autorizadas.status_code == 200
     assert "Sin comprobantes en esta vista." in autorizadas.text
-    assert f"{_PREFIJO}-00" not in autorizadas.text
+    assert _nombre(0) not in autorizadas.text
     assert 'rel="next"' not in autorizadas.text
     assert 'rel="prev"' not in autorizadas.text
+    assert 'name="limit"' not in autorizadas.text
 
 
 def test_pagina_invalida_o_de_mas_no_esconde_el_listado(api: ClienteListado) -> None:
-    _sembrar(api.conn, COMPROBANTES_POR_PAGINA + 1)
-    mas_nuevo = f"{_PREFIJO}-{COMPROBANTES_POR_PAGINA:02d}"
-    mas_viejo = f"{_PREFIJO}-00"
+    _sembrar(api.conn, _POR_PAGINA + 1)
+    mas_nuevo = _nombre(_POR_PAGINA)
+    mas_viejo = _nombre(0)
 
     invalida = api.get("/comprobantes?page=no")
     assert invalida.status_code == 200
@@ -147,9 +166,9 @@ def test_pagina_invalida_o_de_mas_no_esconde_el_listado(api: ClienteListado) -> 
 def test_pagina_con_demasiados_digitos_muestra_la_ultima(
     api: ClienteListado,
 ) -> None:
-    _sembrar(api.conn, COMPROBANTES_POR_PAGINA + 1)
-    mas_nuevo = f"{_PREFIJO}-{COMPROBANTES_POR_PAGINA:02d}"
-    mas_viejo = f"{_PREFIJO}-00"
+    _sembrar(api.conn, _POR_PAGINA + 1)
+    mas_nuevo = _nombre(_POR_PAGINA)
+    mas_viejo = _nombre(0)
     # One digit past Python's default int() conversion limit.
     enorme = "9" * (sys.get_int_max_str_digits() + 1)
 
@@ -160,3 +179,121 @@ def test_pagina_con_demasiados_digitos_muestra_la_ultima(
     assert "Página 2 de 2" in pagina.text
     assert 'href="/comprobantes?estado=todas" rel="prev"' in pagina.text
     assert 'rel="next"' not in pagina.text
+
+
+def test_el_selector_ofrece_diez_veinticinco_y_cincuenta(
+    api: ClienteListado,
+) -> None:
+    _sembrar(api.conn, 1)
+
+    pagina = api.get("/comprobantes")
+    assert pagina.status_code == 200
+    assert 'for="limit">Por página</label>' in pagina.text
+    assert _opcion_elegida(pagina.text, _POR_PAGINA)
+    assert f'value="{_VEINTICINCO}"' in pagina.text
+    assert f'value="{_CINCUENTA}"' in pagina.text
+    assert f'name="{ClaveComprobantes.ESTADO}" value="{TabComprobantes.TODAS}"' in (
+        pagina.text
+    )
+    assert 'name="page"' not in pagina.text
+
+
+def test_veinticinco_por_pagina_se_mantiene_al_cambiar_de_pagina(
+    api: ClienteListado,
+) -> None:
+    _sembrar(api.conn, _VEINTICINCO + 1)
+    mas_nuevo = _nombre(_VEINTICINCO)
+    mas_viejo = _nombre(0)
+    siguiente = _nombre(1)
+
+    primera = api.get(f"/comprobantes?limit={_VEINTICINCO}")
+    assert primera.status_code == 200
+    assert mas_nuevo in primera.text
+    assert mas_viejo not in primera.text
+    assert _opcion_elegida(primera.text, _VEINTICINCO)
+    assert (
+        'href="/comprobantes?estado=todas&amp;page=2&amp;limit=25" rel="next"'
+        in primera.text
+    )
+    assert "Página 1 de 2" in primera.text
+    assert primera.text.count("<tr>") == _VEINTICINCO + 1
+
+    segunda = api.get(f"/comprobantes?page=2&limit={_VEINTICINCO}")
+    assert segunda.status_code == 200
+    assert mas_viejo in segunda.text
+    assert siguiente not in segunda.text
+    assert mas_nuevo not in segunda.text
+    assert 'href="/comprobantes?estado=todas&amp;limit=25" rel="prev"' in segunda.text
+    assert 'rel="next"' not in segunda.text
+    assert "Página 2 de 2" in segunda.text
+    assert _opcion_elegida(segunda.text, _VEINTICINCO)
+
+
+def test_cincuenta_por_pagina_muestra_los_mas_nuevos(api: ClienteListado) -> None:
+    _sembrar(api.conn, _CINCUENTA + 1)
+    mas_nuevo = _nombre(_CINCUENTA)
+    mas_viejo = _nombre(0)
+
+    primera = api.get(f"/comprobantes?limit={_CINCUENTA}")
+    assert primera.status_code == 200
+    assert mas_nuevo in primera.text
+    assert mas_viejo not in primera.text
+    assert _opcion_elegida(primera.text, _CINCUENTA)
+    assert (
+        'href="/comprobantes?estado=todas&amp;page=2&amp;limit=50" rel="next"'
+        in primera.text
+    )
+    assert primera.text.count("<tr>") == _CINCUENTA + 1
+
+    segunda = api.get(f"/comprobantes?page=2&limit={_CINCUENTA}")
+    assert mas_viejo in segunda.text
+    assert mas_nuevo not in segunda.text
+    assert 'href="/comprobantes?estado=todas&amp;limit=50" rel="prev"' in segunda.text
+
+
+def test_el_tamano_de_pagina_conserva_la_solapa(api: ClienteListado) -> None:
+    _sembrar(api.conn, _VEINTICINCO + 1)
+
+    borradores = api.get(
+        f"/comprobantes?estado={TabComprobantes.BORRADORES}&limit={_VEINTICINCO}"
+    )
+    assert (
+        'href="/comprobantes?estado=borradores&amp;page=2&amp;limit=25" rel="next"'
+        in borradores.text
+    )
+    assert 'href="/comprobantes?estado=autorizadas&amp;limit=25"' in borradores.text
+    assert (
+        f'name="{ClaveComprobantes.ESTADO}" value="{TabComprobantes.BORRADORES}"'
+        in borradores.text
+    )
+
+    segunda = api.get(
+        f"/comprobantes?estado={TabComprobantes.BORRADORES}&page=2&limit={_VEINTICINCO}"
+    )
+    assert _nombre(0) in segunda.text
+    assert (
+        'href="/comprobantes?estado=borradores&amp;limit=25" rel="prev"' in segunda.text
+    )
+    assert re.search(
+        r'href="/comprobantes\?estado=borradores&amp;limit=25"\s+aria-current="page"',
+        segunda.text,
+    )
+
+
+def test_tamano_fuera_de_diez_veinticinco_cincuenta_vuelve_a_diez(
+    api: ClienteListado,
+) -> None:
+    _sembrar(api.conn, _POR_PAGINA + 1)
+    mas_nuevo = _nombre(_POR_PAGINA)
+    mas_viejo = _nombre(0)
+    enorme = "9" * (sys.get_int_max_str_digits() + 1)
+
+    for pedido in ("7", "100", "no", "0", "", enorme):
+        pagina = api.get(f"/comprobantes?limit={pedido}")
+        assert pagina.status_code == 200
+        assert mas_nuevo in pagina.text
+        assert mas_viejo not in pagina.text
+        assert _opcion_elegida(pagina.text, _POR_PAGINA)
+        assert not _opcion_elegida(pagina.text, _VEINTICINCO)
+        assert "Página 1 de 2" in pagina.text
+        assert 'href="/comprobantes?estado=todas&amp;page=2" rel="next"' in pagina.text
