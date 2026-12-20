@@ -22,6 +22,8 @@ _PREFIJO = "PAG"
 _POR_PAGINA = TAMANO_PAGINA_COMPROBANTES
 _VEINTICINCO = TamanoPaginaComprobantes.VEINTICINCO
 _CINCUENTA = TamanoPaginaComprobantes.CINCUENTA
+# Typical live volume: more than one page of 10, fewer than the old cap of 50.
+_VEINTE_COMPROBANTES = 20
 
 
 class ClienteListado(Protocol):
@@ -86,6 +88,37 @@ def test_una_pagina_exacta_no_muestra_navegacion(api: ClienteListado) -> None:
     assert "Página" not in pagina.text
     assert 'name="limit"' in pagina.text
     assert _opcion_elegida(pagina.text, _POR_PAGINA)
+
+
+def test_veinte_comprobantes_muestran_paginacion(api: ClienteListado) -> None:
+    _sembrar(api.conn, _VEINTE_COMPROBANTES)
+    mas_nuevo = f"{_PREFIJO}-{_VEINTE_COMPROBANTES - 1:02d}"
+    mas_viejo = f"{_PREFIJO}-00"
+    ultimo_de_primera = f"{_PREFIJO}-{_VEINTE_COMPROBANTES - _POR_PAGINA:02d}"
+    primero_de_segunda = f"{_PREFIJO}-{_VEINTE_COMPROBANTES - _POR_PAGINA - 1:02d}"
+
+    primera = api.get("/comprobantes")
+    assert primera.status_code == 200
+    assert mas_nuevo in primera.text
+    assert ultimo_de_primera in primera.text
+    assert primero_de_segunda not in primera.text
+    assert mas_viejo not in primera.text
+    assert 'href="/comprobantes?estado=todas&amp;page=2" rel="next"' in primera.text
+    assert 'rel="prev"' not in primera.text
+    assert "Página 1 de 2" in primera.text
+    assert f'class="conteo num">{_VEINTE_COMPROBANTES}<' in primera.text
+    assert primera.text.count("<tr>") == _POR_PAGINA + 1
+
+    segunda = api.get("/comprobantes?page=2")
+    assert segunda.status_code == 200
+    assert mas_viejo in segunda.text
+    assert primero_de_segunda in segunda.text
+    assert ultimo_de_primera not in segunda.text
+    assert mas_nuevo not in segunda.text
+    assert 'href="/comprobantes?estado=todas" rel="prev"' in segunda.text
+    assert 'rel="next"' not in segunda.text
+    assert "Página 2 de 2" in segunda.text
+    assert segunda.text.count("<tr>") == _POR_PAGINA + 1
 
 
 def test_la_segunda_pagina_muestra_los_mas_viejos(api: ClienteListado) -> None:
