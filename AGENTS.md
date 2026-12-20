@@ -57,6 +57,7 @@ Here `just build` builds the Docker image, and `just test` needs `age` and
 |---|---|
 | `docs/setup-homologacion.md` | Operator setup for homologación. |
 | `docs/setup-produccion.md` | Operator setup for production. |
+| `docs/backups-y-pcs.md` | Installed Windows app: first PC, restore, add a PC and retire a PC, with S3 backup. |
 | `docs/smoke-test.md` | The manual Windows and macOS checks CI cannot do. |
 | `docs/wsfex-gap-vs-error.md` | How the rebuild tells a missing voucher from an error. |
 | `docs/agent/architecture-graphs.md` | Mermaid diagrams for orientation; `docs/design.md` is authoritative. |

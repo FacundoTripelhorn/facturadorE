@@ -26,6 +26,7 @@ from ...settings import (
 from ..constants import (
     ANCLA_BACKUPS,
     CONFIRMACION_CLAVE_RECUPERACION,
+    GUIA_BACKUPS_URL,
     REEMPLAZAR_CREDENCIALES,
     TITULOS_TAB_CONFIGURACION,
     Accion,
@@ -73,6 +74,7 @@ templates.env.globals["url_configuracion"] = url_configuracion
 templates.env.globals["TabConfiguracion"] = TabConfiguracion
 templates.env.globals["TITULOS_TAB_CONFIGURACION"] = TITULOS_TAB_CONFIGURACION
 templates.env.globals["ANCLA_BACKUPS"] = ANCLA_BACKUPS
+templates.env.globals["GUIA_BACKUPS_URL"] = GUIA_BACKUPS_URL
 templates.env.globals["ClaveConfiguracion"] = ClaveConfiguracion
 templates.env.globals["REEMPLAZAR_CREDENCIALES"] = REEMPLAZAR_CREDENCIALES
 templates.env.globals["CONFIRMACION_CLAVE_RECUPERACION"] = (
