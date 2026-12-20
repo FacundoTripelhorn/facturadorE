@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+import sys
 from typing import Annotated
 from urllib.parse import urlencode
 
@@ -31,12 +32,21 @@ router = APIRouter()
 
 # Page index shown to the user. 1 is the first page.
 _PRIMERA_PAGINA = 1
+# Past any listing: the route clamps a page above the last one.
+_PAGINA_MAS_ALLA_DEL_FINAL = sys.maxsize
 
 
 def _pagina_solicitada(valor: str | None) -> int:
-    """Requested page. Blank or non-numeric input stays on the first page."""
+    """Requested page. Blank or non-numeric input stays on the first page.
+
+    A digit string that ``int()`` cannot convert (Python's digit limit) is
+    treated as past the last page, so the listing clamps instead of failing.
+    """
     if valor is not None and re.fullmatch(r"[1-9][0-9]*", valor):
-        return int(valor)
+        try:
+            return int(valor)
+        except ValueError:
+            return _PAGINA_MAS_ALLA_DEL_FINAL
     return _PRIMERA_PAGINA
 
 

@@ -3,6 +3,11 @@
 from __future__ import annotations
 
 import re
+import sqlite3
+import sys
+from typing import Protocol
+
+from httpx import Response
 
 from facturador import repo
 from facturador.constants import ArcaEnvironment
@@ -11,8 +16,16 @@ from facturador.web.constants import COMPROBANTES_POR_PAGINA, TabComprobantes
 _PREFIJO = "PAG"
 
 
-def _borrador(conn, indice: int) -> None:
-    data = {field: "" for field in repo.INVOICE_FIELDS}
+class ClienteListado(Protocol):
+    """``TestClient`` plus the profile connection the ``api`` fixture attaches."""
+
+    conn: sqlite3.Connection
+
+    def get(self, url: str) -> Response: ...
+
+
+def _borrador(conn: sqlite3.Connection, indice: int) -> None:
+    data: dict[str, object] = {field: "" for field in repo.INVOICE_FIELDS}
     data.update(
         emisor_id=None,
         client_id=None,
@@ -40,12 +53,12 @@ def _borrador(conn, indice: int) -> None:
         )
 
 
-def _sembrar(conn, cantidad: int) -> None:
+def _sembrar(conn: sqlite3.Connection, cantidad: int) -> None:
     for indice in range(cantidad):
         _borrador(conn, indice)
 
 
-def test_una_pagina_exacta_no_muestra_navegacion(api):
+def test_una_pagina_exacta_no_muestra_navegacion(api: ClienteListado) -> None:
     _sembrar(api.conn, COMPROBANTES_POR_PAGINA)
 
     pagina = api.get("/comprobantes")
@@ -57,7 +70,7 @@ def test_una_pagina_exacta_no_muestra_navegacion(api):
     assert "Página" not in pagina.text
 
 
-def test_la_segunda_pagina_muestra_los_mas_viejos(api):
+def test_la_segunda_pagina_muestra_los_mas_viejos(api: ClienteListado) -> None:
     _sembrar(api.conn, COMPROBANTES_POR_PAGINA + 1)
     mas_nuevo = f"{_PREFIJO}-{COMPROBANTES_POR_PAGINA:02d}"
     mas_viejo = f"{_PREFIJO}-00"
@@ -84,7 +97,7 @@ def test_la_segunda_pagina_muestra_los_mas_viejos(api):
     assert segunda.text.count("<tr>") == 2
 
 
-def test_la_paginacion_conserva_la_solapa(api):
+def test_la_paginacion_conserva_la_solapa(api: ClienteListado) -> None:
     _sembrar(api.conn, COMPROBANTES_POR_PAGINA + 1)
 
     borradores = api.get(f"/comprobantes?estado={TabComprobantes.BORRADORES}")
@@ -111,7 +124,7 @@ def test_la_paginacion_conserva_la_solapa(api):
     assert 'rel="prev"' not in autorizadas.text
 
 
-def test_pagina_invalida_o_de_mas_no_esconde_el_listado(api):
+def test_pagina_invalida_o_de_mas_no_esconde_el_listado(api: ClienteListado) -> None:
     _sembrar(api.conn, COMPROBANTES_POR_PAGINA + 1)
     mas_nuevo = f"{_PREFIJO}-{COMPROBANTES_POR_PAGINA:02d}"
     mas_viejo = f"{_PREFIJO}-00"
@@ -129,3 +142,21 @@ def test_pagina_invalida_o_de_mas_no_esconde_el_listado(api):
     assert "Página 2 de 2" in de_mas.text
     assert 'href="/comprobantes?estado=borradores" rel="prev"' in de_mas.text
     assert 'rel="next"' not in de_mas.text
+
+
+def test_pagina_con_demasiados_digitos_muestra_la_ultima(
+    api: ClienteListado,
+) -> None:
+    _sembrar(api.conn, COMPROBANTES_POR_PAGINA + 1)
+    mas_nuevo = f"{_PREFIJO}-{COMPROBANTES_POR_PAGINA:02d}"
+    mas_viejo = f"{_PREFIJO}-00"
+    # One digit past Python's default int() conversion limit.
+    enorme = "9" * (sys.get_int_max_str_digits() + 1)
+
+    pagina = api.get(f"/comprobantes?page={enorme}")
+    assert pagina.status_code == 200
+    assert mas_viejo in pagina.text
+    assert mas_nuevo not in pagina.text
+    assert "Página 2 de 2" in pagina.text
+    assert 'href="/comprobantes?estado=todas" rel="prev"' in pagina.text
+    assert 'rel="next"' not in pagina.text
