@@ -21,6 +21,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from ..orden_pago import RutaOrdenPago
 from ..setup import SetupState, SetupStateProvider, is_ready
+from ..web.constants import Pagina
 
 # Destino del onboarding. Query opcional para diagnóstico.
 _SETUP_REDIRECT = "/setup"
@@ -49,8 +50,9 @@ def is_setup_exempt(method: str, path: str) -> bool:
     if path.startswith("/ui/clientes"):
         return True
     # Diagnóstico: justamente explica qué falta; los chequeos de ARCA se
-    # cortan solos si el perfil no está listo.
-    if path == "/diagnostico":
+    # cortan solos si el perfil no está listo. La búsqueda de versión
+    # vive en la misma página y tampoco depende del setup.
+    if path in (Pagina.DIAGNOSTICO, Pagina.ACTUALIZACION):
         return True
     # Seed backup status / manual trigger: no depende de ARCA.
     if path == "/backup" or path.startswith("/backup/"):

@@ -120,7 +120,11 @@ body {
 .num:not(th) { font-family: var(--fuente-mono); }
 a { color: var(--acento); font-weight: 550; }
 
-main { max-width: 980px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
+main { max-width: 980px; margin: 0 auto; padding: 1.75rem 1.25rem 2rem; }
+.pie-app {
+  max-width: 980px; margin: 0 auto; padding: 0 1.25rem 1.5rem;
+  color: var(--tinta-suave); font-size: .78rem;
+}
 @media (max-width: 640px) {
   main { padding-top: 1rem; }
   .oculta-movil { display: none; }
@@ -292,14 +296,15 @@ button.pildora-env:focus-visible {
 }
 
 /* ---- botones: primario (por defecto) y secundario ---- */
-button {
+button, a.boton {
+  display: inline-block; text-decoration: none; text-align: center;
   padding: .65rem 1.6rem; border: 0; border-radius: 8px; font: inherit;
   font-weight: 650; background: var(--acento); color: var(--sobre-acento);
   cursor: pointer; margin-top: 1.2rem; box-shadow: var(--sombra-boton);
   transition: background .1s, transform .05s;
 }
-button:hover { background: var(--acento-hover); }
-button:active { transform: translateY(1px); }
+button:hover, a.boton:hover { background: var(--acento-hover); }
+button:active, a.boton:active { transform: translateY(1px); }
 button:disabled, button:disabled:hover {
   background: var(--neutro-fondo); color: var(--tinta-suave);
   box-shadow: none; cursor: not-allowed; transform: none;
@@ -518,6 +523,7 @@ table.diagnostico td:nth-child(2) { width: 1%; white-space: nowrap; }
 table.diagnostico .accion { margin-top: .35rem; font-size: .92rem; }
 table.diagnostico .accion form { display: inline; }
 .acciones-arca { margin: 1rem 0 0; }
+.acciones-arca a.boton { margin-top: 0; }
 
 /* ---- comprobantes: resumen del año ---- */
 .resumen-anio {

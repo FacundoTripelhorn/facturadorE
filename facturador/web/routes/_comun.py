@@ -19,6 +19,7 @@ from ...api.csrf import (
     CsrfRejected,
     csrf_token_for_request,
 )
+from ...app_version import installed_version
 from ...arca.events import load_events
 from ...constants import (
     MONEDA_DISPLAY,
@@ -62,6 +63,11 @@ def _csrf_en_contexto(request: Request) -> dict[str, object]:
     return {"csrf_token": csrf_token_for_request(request)}
 
 
+def _version_en_contexto(request: Request) -> dict[str, object]:
+    """Installed version for the footer. Does not call GitHub."""
+    return {"installed_version": installed_version()}
+
+
 def _avisos_arca_en_contexto(request: Request) -> dict[str, object]:
     """Avisos de ARCA (``FEXEvents``) vigentes: los no leídos van al banner de
     toda la UI; todos, al desplegable del header."""
@@ -78,6 +84,7 @@ templates = Jinja2Templates(
         _ambiente_en_contexto,
         _csrf_en_contexto,
         _avisos_arca_en_contexto,
+        _version_en_contexto,
     ],
 )
 
