@@ -292,18 +292,20 @@ button.pildora-env:focus-visible {
 }
 
 /* ---- botones: primario (por defecto) y secundario ---- */
-button {
+button, a.boton {
+  display: inline-block; text-decoration: none; text-align: center;
   padding: .65rem 1.6rem; border: 0; border-radius: 8px; font: inherit;
   font-weight: 650; background: var(--acento); color: var(--sobre-acento);
   cursor: pointer; margin-top: 1.2rem; box-shadow: var(--sombra-boton);
   transition: background .1s, transform .05s;
 }
-button:hover { background: var(--acento-hover); }
-button:active { transform: translateY(1px); }
+button:hover, a.boton:hover { background: var(--acento-hover); }
+button:active, a.boton:active { transform: translateY(1px); }
 button:disabled, button:disabled:hover {
   background: var(--neutro-fondo); color: var(--tinta-suave);
   box-shadow: none; cursor: not-allowed; transform: none;
 }
+.acciones-arca a.boton { margin-top: 0; }
 button.secundario {
   background: var(--superficie); color: var(--tinta-suave);
   border: 1px solid var(--borde); margin: 0; padding: .3rem .85rem;
