@@ -48,6 +48,8 @@ _RATE_LIMIT_REMAINING = "x-ratelimit-remaining"
 _RATE_LIMIT_EXHAUSTED = "0"
 # Substring of GitHub's rate-limit error message.
 _RATE_LIMIT_TEXT = "rate limit"
+# Key of the error text in a GitHub API error body.
+_ERROR_MESSAGE_KEY = "message"
 _DATE_DISPLAY = "%d/%m/%Y"
 
 
@@ -168,7 +170,7 @@ def _error_message(response: httpx.Response) -> str:
         return ""
     if not isinstance(data, dict):
         return ""
-    message = data.get("message")
+    message = data.get(_ERROR_MESSAGE_KEY)
     if isinstance(message, str):
         return message
     return ""
