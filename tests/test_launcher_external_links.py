@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from facturador.launcher import UiEndReason, open_app_ui
 from facturador.launcher.window import WebviewSetting
 
 
-def test_open_app_ui_abre_links_externos_en_el_navegador():
+def test_open_app_ui_abre_links_externos_en_el_navegador() -> None:
     """``target="_blank"`` must leave the pywebview window.
 
     The existing downloads fake only lists ``ALLOW_DOWNLOADS``. This one
@@ -23,7 +25,9 @@ def test_open_app_ui_abre_links_externos_en_el_navegador():
         def __init__(self) -> None:
             self.settings = settings
 
-        def create_window(self, title, url=None, **_kwargs):
+        def create_window(
+            self, title: str, url: str | None = None, **_kwargs: object
+        ) -> object:
             visto_al_crear.append(
                 (
                     bool(settings[WebviewSetting.ALLOW_DOWNLOADS]),
@@ -32,7 +36,12 @@ def test_open_app_ui_abre_links_externos_en_el_navegador():
             )
             return object()
 
-        def start(self, func=None, args=None, **_kwargs):
+        def start(
+            self,
+            func: Callable[..., object] | None = None,
+            args: object = None,
+            **_kwargs: object,
+        ) -> None:
             return None
 
     result = open_app_ui(

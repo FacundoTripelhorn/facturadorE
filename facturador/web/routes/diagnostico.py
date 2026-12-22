@@ -52,7 +52,9 @@ def _page(
 
 
 @router.get(Pagina.DIAGNOSTICO, response_class=HTMLResponse)
-def diagnostico(request: Request, service: ServiceDep, arca: bool = False):
+def diagnostico(
+    request: Request, service: ServiceDep, arca: bool = False
+) -> HTMLResponse:
     """¿Se puede emitir con este perfil? Los chequeos locales corren siempre;
     los de ARCA solo con ``?arca=1`` (botón), porque pueden tardar.
     Esta página no consulta GitHub."""
@@ -60,7 +62,7 @@ def diagnostico(request: Request, service: ServiceDep, arca: bool = False):
 
 
 @router.get(Pagina.ACTUALIZACION, response_class=HTMLResponse)
-def actualizacion(request: Request, service: ServiceDep):
+def actualizacion(request: Request, service: ServiceDep) -> HTMLResponse:
     """Busca una versión publicada. Solo corre cuando el usuario lo pide.
 
     HTMX reemplaza el bloque de resultado; sin JS, la misma ruta vuelve a

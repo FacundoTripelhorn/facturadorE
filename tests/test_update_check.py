@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 
 from facturador.api.setup_guard import is_setup_exempt
 from facturador.app_version import DEV_VERSION, installed_version
@@ -73,7 +75,7 @@ def _check(
     return check_update(http=httpx.Client(transport=transport))
 
 
-def _htmx(api, path: str):
+def _htmx(api: TestClient, path: str) -> httpx.Response:
     return api.get(path, headers={HEADER_HTMX: HTMX_REQUEST})
 
 
@@ -86,7 +88,7 @@ def _stub_github(
     )
 
 
-def test_cliente_timeout_corto_sin_redirects_ni_reintentos():
+def test_cliente_timeout_corto_sin_redirects_ni_reintentos() -> None:
     client = github_client()
     try:
         assert client.follow_redirects is False
@@ -97,12 +99,12 @@ def test_cliente_timeout_corto_sin_redirects_ni_reintentos():
         client.close()
 
 
-def test_fuera_del_exe_es_dev(monkeypatch: pytest.MonkeyPatch):
+def test_fuera_del_exe_es_dev(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("facturador.app_version.build_version", lambda: None)
     assert installed_version() == DEV_VERSION
 
 
-def test_tag_del_exe(monkeypatch: pytest.MonkeyPatch):
+def test_tag_del_exe(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("facturador.app_version.build_version", lambda: "v0.4.0")
     assert installed_version() == "v0.4.0"
 
@@ -110,7 +112,7 @@ def test_tag_del_exe(monkeypatch: pytest.MonkeyPatch):
 @pytest.mark.parametrize("installed", [DEV_VERSION, "dev-ee54723", "dev-ABC"])
 def test_build_de_desarrollo_muestra_el_release_sin_comparar(
     installed: str, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     calls: list[str] = []
     result = _check(
         installed,
@@ -127,7 +129,7 @@ def test_build_de_desarrollo_muestra_el_release_sin_comparar(
 
 def test_version_mas_nueva_trae_fecha_y_url_sin_notas(
     monkeypatch: pytest.MonkeyPatch,
-):
+) -> None:
     result = _check(_INSTALADA_VIEJA, monkeypatch, _transport(payload=_release()))
     assert result.status is UpdateStatus.UPDATE_AVAILABLE
     assert result.installed == _INSTALADA_VIEJA
@@ -143,7 +145,7 @@ def test_version_mas_nueva_trae_fecha_y_url_sin_notas(
     assert not hasattr(result.published, "notes")
 
 
-def test_comparacion_numerica_no_lexicografica(monkeypatch: pytest.MonkeyPatch):
+def test_comparacion_numerica_no_lexicografica(monkeypatch: pytest.MonkeyPatch) -> None:
     result = _check(
         "v1.2.9",
         monkeypatch,
@@ -155,7 +157,7 @@ def test_comparacion_numerica_no_lexicografica(monkeypatch: pytest.MonkeyPatch):
 @pytest.mark.parametrize("installed", ["v0.5.0", "v0.6.0", "v1.0.0"])
 def test_al_dia_cuando_no_hay_una_mas_nueva(
     installed: str, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     result = _check(installed, monkeypatch, _transport(payload=_release()))
     assert result.status is UpdateStatus.UP_TO_DATE
     assert result.published is not None
@@ -168,7 +170,7 @@ def test_al_dia_cuando_no_hay_una_mas_nueva(
 )
 def test_version_instalada_no_comparable_igual_consulta(
     installed: str, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     calls: list[str] = []
     result = _check(
         installed,
@@ -186,7 +188,7 @@ def test_version_instalada_no_comparable_igual_consulta(
 )
 def test_sin_conexion_un_solo_intento(
     error: Exception, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     calls: list[str] = []
     result = _check(
         _INSTALADA_VIEJA,
@@ -198,7 +200,7 @@ def test_sin_conexion_un_solo_intento(
     assert result.published is None
 
 
-def test_limite_por_header_o_por_429(monkeypatch: pytest.MonkeyPatch):
+def test_limite_por_header_o_por_429(monkeypatch: pytest.MonkeyPatch) -> None:
     por_header = _check(
         _INSTALADA_VIEJA,
         monkeypatch,
@@ -236,7 +238,7 @@ def test_limite_por_header_o_por_429(monkeypatch: pytest.MonkeyPatch):
 )
 def test_respuesta_inesperada_no_usa_la_url(
     status: int, payload: object, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     def _handler(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(status, json=payload)
 
@@ -245,7 +247,7 @@ def test_respuesta_inesperada_no_usa_la_url(
     assert result.published is None
 
 
-def test_json_invalido_es_respuesta_inesperada(monkeypatch: pytest.MonkeyPatch):
+def test_json_invalido_es_respuesta_inesperada(monkeypatch: pytest.MonkeyPatch) -> None:
     def _handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, content=b"no-json")
 
@@ -256,7 +258,9 @@ def test_json_invalido_es_respuesta_inesperada(monkeypatch: pytest.MonkeyPatch):
 # --- página ---
 
 
-def test_la_pagina_no_consulta_github(api, monkeypatch: pytest.MonkeyPatch):
+def test_la_pagina_no_consulta_github(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     def _boom() -> None:
         raise AssertionError("GitHub")
 
@@ -283,7 +287,9 @@ def test_la_pagina_no_consulta_github(api, monkeypatch: pytest.MonkeyPatch):
     assert "github.com" not in text
 
 
-def test_pie_muestra_dev_con_sha(api, monkeypatch: pytest.MonkeyPatch):
+def test_pie_muestra_dev_con_sha(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "facturador.web.routes._comun.installed_version", lambda: "dev-ee54723"
     )
@@ -292,7 +298,9 @@ def test_pie_muestra_dev_con_sha(api, monkeypatch: pytest.MonkeyPatch):
     assert 'class="pie-app"' in text
 
 
-def test_boton_en_dev_muestra_el_release(api, monkeypatch: pytest.MonkeyPatch):
+def test_boton_en_dev_muestra_el_release(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "facturador.update_check.installed_version", lambda: DEV_VERSION
     )
@@ -309,8 +317,8 @@ def test_boton_en_dev_muestra_el_release(api, monkeypatch: pytest.MonkeyPatch):
 
 
 def test_boton_con_version_vieja_muestra_el_release(
-    api, monkeypatch: pytest.MonkeyPatch
-):
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "facturador.update_check.installed_version", lambda: _INSTALADA_VIEJA
     )
@@ -328,7 +336,7 @@ def test_boton_con_version_vieja_muestra_el_release(
     assert _NOTAS not in text
 
 
-def test_boton_al_dia(api, monkeypatch: pytest.MonkeyPatch):
+def test_boton_al_dia(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("facturador.update_check.installed_version", lambda: _TAG)
     _stub_github(monkeypatch, _transport(payload=_release()))
     text = _htmx(api, Pagina.ACTUALIZACION).text
@@ -339,8 +347,8 @@ def test_boton_al_dia(api, monkeypatch: pytest.MonkeyPatch):
 
 
 def test_sin_internet_el_parcial_es_200_y_la_pagina_sigue(
-    api, monkeypatch: pytest.MonkeyPatch
-):
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "facturador.update_check.installed_version", lambda: _INSTALADA_VIEJA
     )
@@ -354,7 +362,9 @@ def test_sin_internet_el_parcial_es_200_y_la_pagina_sigue(
     assert "Buscar actualizaciones" in pagina.text
 
 
-def test_url_ajena_no_se_muestra(api, monkeypatch: pytest.MonkeyPatch):
+def test_url_ajena_no_se_muestra(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "facturador.update_check.installed_version", lambda: _INSTALADA_VIEJA
     )
@@ -369,7 +379,7 @@ def test_url_ajena_no_se_muestra(api, monkeypatch: pytest.MonkeyPatch):
     assert "Ver la versión nueva" not in text
 
 
-def test_limite_en_la_pagina(api, monkeypatch: pytest.MonkeyPatch):
+def test_limite_en_la_pagina(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "facturador.update_check.installed_version", lambda: _INSTALADA_VIEJA
     )
@@ -379,7 +389,9 @@ def test_limite_en_la_pagina(api, monkeypatch: pytest.MonkeyPatch):
     assert _SECRETO not in text
 
 
-def test_sin_htmx_la_pagina_entera_sigue_en_pie(api, monkeypatch: pytest.MonkeyPatch):
+def test_sin_htmx_la_pagina_entera_sigue_en_pie(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "facturador.update_check.installed_version", lambda: DEV_VERSION
     )
@@ -392,7 +404,9 @@ def test_sin_htmx_la_pagina_entera_sigue_en_pie(api, monkeypatch: pytest.MonkeyP
     assert _TAG in response.text
 
 
-def test_sin_setup_no_redirige_y_explica(tmp_path, monkeypatch: pytest.MonkeyPatch):
+def test_sin_setup_no_redirige_y_explica(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "facturador.update_check.installed_version", lambda: DEV_VERSION
     )
