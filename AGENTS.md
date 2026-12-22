@@ -23,7 +23,8 @@ Here `just build` builds the Docker image, and `just test` needs `age` and
   clients), `repo` (SQLite), `pdf`. `launcher` supervises the backend process;
   `profile` resolves the per-environment data paths. Detail: `docs/design.md`.
 - **External systems:** ARCA WSAA and WSFEX (only through `facturador/arca/`),
-  S3 for the encrypted seed backup (`s3_seed.py`), the `age` binary (backups).
+  S3 for the encrypted seed backup (`s3_seed.py`), the `age` binary (backups),
+  GitHub Releases (only when Diagnóstico asks, `facturador/update_check.py`).
 - **Invariants.** Do not regress these without a design change in
   `docs/design.md`:
   - Localhost only: bind `127.0.0.1`; Docker publishes only `127.0.0.1:PORT`.

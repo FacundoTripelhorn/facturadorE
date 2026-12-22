@@ -1,0 +1,39 @@
+<div class="resultado-actualizacion">
+  <dl class="revisar-grid">
+    <div>
+      <dt>Versión instalada</dt>
+      <dd>{{ update.installed }}</dd>
+    </div>
+    {% if update.published %}
+    <div>
+      <dt>Última publicada</dt>
+      <dd>{{ update.published.tag }} · {{ update.published.published_on }}</dd>
+    </div>
+    {% endif %}
+  </dl>
+
+  {% if update.status == UpdateStatus.DEVELOPMENT %}
+  <div class="panel neutro"><div>Versión de desarrollo.</div></div>
+  {% elif update.status == UpdateStatus.UP_TO_DATE %}
+  <div class="panel ok"><div>Tenés la última versión.</div></div>
+  {% elif update.status == UpdateStatus.UPDATE_AVAILABLE %}
+  <div class="panel aviso"><div><strong>Hay una versión nueva.</strong></div></div>
+  {% elif update.status == UpdateStatus.OFFLINE %}
+  <div class="panel error"><div>No hay conexión para consultar GitHub.</div></div>
+  {% elif update.status == UpdateStatus.RATE_LIMITED %}
+  <div class="panel aviso"><div>GitHub limitó las consultas. Probá más tarde.</div></div>
+  {% elif update.status == UpdateStatus.NOT_COMPARABLE %}
+  <div class="panel error"><div>La versión instalada no se puede comparar.</div></div>
+  {% else %}
+  <div class="panel error"><div>GitHub respondió algo inesperado.</div></div>
+  {% endif %}
+
+  {% if update.published and update.status in (
+        UpdateStatus.UPDATE_AVAILABLE, UpdateStatus.DEVELOPMENT,
+        UpdateStatus.NOT_COMPARABLE) %}
+  <div class="acciones-arca">
+    <a class="boton" href="{{ update.published.url }}" target="_blank"
+       rel="noopener noreferrer">Ver la versión nueva</a>
+  </div>
+  {% endif %}
+</div>
