@@ -2,14 +2,15 @@
 badge, estados que muestra la pantalla de backups y claves de los
 avisos/errores que viajan en la URL.
 
-Son StrEnum: cada miembro ES su texto, así que entra igual en un
+Los StrEnum: cada miembro ES su texto, así que entra igual en un
 f-string de URL, en una plantilla o como clave de un dict que después se
-consulta con el string que llega en el query param.
+consulta con el string que llega en el query param. Los tamaños de
+página del listado son IntEnum: el valor ES el número.
 """
 
 from __future__ import annotations
 
-from enum import Enum, StrEnum
+from enum import Enum, IntEnum, StrEnum
 
 
 class Pagina(StrEnum):
@@ -189,6 +190,30 @@ class TabComprobantes(StrEnum):
             return cls(valor)
         except ValueError:
             return cls.TODAS
+
+
+class TamanoPaginaComprobantes(IntEnum):
+    """Tamaños de página del listado HTML de ``/comprobantes``.
+
+    ``GET /invoices`` tiene su propio ``limit`` (lo elige el cliente). Acá
+    solo valen estos tres; cualquier otro valor vuelve a ``DIEZ``.
+    """
+
+    DIEZ = 10
+    VEINTICINCO = 25
+    CINCUENTA = 50
+
+
+# Tamaño cuando el query no pide uno, o pide uno que no está en el enum.
+TAMANO_PAGINA_COMPROBANTES = TamanoPaginaComprobantes.DIEZ
+
+
+class ClaveComprobantes(StrEnum):
+    """Claves del query string de ``/comprobantes`` que arma el listado."""
+
+    ESTADO = "estado"
+    PAGINA = "page"
+    LIMITE = "limit"
 
 
 class AvisoSetup(StrEnum):
