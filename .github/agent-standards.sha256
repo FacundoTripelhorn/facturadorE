@@ -1,0 +1,10 @@
+# Written by standards-sync: the shared copies it manages and the sha256 of their text.
+# Do not edit it, except to remove the line of an obsolete copy you keep as your own file.
+0c7a3098702e606ad9c15215909866ad8211c9f3d9fb350b42c03b848795b2ea  .github/pull_request_template.md
+edbecba89fe636e7a9bdddd43f0a50b57db9e383af4a6a649e2bd4f038565228  docs/agent/rules/ci.md
+3b493f8e587ccdbe01a3139dc920f520f7a88853869466ad0fd468db5c0a5e80  docs/agent/rules/code.md
+74ba7787c2bcb1bf8e9e63be97335817b1262b98d54b3210ca55d0007600f67a  docs/agent/rules/dependencies.md
+eefd7e9531c1528c16d79cb3542a2ad42a11ef9b22c013dfb2c6a74aeaf5cad2  docs/agent/rules/docs.md
+88f0a3c3f5e338353a6f57f20a3544aea1252f16980ea17f1b2f11db1107c33c  docs/agent/rules/security.md
+8f23603d9a8f2d2b70ee6998b697d3f2db7a1b1b1781bc6142832315093b5ffe  docs/agent/rules/thresholds.md
+68d8c076672df40871dab41d83e34474e9914e62a67427b3af31245af7317c19  docs/agent/rules/workflow.md
