@@ -56,13 +56,13 @@ def _banned_hits(path: str, source: str) -> list[str]:
 
 
 @pytest.mark.parametrize("source", UPPER_IMPORTS)
-def test_lower_layer_cannot_import_upper_layers(source):
+def test_lower_layer_cannot_import_upper_layers(source: str) -> None:
     path = "facturador/probe.py"
     assert BANNED_RULE in _banned_hits(path, f"{source}\n")
 
 
 @pytest.mark.parametrize("path", LOWER_MODULES)
-def test_import_inside_a_function_is_caught(path):
+def test_import_inside_a_function_is_caught(path: str) -> None:
     source = "def f():\n    from facturador.web import view_constants\n"
     assert BANNED_RULE in _banned_hits(path, source)
 
@@ -79,5 +79,5 @@ def test_import_inside_a_function_is_caught(path):
         ("facturador/app.py", "from .web import router\n"),
     ],
 )
-def test_upper_layers_import_what_the_arrows_allow(path, source):
+def test_upper_layers_import_what_the_arrows_allow(path: str, source: str) -> None:
     assert BANNED_RULE not in _banned_hits(path, source)
