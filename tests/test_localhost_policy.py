@@ -19,8 +19,8 @@ from facturador.api.localhost_policy import (
 )
 from facturador.arca.wsfex import WsfexClient
 from facturador.constants import DEFAULT_PORT
-from tests.arca_fake import FakeWsaa
 from tests.conftest import seed_params, seed_settings
+from tests.support.arca_fake import FakeWsaa
 
 _CLIENTE = {
     "razon_social": "LOOPBACK OK S.A.",

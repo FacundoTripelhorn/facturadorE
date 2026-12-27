@@ -2005,13 +2005,13 @@ def test_no_hot_switch_en_api_de_pedido(tmp_path, test_cert_and_key, monkeypatch
         read_change_environment_request,
     )
     from facturador.profile import EnvironmentProfile
-    from tests.arca_fake import FakeArca, FakeWsaa
     from tests.conftest import (
         install_test_cert_pair,
         seed_params,
         seed_settings,
         with_csrf,
     )
+    from tests.support.arca_fake import FakeArca, FakeWsaa
 
     monkeypatch.setenv(LAUNCHER_SUPERVISED_ENV, LAUNCHER_SUPERVISED_VALUE)
     profile = EnvironmentProfile.for_testing(

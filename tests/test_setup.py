@@ -31,7 +31,6 @@ from facturador.setup import (
     reconcile_setup_state,
     save_setup_state,
 )
-from tests.arca_fake import FakeArca, FakeWsaa
 from tests.conftest import (
     EMISOR_PRUEBA,
     install_test_cert_pair,
@@ -39,6 +38,7 @@ from tests.conftest import (
     seed_settings,
     with_csrf,
 )
+from tests.support.arca_fake import FakeArca, FakeWsaa
 from tests.test_certs import OTHER_CUIT, VALID_CUIT, _build_pair
 
 _CLIENTE_FORM = {

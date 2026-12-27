@@ -366,7 +366,7 @@ Estructura del código:
 facturador/
   arca/         # clientes WSAA (auth CMS) y WSFEX (SOAP)
   api/          # routers FastAPI de la API JSON
-  web/          # frontend Jinja2 + HTMX
+  web/          # frontend Jinja2 + HTMX (routes/: un módulo por pantalla)
   pdf/          # render del comprobante + QR RG 4892
   repo/         # acceso a datos (SQLite)
   launcher/     # chooser Homologación/Producción + supervisor de proceso
@@ -391,7 +391,7 @@ packaging/      # ícono, entrada de PyInstaller, smoke de CI compartido
   windows/      # build del exe (PyInstaller) e instalador
   macos/        # build de FacturadorE.app (PyInstaller) y el .dmg
 scripts/        # diagnóstico, flujo de homologación y launchers Docker
-tests/          # pytest (incluye ARCA falso en tests/arca_fake.py)
+tests/          # pytest (incluye ARCA falso en tests/support/arca_fake.py)
 docs/
   design.md             # diseño, decisiones y contexto de dominio
   adr/                  # decisiones de arquitectura (perfiles de ambiente)

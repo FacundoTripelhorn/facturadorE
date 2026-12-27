@@ -15,8 +15,8 @@ from facturador.arca.wscdc import (
     WscdcError,
 )
 from facturador.constants import CBTE_MODO_CAE, CBTE_TIPO_FACTURA_E, TIPO_DOC_CUIT
-from tests.arca_fake import FakeWsaa
 from tests.conftest import TEST_CUIT
+from tests.support.arca_fake import FakeWsaa
 
 
 @pytest.fixture

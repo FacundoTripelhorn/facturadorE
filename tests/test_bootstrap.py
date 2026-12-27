@@ -19,7 +19,7 @@ from facturador.arca.wsfex import WsfexClient
 from facturador.config import Config
 from facturador.constants import WSAA_URLS, WSFEX_URLS, ArcaEnvironment
 from facturador.profile import EnvironmentProfile, ProfileError
-from tests.arca_fake import FakeArca, FakeWsaa
+from tests.support.arca_fake import FakeArca, FakeWsaa
 
 
 def _app_para(environment: ArcaEnvironment, tmp_path):

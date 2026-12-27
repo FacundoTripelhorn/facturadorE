@@ -25,10 +25,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
 
-from .. import repo
-from ..api.csrf import enforce_csrf
-from ..api.deps import ServiceDep
-from ..orden_pago import (
+from ... import repo
+from ...api.csrf import enforce_csrf
+from ...api.deps import ServiceDep
+from ...orden_pago import (
     MAX_PDF_BYTES,
     PdfSubido,
     RutaOrdenPago,
@@ -36,14 +36,14 @@ from ..orden_pago import (
     identidad_cliente,
     identidad_receptor,
 )
-from ..service import (
+from ...service import (
     MAX_FACTURAS_ORDEN_PAGO,
     ConflictError,
     DomainError,
     NotFoundError,
     ServiceError,
 )
-from .routes import templates
+from ._comun import templates
 
 router = APIRouter(
     include_in_schema=False,

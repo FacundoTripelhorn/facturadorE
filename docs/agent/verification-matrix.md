@@ -84,7 +84,7 @@ WSAA/WSFEX is exercised in-process:
 
 | Piece | Location | Role |
 |-------|----------|------|
-| WSFEX simulator | `tests/arca_fake.py` (`FakeArca`, `FakeWsaa`) | Stateful fake: numbering, authorize, param tables, failure modes |
+| WSFEX simulator | `tests/support/arca_fake.py` (`FakeArca`, `FakeWsaa`) | Stateful fake: numbering, authorize, param tables, failure modes |
 | Shared fixtures | `tests/conftest.py` | Self-signed test cert, `TestClient`, `httpx.MockTransport(arca.handler)` |
 | Injected clients | `WsfexClient(..., wsaa=FakeWsaa(), http=MockTransport(...))` | Keeps `facturador/arca/` code paths real without outbound HTTPS |
 

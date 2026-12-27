@@ -105,7 +105,7 @@ isolated from HTTP concerns.
 flowchart LR
   subgraph presentation["Presentation"]
     API["api/*<br/>JSON + error mapping"]
-    WEB["web/*<br/>HTML partials"]
+    WEB["web/routes/*<br/>HTML handlers, one module per area"]
   end
 
   subgraph domain["Domain"]

@@ -22,7 +22,6 @@ from facturador.fiscal_identity import get_sealed_fiscal_cuit
 from facturador.profile import EnvironmentProfile
 from facturador.settings import get_active_emisor_id
 from facturador.web.numeros import formato_importe
-from tests.arca_fake import FakeWsaa
 from tests.conftest import (
     TEST_CUIT,
     install_test_cert_pair,
@@ -30,6 +29,7 @@ from tests.conftest import (
     seed_settings,
     with_csrf,
 )
+from tests.support.arca_fake import FakeWsaa
 
 CLIENTE_FORM = {
     "razon_social": "CLIENTE URUGUAY S.A.",
@@ -275,8 +275,8 @@ def test_constatacion_html_outage_es_503_operador(test_config, test_profile, arc
     from facturador.arca.wsaa import SERVICE_WSCDC
     from facturador.arca.wscdc import WscdcClient
     from facturador.arca.wsfex import WsfexClient
-    from tests.arca_fake import FakeWsaa
     from tests.conftest import seed_params, seed_settings
+    from tests.support.arca_fake import FakeWsaa
 
     def html_502(request: httpx.Request) -> httpx.Response:
         soap = request.headers.get("SOAPAction", "")

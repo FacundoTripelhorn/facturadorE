@@ -62,7 +62,7 @@ flowchart TB
 
   subgraph tests_pkg["Tests"]
     CONF["tests/conftest.py<br/>fixtures, cert recipe, seed_params"]
-    FAKE["tests/arca_fake.py<br/>in-process WSFEX simulator"]
+    FAKE["tests/support/arca_fake.py<br/>in-process WSFEX simulator"]
     TAPI["tests/test_api.py"]
     TWEB["tests/test_web.py"]
     TWAA["tests/test_wsaa.py"]
@@ -161,7 +161,7 @@ OpenAPI is served by FastAPI at `/docs` when the app is running.
 | Domain rules & checklist | `docs/design.md` §1–2 |
 | Distilled ARCA KB skill (portable) | [`skills/arca-kb/`](../../skills/arca-kb/) — endpoints, TA, methods, observed errors, gotchas, redacted captures |
 | Gap vs error (WSFEX 1521) | [`docs/wsfex-gap-vs-error.md`](../wsfex-gap-vs-error.md) |
-| In-process fake (no network) | `tests/arca_fake.py` |
+| In-process fake (no network) | `tests/support/arca_fake.py` |
 | WSAA unit tests | `tests/test_wsaa.py` |
 | WSFEX unit tests | `tests/test_wsfex.py` |
 | Manual homologación checks (local only) | `scripts/get_ta.py`, `scripts/check_wsfex.py`, `scripts/authorize_homo.py` |
@@ -172,7 +172,7 @@ OpenAPI is served by FastAPI at `/docs` when the app is running.
 
 | What | Where |
 |------|-------|
-| All HTML routes (thin handlers), one module per area | `facturador/web/routes/` (`emitir`, `facturas`, `constatacion`, `comprobantes`, `clientes`, `setup`, `diagnostico`, `configuracion`, `emisores`, `backups`, `avisos_arca`, `ambiente`) |
+| All HTML routes (thin handlers), one module per area | `facturador/web/routes/` (`emitir`, `facturas`, `constatacion`, `comprobantes`, `clientes`, `setup`, `diagnostico`, `configuracion`, `emisores`, `backups`, `avisos_arca`, `ambiente`, `orden_pago`) |
 | Shared HTML plumbing: Jinja templates, filters, CSRF rejection page, cross-area helpers | `facturador/web/routes/_comun.py` |
 | UI constants (badges, notice keys) | `facturador/web/constants.py` |
 | Page templates | `facturador/web/templates/` |
@@ -182,7 +182,7 @@ OpenAPI is served by FastAPI at `/docs` when the app is running.
 | Clients page | `clients.html` |
 | Settings page: four tabs chosen by `?tab=` (`TabConfiguracion`: emisores, backup, maquinas, s3; unknown or missing falls back to emisores; each action redirects back to its tab with `url_configuracion`) | `configuracion.html` (shell and tab bar), `_configuracion_emisores.html`, `_configuracion_backup.html`, `_configuracion_maquinas.html`, `_configuracion_s3.html`, `tests/test_web_configuracion_tabs.py` |
 | Invoice list (`?page=`, `?limit=` 10/25/50 with 10 default, keeps the `estado` tab) | `facturador/web/routes/comprobantes.py`, `comprobantes.html`, `_listado.html`, `tests/test_web_comprobantes.py` |
-| Orden de pago del banco (menú Orden de pago → elegir cliente → tildar sus autorizadas → une Facturas E + invoices de la recaudadora con pypdf; nada subido se guarda) | `facturador/orden_pago.py` (nombres, normalización, unión), `InvoiceService.*orden_pago*` en `facturador/service.py`, `facturador/web/orden_pago.py` (pantalla `/orden-de-pago/nueva` y resultado), `facturador/api/upload_limit.py` (tope 413 + sin spool a disco), `orden_pago_nueva.html` (cliente + facturas), `orden_pago.html` (resultado), `_descarga_pdf.html` (también para `<form>`), `tests/test_orden_pago.py`, `tests/test_web_orden_pago.py` |
+| Orden de pago del banco (menú Orden de pago → elegir cliente → tildar sus autorizadas → une Facturas E + invoices de la recaudadora con pypdf; nada subido se guarda) | `facturador/orden_pago.py` (nombres, normalización, unión), `InvoiceService.*orden_pago*` en `facturador/service.py`, `facturador/web/routes/orden_pago.py` (pantalla `/orden-de-pago/nueva` y resultado), `facturador/api/upload_limit.py` (tope 413 + sin spool a disco), `orden_pago_nueva.html` (cliente + facturas), `orden_pago.html` (resultado), `_descarga_pdf.html` (también para `<form>`), `tests/test_orden_pago.py`, `tests/test_web_orden_pago.py` |
 | Billing summary (Comprobantes → Resumen: authorized totals per month, client and currency, server-side SVG chart) | `facturador/resumen.py`, `facturador/web/grafico.py`, `resumen.html`, `_vistas_comprobantes.html`, `tests/test_resumen.py` |
 | Base layout | `base.html`, `home.html` |
 | Frontend tests | `tests/test_web.py` |
@@ -298,7 +298,7 @@ in-process hot-switch).
 | What | Where |
 |------|-------|
 | Shared fixtures (cert, app, fake ARCA, `seed_params`) | `tests/conftest.py` |
-| WSFEX in-process simulator | `tests/arca_fake.py` |
+| WSFEX in-process simulator | `tests/support/arca_fake.py` |
 | API contract | `tests/test_api.py` |
 | Authorize / state machine | `tests/test_authorize.py` |
 | Web / HTMX flows | `tests/test_web.py` |
@@ -310,6 +310,7 @@ in-process hot-switch).
 | Schema migrations / FK integrity | `tests/test_migrations.py` |
 | Launcher | `tests/test_launcher.py` |
 | Mappers, constants, backup | `tests/test_mappers.py`, `tests/test_constants.py`, `tests/test_backup.py` |
+| Module name guard (no repeated file names in `facturador/` except the same feature across `api/`, `repo/`, `web/routes/`; known repeats listed) | `tests/test_module_names.py` |
 
 Run from repo root: `uv run pytest`. CI mirrors lint/types/tests in `.github/workflows/ci.yml`.
 

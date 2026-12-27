@@ -38,7 +38,6 @@ from facturador.seed_backup_sync import (
 )
 from facturador.service import BACKUP_REASON_CLIENT, InvoiceService
 from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
-from tests.arca_fake import FakeArca, FakeWsaa
 from tests.conftest import (
     EMISOR_PRUEBA,
     TEST_CUIT,
@@ -46,6 +45,7 @@ from tests.conftest import (
     seed_params,
     seed_settings,
 )
+from tests.support.arca_fake import FakeArca, FakeWsaa
 
 # Shape-only age public keys (same fixtures as test_s3_seed).
 AGE_KEY_A = "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"

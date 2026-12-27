@@ -39,8 +39,8 @@ from facturador.profile import (
     ensure_profile_roots_differ,
     resolve_isolated_profiles,
 )
-from tests.arca_fake import FakeArca, FakeWsaa
 from tests.conftest import seed_params, seed_settings
+from tests.support.arca_fake import FakeArca, FakeWsaa
 
 CLIENTE_BASE = {
     "domicilio": "Av. Siempreviva 123, Montevideo",

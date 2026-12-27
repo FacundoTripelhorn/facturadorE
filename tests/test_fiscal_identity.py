@@ -26,8 +26,8 @@ from facturador.migrations import MIGRATIONS, migrate
 from facturador.profile import EnvironmentProfile
 from facturador.schemas import EmisorCreateIn, InvoiceCreate
 from facturador.service import ConflictError, InvoiceService
-from tests.arca_fake import FakeArca, FakeWsaa
 from tests.conftest import TEST_CUIT, seed_params, seed_settings
+from tests.support.arca_fake import FakeArca, FakeWsaa
 from tests.test_certs import OTHER_CUIT, VALID_CUIT, _build_pair
 
 CLIENTE = {
