@@ -12,16 +12,16 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import HTMLResponse
 
 from ... import repo
-from ...api.deps import ServiceDep
 from ...resumen import MESES, resumir
-from ..constants import (
+from ...server.deps import ServiceDep
+from ...server.pages import Pagina
+from ..grafico import grafico_por_mes
+from ..view_constants import (
     TAMANO_PAGINA_COMPROBANTES,
     ClaveComprobantes,
-    Pagina,
     TabComprobantes,
     TamanoPaginaComprobantes,
 )
-from ..grafico import grafico_por_mes
 from ._comun import (
     TAB_FILTERS,
     TAB_LABELS,

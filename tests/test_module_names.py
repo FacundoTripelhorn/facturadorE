@@ -29,7 +29,6 @@ LAYER_PACKAGES = frozenset({"api", "repo", "web/routes"})
 KNOWN_REPEATS: dict[str, frozenset[str]] = {
     "backup": frozenset({"api/backup.py", "backup.py"}),
     "clients": frozenset({"api/clients.py", "repo/clients.py"}),
-    "constants": frozenset({"constants.py", "web/constants.py"}),
     "emisores": frozenset({"repo/emisores.py", "web/routes/emisores.py"}),
     "invoices": frozenset({"api/invoices.py", "repo/invoices.py"}),
     "orden_pago": frozenset({"orden_pago.py", "web/routes/orden_pago.py"}),

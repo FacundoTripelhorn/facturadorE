@@ -27,7 +27,7 @@ from pypdf.errors import PdfReadError
 
 # Tope por archivo subido y por pedido: un invoice de la recaudadora pesa
 # decenas de KB. El parser multipart mantiene en memoria hasta este tamaño
-# (ver ``facturador.api.app``), así que lo subido no toca el disco.
+# (ver ``facturador.app``), así que lo subido no toca el disco.
 MAX_PDF_BYTES = 10 * 1024 * 1024
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
 

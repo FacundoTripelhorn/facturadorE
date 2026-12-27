@@ -11,7 +11,7 @@ from httpx import Response
 
 from facturador import repo
 from facturador.constants import ArcaEnvironment
-from facturador.web.constants import (
+from facturador.web.view_constants import (
     TAMANO_PAGINA_COMPROBANTES,
     ClaveComprobantes,
     TabComprobantes,

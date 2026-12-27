@@ -6,7 +6,7 @@ from fastapi import APIRouter
 
 from .. import repo
 from ..schemas import ClientIn, ClientOut
-from .deps import ServiceDep
+from ..server.deps import ServiceDep
 
 router = APIRouter(prefix="/clients", tags=["clients"])
 

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request
 
+from ..server.deps import ServiceDep
 from ..setup import SetupState, is_ready, reconcile_setup_state
-from .deps import ServiceDep
 
 router = APIRouter(tags=["setup"])
 

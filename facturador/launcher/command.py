@@ -15,8 +15,8 @@ from pathlib import Path
 
 from ..constants import DEFAULT_PORT, ArcaEnvironment
 from ..profile import EnvironmentProfile, ProfileError, parse_environment
+from ..runtime.switch import mark_launcher_supervised
 from .frozen import BACKEND_FLAG, is_frozen
-from .switch import mark_launcher_supervised
 
 
 @dataclass(frozen=True)

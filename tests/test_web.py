@@ -13,13 +13,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from facturador import db
-from facturador.api import create_app
-from facturador.api.localhost_policy import loopback_base_url
+from facturador.app import create_app
 from facturador.arca.wsfex import WsfexClient
 from facturador.config import Config
 from facturador.constants import ArcaEnvironment
 from facturador.fiscal_identity import get_sealed_fiscal_cuit
 from facturador.profile import EnvironmentProfile
+from facturador.server.localhost_policy import loopback_base_url
 from facturador.settings import get_active_emisor_id
 from facturador.web.numeros import formato_importe
 from tests.conftest import (
@@ -271,7 +271,7 @@ def test_constatacion_muestra_desajuste(api, arca):
 def test_constatacion_html_outage_es_503_operador(test_config, test_profile, arca):
     """Página HTML 502 de WSCDC → 503 en UI, no 500 por ParseError."""
     from facturador import db
-    from facturador.api import create_app
+    from facturador.app import create_app
     from facturador.arca.wsaa import SERVICE_WSCDC
     from facturador.arca.wscdc import WscdcClient
     from facturador.arca.wsfex import WsfexClient
@@ -1595,7 +1595,7 @@ def test_setup_retoma_paso_tras_reinicio(tmp_path, test_cert_and_key, arca):
 
 def test_cambiar_ambiente_solo_con_launcher(monkeypatch, api):
     """Sin FACTURADOR_LAUNCHER no se ofrece el botón ni se acepta el POST."""
-    from facturador.launcher.switch import LAUNCHER_SUPERVISED_ENV
+    from facturador.runtime.switch import LAUNCHER_SUPERVISED_ENV
 
     monkeypatch.delenv(LAUNCHER_SUPERVISED_ENV, raising=False)
     home = api.get("/")
@@ -1614,7 +1614,7 @@ def test_cambiar_ambiente_con_launcher_escribe_pedido_sin_hot_switch(
     monkeypatch, tmp_path, test_cert_and_key, arca
 ):
     """Con launcher: botón visible; POST pide reinicio sin mutar el ambiente."""
-    from facturador.launcher.switch import (
+    from facturador.runtime.switch import (
         LAUNCHER_SUPERVISED_ENV,
         LAUNCHER_SUPERVISED_VALUE,
         read_change_environment_request,

@@ -6,7 +6,7 @@ from fastapi import APIRouter
 
 from ..schemas import SeedBackupStateOut
 from ..seed_backup_sync import seed_backup_state_as_dict
-from .deps import ServiceDep
+from ..server.deps import ServiceDep
 
 router = APIRouter(prefix="/backup", tags=["backup"])
 

@@ -13,12 +13,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from facturador import db
-from facturador.api import create_app
-from facturador.api.localhost_policy import loopback_base_url
+from facturador.app import create_app
 from facturador.arca.wsfex import WsfexClient
 from facturador.config import Config
 from facturador.constants import WSAA_URLS, WSFEX_URLS, ArcaEnvironment
 from facturador.profile import EnvironmentProfile, ProfileError
+from facturador.server.localhost_policy import loopback_base_url
 from tests.support.arca_fake import FakeArca, FakeWsaa
 
 

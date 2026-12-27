@@ -19,9 +19,20 @@ Here `just build` builds the Docker image, and `just test` needs `age` and
 
 ## Architecture
 
-- **Modules:** `web` (UI) and `api` (JSON) → `service` → `arca` (WSAA/WSFEX
-  clients), `repo` (SQLite), `pdf`. `launcher` supervises the backend process;
-  `profile` resolves the per-environment data paths. Detail: `docs/design.md`.
+- **Modules:** `app.py` assembles FastAPI from `web` (UI) and `api` (JSON),
+  which do not import each other; both use `server` (service dependency,
+  CSRF, localhost policy, setup guard, upload limit, page routes) and call
+  `service` → `arca` (WSAA/WSFEX clients), `repo` (SQLite), `pdf`.
+  `launcher` supervises the backend process; `runtime/switch.py` carries the
+  environment change request between the UI and the launcher; `profile`
+  resolves the per-environment data paths. Detail: `docs/design.md`.
+- **Import direction:** nothing below `app`, `api`, `web`, `server` and
+  `launcher` imports them. Ruff's `banned-api` (`TID251`) enforces it, with
+  `per-file-ignores` only for those layers, the entry point, tests,
+  packaging and scripts. A lower module that needs something from above
+  returns data instead (diagnostics names a `Destino`; `web` builds the
+  link). `app_version.py` reading `launcher/frozen.py` is the one listed
+  exception.
 - **Module names:** different things get different file names inside
   `facturador/`. The same name is allowed only for the same feature in
   another layer (`api/`, `repo/`, `web/routes/`, as in `api/clients.py` and

@@ -9,7 +9,7 @@ recaudadora que pide el banco para ingresar un cobro.
 La orden se arma en dos pasos: primero el cliente y después sus facturas
 autorizadas, así que la pantalla no mezcla clientes; el backend igual lo
 valida en cada pedido. Las dos descargas son independientes. Los errores de
-las descargas salen como JSON ``{"detail": …}`` (handlers de ``api/app.py``)
+las descargas salen como JSON ``{"detail": …}`` (handlers de ``app.py``)
 para que el script de ``_descarga_pdf.html`` los muestre arriba de la
 página. Los invoices subidos se leen en memoria y se descartan: no se
 guardan en la base ni en disco.
@@ -26,8 +26,6 @@ from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
 
 from ... import repo
-from ...api.csrf import enforce_csrf
-from ...api.deps import ServiceDep
 from ...orden_pago import (
     MAX_PDF_BYTES,
     PdfSubido,
@@ -36,6 +34,8 @@ from ...orden_pago import (
     identidad_cliente,
     identidad_receptor,
 )
+from ...server.csrf import enforce_csrf
+from ...server.deps import ServiceDep
 from ...service import (
     MAX_FACTURAS_ORDEN_PAGO,
     ConflictError,

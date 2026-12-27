@@ -28,14 +28,14 @@ from typing import Any
 
 from ..constants import DEFAULT_PORT, ArcaEnvironment
 from ..profile import EnvironmentProfile
-from .command import BackendLaunchPlan, plan_backend_launch
-from .fallback_window import prompt_browser_fallback
-from .lock import LockHolder, ProfileLock, ProfileLockHeld
-from .switch import (
+from ..runtime.switch import (
     ChangeEnvironmentRequest,
     clear_change_environment_request,
     read_change_environment_request,
 )
+from .command import BackendLaunchPlan, plan_backend_launch
+from .fallback_window import prompt_browser_fallback
+from .lock import LockHolder, ProfileLock, ProfileLockHeld
 from .window import UiEndReason, UiOpenResult, app_window_title, open_app_ui
 
 DEFAULT_READINESS_TIMEOUT_S = 60.0

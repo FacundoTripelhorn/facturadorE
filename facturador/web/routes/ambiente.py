@@ -7,12 +7,12 @@ from http import HTTPStatus
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ...api.deps import ServiceDep
-from ...launcher.switch import (
+from ...runtime.switch import (
     is_launcher_supervised,
     write_change_environment_request,
 )
-from ..constants import Accion
+from ...server.deps import ServiceDep
+from ..view_constants import Accion
 from ._comun import (
     templates,
 )

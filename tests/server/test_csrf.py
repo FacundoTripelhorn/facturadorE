@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from facturador.api.csrf import (
+from facturador.server.csrf import (
     CSRF_COOKIE_NAME,
     CSRF_FORM_FIELD,
     CSRF_HEADER_NAME,
@@ -147,7 +147,7 @@ def test_authorize_ui_exige_csrf(api, arca):
     _assert_csrf_html_403(missing, recovery_href=f"/facturas/{invoice_id}/revisar")
 
     # Referer same-origin gana al mapeo (p.ej. reintento desde el detalle).
-    from facturador.api.localhost_policy import loopback_base_url
+    from facturador.server.localhost_policy import loopback_base_url
 
     base = loopback_base_url()
     from_detalle = api.post(
@@ -184,7 +184,7 @@ def test_csrf_recovery_href_referer_y_mapeo():
     """Referer same-origin gana; /ui/ y orígenes ajenos caen al mapeo del path."""
     from starlette.requests import Request
 
-    from facturador.api.localhost_policy import loopback_base_url
+    from facturador.server.localhost_policy import loopback_base_url
     from facturador.web.routes import csrf_recovery_href
 
     base = loopback_base_url()
@@ -245,7 +245,7 @@ def test_csrf_rejected_fuera_de_ui_sigue_siendo_json():
 
     from starlette.requests import Request
 
-    from facturador.api.csrf import CsrfRejected
+    from facturador.server.csrf import CsrfRejected
     from facturador.web.routes import csrf_rejected_handler
 
     scope = {

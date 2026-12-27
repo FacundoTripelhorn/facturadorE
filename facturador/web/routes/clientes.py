@@ -9,7 +9,6 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
 from ... import repo
-from ...api.deps import ServiceDep
 from ...certs import (
     CertificateError,
 )
@@ -19,10 +18,12 @@ from ...constants import (
 from ...schemas import (
     ClientIn,
 )
+from ...server.deps import ServiceDep
+from ...server.pages import Pagina
 from ...service import (
     ServiceError,
 )
-from ..constants import Accion, Pagina
+from ..view_constants import Accion
 from ._comun import (
     templates,
 )

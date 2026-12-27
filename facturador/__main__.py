@@ -14,7 +14,7 @@ import os
 
 import uvicorn
 
-from .api import create_app
+from .app import create_app
 from .config import Config, load_config, resolve_boot_profile
 from .constants import DEFAULT_PORT
 

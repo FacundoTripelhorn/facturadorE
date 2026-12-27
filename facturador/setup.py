@@ -210,7 +210,7 @@ def make_setup_state_provider(
 ) -> SetupStateProvider:
     """Callable para la guardia HTTP: re-reconcilia el perfil en cada llamada.
 
-    Vive acá (no en ``api/app``) para poder testearlo sin montar FastAPI: tras
+    Vive acá (no en ``app.py``) para poder testearlo sin montar FastAPI: tras
     instalar certs o completar emisor, la siguiente llamada refleja el nuevo
     paso sin reiniciar el proceso.
     """

@@ -30,7 +30,8 @@ flowchart TB
   end
 
   subgraph app["Application package (facturador/)"]
-    APP["facturador/api/app.py<br/>FastAPI wiring"]
+    APP["facturador/app.py<br/>FastAPI wiring"]
+    SERVER["facturador/server/<br/>deps, CSRF, localhost, setup guard, page routes"]
     SVC["facturador/service.py<br/>InvoiceService, state machine"]
     MAP["facturador/mappers.py"]
     SCH["facturador/schemas.py"]
@@ -89,6 +90,8 @@ flowchart TB
   CFG --> ARCA
   APP --> SVC
   APP --> WEB
+  APP --> SERVER
+  WEB --> SERVER
   SVC --> REPO
   SVC --> ARCA
   SVC --> MAP
@@ -126,13 +129,14 @@ flowchart TB
 
 | What | Where |
 |------|-------|
-| App assembly, error mapping, router registration | `facturador/api/app.py` |
-| Localhost Host/Origin policy | `facturador/api/localhost_policy.py` |
-| CSRF for browser forms | `facturador/api/csrf.py`, `facturador/web/templates/_csrf_field.html`, `csrf_error.html` |
+| App assembly, error mapping, router registration | `facturador/app.py` |
+| HTTP plumbing shared by `api/` and `web/` (no imports of either) | `facturador/server/` |
+| Localhost Host/Origin policy | `facturador/server/localhost_policy.py` |
+| CSRF for browser forms | `facturador/server/csrf.py`, `facturador/web/templates/_csrf_field.html`, `csrf_error.html` |
 | Production first-use confirmation | `facturador/production_ack.py`, `facturador/launcher/production_ack.py`, launcher `__main__.py` |
 
-| Per-profile setup state + guard | `facturador/setup.py` (incl. `make_setup_state_provider`), `facturador/api/setup_guard.py`, `facturador/api/setup.py` |
-| Shared `InvoiceService` dependency | `facturador/api/deps.py` |
+| Per-profile setup state + guard | `facturador/setup.py` (incl. `make_setup_state_provider`), `facturador/server/setup_guard.py`, `facturador/api/setup.py` |
+| Shared `InvoiceService` dependency | `facturador/server/deps.py` |
 | REST: invoices (create, authorize, list, PDF, ARCA peek) | `facturador/api/invoices.py` |
 | REST: clients CRUD | `facturador/api/clients.py` |
 | REST: ARCA param tables & cotización | `facturador/api/params.py` |
@@ -142,8 +146,8 @@ flowchart TB
 | Domain logic, state machine, authorize lock | `facturador/service.py` |
 | Row ↔ WSFEX `Invoice` mapping | `facturador/mappers.py` |
 | Contract tests | `tests/test_api.py`, `tests/test_authorize.py` |
-| Host/Origin policy | `tests/test_localhost_policy.py` |
-| CSRF forms | `tests/test_csrf.py`, `tests/test_web.py` |
+| Host/Origin policy | `tests/server/test_localhost_policy.py` |
+| CSRF forms | `tests/server/test_csrf.py`, `tests/test_web.py` |
 | Setup state / onboarding guard | `tests/test_setup.py` |
 
 OpenAPI is served by FastAPI at `/docs` when the app is running.
@@ -174,7 +178,8 @@ OpenAPI is served by FastAPI at `/docs` when the app is running.
 |------|-------|
 | All HTML routes (thin handlers), one module per area | `facturador/web/routes/` (`emitir`, `facturas`, `constatacion`, `comprobantes`, `clientes`, `setup`, `diagnostico`, `configuracion`, `emisores`, `backups`, `avisos_arca`, `ambiente`, `orden_pago`) |
 | Shared HTML plumbing: Jinja templates, filters, CSRF rejection page, cross-area helpers | `facturador/web/routes/_comun.py` |
-| UI constants (badges, notice keys) | `facturador/web/constants.py` |
+| Page routes (`Pagina`), shared with the setup guard | `facturador/server/pages.py` |
+| UI constants (badges, notice keys, tabs) | `facturador/web/view_constants.py` |
 | Page templates | `facturador/web/templates/` |
 | HTMX (vendored, no CDN) | `facturador/web/static/htmx.min.js` |
 | Styles (single stylesheet: tokens, base, components, page tweaks; no `<style>` in templates) | `facturador/web/static/app.css` |
@@ -182,13 +187,13 @@ OpenAPI is served by FastAPI at `/docs` when the app is running.
 | Clients page | `clients.html` |
 | Settings page: four tabs chosen by `?tab=` (`TabConfiguracion`: emisores, backup, maquinas, s3; unknown or missing falls back to emisores; each action redirects back to its tab with `url_configuracion`) | `configuracion.html` (shell and tab bar), `_configuracion_emisores.html`, `_configuracion_backup.html`, `_configuracion_maquinas.html`, `_configuracion_s3.html`, `tests/test_web_configuracion_tabs.py` |
 | Invoice list (`?page=`, `?limit=` 10/25/50 with 10 default, keeps the `estado` tab) | `facturador/web/routes/comprobantes.py`, `comprobantes.html`, `_listado.html`, `tests/test_web_comprobantes.py` |
-| Orden de pago del banco (menú Orden de pago → elegir cliente → tildar sus autorizadas → une Facturas E + invoices de la recaudadora con pypdf; nada subido se guarda) | `facturador/orden_pago.py` (nombres, normalización, unión), `InvoiceService.*orden_pago*` en `facturador/service.py`, `facturador/web/routes/orden_pago.py` (pantalla `/orden-de-pago/nueva` y resultado), `facturador/api/upload_limit.py` (tope 413 + sin spool a disco), `orden_pago_nueva.html` (cliente + facturas), `orden_pago.html` (resultado), `_descarga_pdf.html` (también para `<form>`), `tests/test_orden_pago.py`, `tests/test_web_orden_pago.py` |
+| Orden de pago del banco (menú Orden de pago → elegir cliente → tildar sus autorizadas → une Facturas E + invoices de la recaudadora con pypdf; nada subido se guarda) | `facturador/orden_pago.py` (nombres, normalización, unión), `InvoiceService.*orden_pago*` en `facturador/service.py`, `facturador/web/routes/orden_pago.py` (pantalla `/orden-de-pago/nueva` y resultado), `facturador/server/upload_limit.py` (tope 413 + sin spool a disco), `orden_pago_nueva.html` (cliente + facturas), `orden_pago.html` (resultado), `_descarga_pdf.html` (también para `<form>`), `tests/test_orden_pago.py`, `tests/test_web_orden_pago.py` |
 | Billing summary (Comprobantes → Resumen: authorized totals per month, client and currency, server-side SVG chart) | `facturador/resumen.py`, `facturador/web/grafico.py`, `resumen.html`, `_vistas_comprobantes.html`, `tests/test_resumen.py` |
 | Base layout | `base.html`, `home.html` |
 | Frontend tests | `tests/test_web.py` |
 | Style guard (no `<style>`, no colors outside tokens) | `tests/test_estilos.py` |
 
-UI routes use the prefix `/ui/…` for mutating POSTs (Post/Redirect/Get). Domain errors render in partials, not via the JSON exception handlers in `api/app.py`.
+UI routes use the prefix `/ui/…` for mutating POSTs (Post/Redirect/Get). Domain errors render in partials, not via the JSON exception handlers in `app.py`.
 
 ### PDF
 
@@ -253,7 +258,8 @@ which one operates; PV selection when more than one is enabled. See
 | Constants & ARCA codes | `facturador/constants.py` |
 | Docker image & localhost bind | `Dockerfile`, `docker-compose.yml` |
 | Container entrypoint (profile normalize + secrets copy) | `docker/entrypoint.sh` |
-| Process supervisor + chooser + switch | `facturador/launcher/` |
+| Process supervisor + chooser | `facturador/launcher/` |
+| Environment change request (written by the UI, read by the launcher) | `facturador/runtime/switch.py` |
 | Launcher windows (one Tk window from the chooser until the app opens; theme from `app.css` tokens, Tk + Pillow) | `facturador/launcher/theme.py`, `widgets.py` (the shared window and its views), `chooser.py`, `production_ack.py`, `progress.py` (start/stop in a worker thread, cancel without orphans), `failure_window.py`, `fallback_window.py` (notice shown before falling back to the system browser when the native window cannot open), `last_environment.py`; brand SVG renderer shared with the exe icon: `facturador/marca.py` |
 | Double-click Docker helpers | `scripts/launch.cmd`, `scripts/launch.command` |
 | Windows exe (primary Windows path) | `packaging/windows/` (spec, `build.ps1`, Inno Setup installer `FacturadorE.iss`, CI smoke adapter `smoke_ci.py`, CI installer check `installer_ci.py`), `facturador/launcher/frozen.py` (exe entry: backend mode, log, bundled age and its per-OS names), `.github/workflows/windows.yml` (build, smoke, installer check, Release of the installer on `v*`) |
@@ -311,6 +317,7 @@ in-process hot-switch).
 | Launcher | `tests/test_launcher.py` |
 | Mappers, constants, backup | `tests/test_mappers.py`, `tests/test_constants.py`, `tests/test_backup.py` |
 | Module name guard (no repeated file names in `facturador/` except the same feature across `api/`, `repo/`, `web/routes/`; known repeats listed) | `tests/test_module_names.py` |
+| Import direction guard (ruff `TID251`: nothing below the HTTP and launcher layers imports `app`, `api`, `web`, `server` or `launcher`) | `pyproject.toml` (`banned-api`, `per-file-ignores`), `tests/test_import_boundaries.py` |
 
 Run from repo root: `uv run pytest`. CI mirrors lint/types/tests in `.github/workflows/ci.yml`.
 

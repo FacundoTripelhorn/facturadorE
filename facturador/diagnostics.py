@@ -55,14 +55,23 @@ class Nivel(StrEnum):
 _ORDEN = {Nivel.OK: 0, Nivel.AVISO: 1, Nivel.BLOQUEA: 2}
 
 
+class Destino(StrEnum):
+    """Pantalla de la app a la que lleva una acción. Este módulo no arma
+    URLs de la UI: ``web/`` traduce cada destino a su link."""
+
+    MAQUINAS_CON_ACCESO = "maquinas_con_acceso"
+
+
 @dataclass(frozen=True)
 class Accion:
-    """Qué hacer. ``enlace`` es una página de la app; ``post`` es un botón
-    que dispara una acción existente (siempre la elige el usuario)."""
+    """Qué hacer. ``enlace`` es una página de la app; ``destino``, una
+    pantalla cuyo link arma ``web/``; ``post`` es un botón que dispara una
+    acción existente (siempre la elige el usuario)."""
 
     texto: str
     enlace: str | None = None
     post: str | None = None
+    destino: Destino | None = None
 
 
 @dataclass(frozen=True)
@@ -363,16 +372,6 @@ def _hay_clave_de_recuperacion(profile: EnvironmentProfile) -> bool:
         return False
 
 
-def _enlace_maquinas() -> str:
-    """Solapa Máquinas con acceso. El import es tardío: este módulo se carga
-    mientras arranca el paquete web, y un import de arriba haría un ciclo."""
-    from .web.constants import ClaveConfiguracion, Pagina, TabConfiguracion
-
-    return (
-        f"{Pagina.CONFIGURACION}?{ClaveConfiguracion.TAB}={TabConfiguracion.MAQUINAS}"
-    )
-
-
 def _clave_de_recuperacion(
     profile: EnvironmentProfile, conn: sqlite3.Connection
 ) -> Chequeo:
@@ -386,7 +385,10 @@ def _clave_de_recuperacion(
         titulo,
         Nivel.AVISO,
         "Si perdés esta PC, no vas a poder abrir el backup.",
-        Accion("Crear una clave de recuperación.", enlace=_enlace_maquinas()),
+        Accion(
+            "Crear una clave de recuperación.",
+            destino=Destino.MAQUINAS_CON_ACCESO,
+        ),
     )
 
 

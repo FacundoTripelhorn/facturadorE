@@ -10,8 +10,8 @@ from .. import repo
 from ..constants import CBTE_TIPO_FACTURA_E, InvoiceStatus
 from ..pdf import get_or_render_invoice_pdf, invoice_pdf_filename
 from ..schemas import ArcaInvoicesOut, InvoiceCreate, InvoiceOut, ItemOut
+from ..server.deps import ServiceDep
 from ..service import ConflictError
-from .deps import ServiceDep
 
 router = APIRouter(prefix="/invoices", tags=["invoices"])
 

@@ -25,8 +25,7 @@ from facturador.age_identity import (
     generar_clave_recuperacion,
     is_public_key,
 )
-from facturador.api import create_app
-from facturador.api.localhost_policy import loopback_base_url
+from facturador.app import create_app
 from facturador.arca.wsfex import WsfexClient
 from facturador.backup_machines import (
     NOMBRE_RECUPERACION,
@@ -55,7 +54,8 @@ from facturador.seed_backup_sync import (
     _write_settings,
     load_seed_backup_state,
 )
-from facturador.web.constants import CONFIRMACION_CLAVE_RECUPERACION, Accion
+from facturador.server.localhost_policy import loopback_base_url
+from facturador.web.view_constants import CONFIRMACION_CLAVE_RECUPERACION, Accion
 from tests.conftest import TEST_CUIT, seed_params, seed_settings, with_csrf
 from tests.support.arca_fake import FakeArca, FakeWsaa
 

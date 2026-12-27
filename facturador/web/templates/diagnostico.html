@@ -31,6 +31,8 @@
           </form>
           {% elif c.accion.enlace %}
           <a href="{{ c.accion.enlace }}">{{ c.accion.texto }}</a>
+          {% elif c.accion.destino %}
+          <a href="{{ enlaces[c.accion.destino] }}">{{ c.accion.texto }}</a>
           {% else %}
           {{ c.accion.texto }}
           {% endif %}

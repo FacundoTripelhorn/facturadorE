@@ -29,7 +29,7 @@ from facturador.aws_credentials import (
     validar_secret,
 )
 from facturador.seed_backup import assemble_seed
-from facturador.web.constants import REEMPLAZAR_CREDENCIALES, Accion
+from facturador.web.view_constants import REEMPLAZAR_CREDENCIALES, Accion
 from tests.conftest import with_csrf
 
 ACCESS = "AKIAIOSFODNN7EXAMPLE"

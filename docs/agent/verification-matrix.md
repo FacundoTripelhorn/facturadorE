@@ -46,15 +46,15 @@ finishing.
 | Task type | Likely paths | Narrow verification |
 |-----------|--------------|---------------------|
 | REST API / invoice service | `facturador/api/`, `facturador/service.py`, `facturador/schemas.py` | `uv run pytest tests/test_api.py tests/test_authorize.py` |
-| Localhost Host/Origin policy | `facturador/api/localhost_policy.py`, `facturador/api/app.py` | `uv run pytest tests/test_localhost_policy.py` |
-| CSRF browser forms | `facturador/api/csrf.py`, `facturador/web/` | `uv run pytest tests/test_csrf.py tests/test_web.py` |
+| Localhost Host/Origin policy | `facturador/server/localhost_policy.py`, `facturador/app.py` | `uv run pytest tests/server/test_localhost_policy.py` |
+| CSRF browser forms | `facturador/server/csrf.py`, `facturador/web/` | `uv run pytest tests/server/test_csrf.py tests/test_web.py` |
 | ARCA clients (WSAA / WSFEX) | `facturador/arca/` | `uv run pytest tests/test_wsaa.py tests/test_wsfex.py` |
 | HTMX / HTML UI | `facturador/web/` | `uv run pytest tests/test_web.py tests/test_estilos.py tests/test_update_check.py` |
 | Styles | `facturador/web/static/app.css` | `uv run pytest tests/test_estilos.py`; compare before/after screenshots of the affected pages |
 | PDF layout / QR | `facturador/pdf/` | `uv run pytest tests/test_pdf.py` (fpdf2, pure Python; nothing to install beyond `uv sync`) |
 | Row ↔ SOAP mapping | `facturador/mappers.py`, `facturador/constants.py` | `uv run pytest tests/test_mappers.py tests/test_constants.py` |
 | Bootstrap config / certs / profiles | `facturador/config.py`, `facturador/profile.py` | `uv run pytest tests/test_config.py tests/test_profile.py` |
-| Setup state / onboarding guard | `facturador/setup.py`, `facturador/api/setup_guard.py`, `facturador/api/setup.py`, `facturador/api/app.py` | `uv run pytest tests/test_setup.py tests/test_config.py` |
+| Setup state / onboarding guard | `facturador/setup.py`, `facturador/server/setup_guard.py`, `facturador/api/setup.py`, `facturador/app.py` | `uv run pytest tests/test_setup.py tests/test_config.py` |
 | SQLite settings / emisor | `facturador/settings.py`, `facturador/repo/settings.py`, `facturador/repo/emisores.py` | `uv run pytest tests/test_settings.py` |
 | Seed backup / restore + rebuild | `facturador/seed_backup.py`, `facturador/backup.py`, `facturador/age_process.py`, `facturador/restore.py`, `facturador/restaurar.py`, `facturador/reconstruct.py`, `facturador/seed_import.py`, `facturador/launcher/restore_wizard.py` | `uv run pytest tests/test_seed_backup.py tests/test_backup.py tests/test_age_process.py tests/test_reconstruct.py tests/test_restaurar.py` |
 | S3 seed storage adapter | `facturador/s3_seed.py`, `facturador/aws_credentials.py` | `uv run pytest tests/test_s3_seed.py tests/test_s3_moto.py tests/test_aws_credentials.py` |
@@ -63,6 +63,7 @@ finishing.
 | Docker / launchers / profiles | `Dockerfile`, `docker-compose.yml`, `docker/`, `facturador/launcher/`, `facturador/profile.py`, `scripts/launch.*` | `uv run pytest tests/test_launcher.py tests/test_launcher_tema.py tests/test_launcher_progreso.py tests/test_launcher_ventanas.py tests/test_profile.py tests/test_profile_isolation.py` (the window tests skip without Tk or a display; run them under Xvfb with a Python that has Tk); `docker build -t facturador:ci .` if image/entrypoint changed |
 | Windows exe packaging | `packaging/windows/`, `packaging/*` (shared: entry, icon, smoke, release), `facturador/launcher/frozen.py`, `.github/workflows/windows.yml` | `uv run pytest tests/test_launcher_frozen.py tests/test_launcher.py tests/test_packaging.py tests/test_make_icon.py`; the real build, the headless smoke and the installer check (install, upgrade, uninstall) only run on the Windows CI job; manual checklist in `docs/smoke-test.md` (common part and Windows section) |
 | macOS app packaging | `packaging/macos/`, `packaging/*` (shared: entry, icon, smoke, release), `facturador/launcher/frozen.py`, `facturador/launcher/window.py` (Cmd+Q), `facturador/launcher/widgets.py`, `.github/workflows/macos.yml` | `uv run pytest tests/test_launcher_frozen.py tests/test_launcher_macos.py tests/test_packaging.py tests/test_make_icon.py`, plus `tests/test_launcher_ventanas.py` under Xvfb with a Python that has Tk; the real `.app` and `.dmg` build, the headless smoke and the `.dmg` check only run on the macOS CI job (Apple Silicon); Gatekeeper, the window, Cmd+Q and the PDF downloads in WebKit only on the owner's Mac with `docs/smoke-test.md` (common part and macOS section) |
+| Import direction between layers | `pyproject.toml` (`banned-api`), any new import across `facturador/` packages | `uv run ruff check .`, `uv run pytest tests/test_import_boundaries.py` |
 | Agent / design docs only | `docs/agent/`, `AGENTS.md`, `docs/design.md`, `docs/adr/` | None required; spot-check links and Mermaid diagrams |
 
 **Lint/types scope:** `ruff` and `mypy` run on the whole tree; there is no

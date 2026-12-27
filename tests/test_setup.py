@@ -7,13 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from facturador import db, repo
-from facturador.api import create_app
-from facturador.api.localhost_policy import loopback_base_url
-from facturador.api.setup_guard import (
-    invoicing_allowed,
-    is_setup_exempt,
-    requires_ready_profile,
-)
+from facturador.app import create_app
 from facturador.arca.wsfex import WsfexClient
 from facturador.config import Config, load_config
 from facturador.constants import ArcaEnvironment
@@ -21,6 +15,12 @@ from facturador.fiscal_identity import seal_fiscal_cuit
 from facturador.profile import EnvironmentProfile
 from facturador.repo.settings import RESTORE_PENDING_KEY
 from facturador.restaurar import PENDIENTE
+from facturador.server.localhost_policy import loopback_base_url
+from facturador.server.setup_guard import (
+    invoicing_allowed,
+    is_setup_exempt,
+    requires_ready_profile,
+)
 from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
 from facturador.setup import (
     SetupError,
@@ -332,7 +332,7 @@ def test_setup_muestra_el_cuit_sellado_y_el_registro(tmp_path):
 
 def test_ui_sin_ready_redirige_a_setup(tmp_path):
     """Home y formularios HTML van a /setup; APIs JSON siguen en 503."""
-    from facturador.api.setup_guard import is_html_ui_route
+    from facturador.server.setup_guard import is_html_ui_route
 
     assert is_html_ui_route("GET", "/") is True
     assert is_html_ui_route("GET", "/facturas/x") is True

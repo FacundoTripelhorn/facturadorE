@@ -11,7 +11,6 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
 from ... import repo
-from ...api.deps import ServiceDep
 from ...arca.wsfex import WsfexError
 from ...constants import (
     MONEDA_DOL,
@@ -19,11 +18,13 @@ from ...constants import (
 from ...schemas import (
     InvoiceCreate,
 )
+from ...server.deps import ServiceDep
+from ...server.pages import Pagina
 from ...service import (
     ServiceError,
 )
-from ..constants import Accion, Pagina
 from ..numeros import parse_importe
+from ..view_constants import Accion
 from ._comun import (
     AVISOS,
     _fecha_iso_a_arca,

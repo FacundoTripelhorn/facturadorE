@@ -20,7 +20,8 @@ Puertos de la allowlist:
 
 Sin TLS (design.md §2.5). Los clientes no-browser (API, health del
 launcher) que no envían Origin/Referer siguen permitidos acá; los
-formularios del browser quedan cubiertos por tokens CSRF (``facturador/api/csrf.py``).
+formularios del browser quedan cubiertos por tokens CSRF
+(``facturador/server/csrf.py``).
 """
 
 from __future__ import annotations

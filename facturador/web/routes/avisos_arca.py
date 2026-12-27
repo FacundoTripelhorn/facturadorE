@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 
 from ...arca.events import mark_read
-from ..constants import Pagina
+from ...server.pages import Pagina
 from ._comun import (
     _pagina_de_origen,
 )

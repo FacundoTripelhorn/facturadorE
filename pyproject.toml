@@ -45,7 +45,34 @@ select = [
     "I",   # isort
     "UP",  # pyupgrade
     "B",   # bugbear
+    "TID251",  # banned-api: import direction between layers (AGENTS.md)
 ]
+
+# Import direction (AGENTS.md, Architecture): nothing below the HTTP and
+# launcher layers imports them. The files that sit in those layers, and the
+# entry points that wire them, are lifted in per-file-ignores below.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"facturador.app".msg = "Lower layers must not import the app assembly."
+"facturador.api".msg = "Lower layers must not import api/: move the shared piece down."
+"facturador.web".msg = "Lower layers must not import web/: return data and let web/ build the view."
+"facturador.server".msg = "Lower layers must not import server/: it is HTTP plumbing for api/ and web/."
+"facturador.launcher".msg = "Lower layers must not import launcher/: move the shared piece to runtime/."
+
+[tool.ruff.lint.per-file-ignores]
+# The layers above the domain, and the entry point that starts the app.
+"facturador/__main__.py" = ["TID251"]
+"facturador/app.py" = ["TID251"]
+"facturador/api/**" = ["TID251"]
+"facturador/web/**" = ["TID251"]
+"facturador/server/**" = ["TID251"]
+"facturador/launcher/**" = ["TID251"]
+# Known leak, not part of this layer cleanup: the footer version reads the
+# version file baked into the exe through launcher/frozen.py.
+"facturador/app_version.py" = ["TID251"]
+# Tests, packaging and scripts sit outside the package and reach any layer.
+"tests/**" = ["TID251"]
+"packaging/**" = ["TID251"]
+"scripts/**" = ["TID251"]
 
 [tool.mypy]
 python_version = "3.12"

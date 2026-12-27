@@ -10,11 +10,10 @@ import pytest
 
 from facturador import diagnostics
 from facturador.age_identity import MachineIdentity
-from facturador.api.setup_guard import is_setup_exempt
 from facturador.arca.events import record_events
 from facturador.certs import load_certificate_metadata
 from facturador.constants import ArcaEnvironment
-from facturador.diagnostics import Nivel, diagnosticar_perfil
+from facturador.diagnostics import Destino, Nivel, diagnosticar_perfil
 from facturador.fiscal_identity import get_sealed_fiscal_cuit, seal_fiscal_cuit
 from facturador.profile import EnvironmentProfile
 from facturador.seed_backup import recipients_path
@@ -24,9 +23,10 @@ from facturador.seed_backup_sync import (
     STATUS_KEY,
     _write_settings,
 )
+from facturador.server.setup_guard import is_setup_exempt
 from facturador.settings import load_settings, save_settings
-from facturador.web.constants import TabConfiguracion
 from facturador.web.routes.configuracion import url_configuracion
+from facturador.web.view_constants import TabConfiguracion
 from tests.conftest import TEST_CUIT
 from tests.test_setup import _client_for_profile
 
@@ -207,8 +207,8 @@ def test_s3_sin_clave_de_recuperacion_es_aviso(api):
     assert chequeo.nivel is Nivel.AVISO
     assert "no vas a poder abrir el backup" in chequeo.detalle
     assert chequeo.accion is not None
+    assert chequeo.accion.destino is Destino.MAQUINAS_CON_ACCESO
     enlace = url_configuracion(TabConfiguracion.MAQUINAS)
-    assert chequeo.accion.enlace == enlace
     pagina = api.get("/diagnostico")
     assert "Si perdés esta PC, no vas a poder abrir el backup." in pagina.text
     assert f'href="{enlace}"' in pagina.text

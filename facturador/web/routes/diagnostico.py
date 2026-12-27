@@ -5,19 +5,31 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ...api.deps import ServiceDep
-from ...diagnostics import diagnosticar_arca, diagnosticar_perfil, peor_nivel
+from ...diagnostics import (
+    Destino,
+    diagnosticar_arca,
+    diagnosticar_perfil,
+    peor_nivel,
+)
+from ...server.deps import ServiceDep
+from ...server.pages import Pagina
 from ...service import InvoiceService
 from ...update_check import UpdateResult, UpdateStatus, check_update
-from ..constants import HEADER_HTMX, HTMX_REQUEST, Pagina
+from ..view_constants import HEADER_HTMX, HTMX_REQUEST, TabConfiguracion
 from ._comun import (
     templates,
 )
+from .configuracion import url_configuracion
 
 router = APIRouter()
 
 _PAGE = "diagnostico.html"
 _PARTIAL = "_actualizacion.html"
+
+# Link de cada pantalla a la que lleva un chequeo (``Accion.destino``).
+_ENLACES: dict[Destino, str] = {
+    Destino.MAQUINAS_CON_ACCESO: url_configuracion(TabConfiguracion.MAQUINAS),
+}
 
 
 def _is_htmx(request: Request) -> bool:
@@ -47,6 +59,7 @@ def _page(
             "update": update,
             "UpdateStatus": UpdateStatus,
             "Pagina": Pagina,
+            "enlaces": _ENLACES,
         },
     )
 

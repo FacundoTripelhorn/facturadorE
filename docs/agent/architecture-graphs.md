@@ -104,8 +104,10 @@ isolated from HTTP concerns.
 ```mermaid
 flowchart LR
   subgraph presentation["Presentation"]
-    API["api/*<br/>JSON + error mapping"]
+    APP["app.py<br/>FastAPI assembly + error mapping"]
+    API["api/*<br/>JSON routes"]
     WEB["web/routes/*<br/>HTML handlers, one module per area"]
+    SRV["server/*<br/>deps, CSRF, localhost, setup guard, page routes"]
   end
 
   subgraph domain["Domain"]
@@ -137,6 +139,10 @@ flowchart LR
 
   LAUNCH --> PROF
   PROF --> CFG
+  APP --> API
+  APP --> WEB
+  API --> SRV
+  WEB --> SRV
   API --> SVC
   WEB --> SVC
   SVC --> MAP
@@ -155,12 +161,15 @@ flowchart LR
 
 | Layer | Responsibility | Must not |
 |---|---|---|
-| `api/` / `web/` | HTTP, routing, thin handlers | Domain validation, SOAP, SQL |
+| `app.py` | Assemble FastAPI: middlewares, error mapping, routers | Domain logic |
+| `api/` / `web/` | HTTP, routing, thin handlers | Domain validation, SOAP, SQL; import each other |
+| `server/` | HTTP plumbing shared by `api/` and `web/` | Import `api/` or `web/` |
 | `service.py` | Business rules, authorize flow | Raw XML, template rendering |
 | `repo/` | SQLite CRUD | ARCA calls, HTTP |
 | `arca/` | WSAA/WSFEX SOAP | Invoice state machine |
 | `pdf/` | HTML → PDF, QR payload | ARCA or DB writes |
 | `launcher/` | Choose env, supervise one profile | Mutate ARCA clients in a live backend |
+| `runtime/switch.py` | Environment change request between the UI and the launcher | Switch the environment in process |
 | `profile.py` | Resolve isolated roots / paths | Expose profile paths in normal UI |
 
 ---
@@ -190,7 +199,7 @@ flowchart TB
     F1["arca/ → repo/"]
     F2["arca/ → service.py"]
     F3["repo/ → arca/"]
-    F4["repo/ → api/ · web/"]
+    F4["anything below → app · api/ · web/ · server/ · launcher/<br/>(ruff TID251)"]
     F5["pdf/ → arca/"]
     F6["external network → app<br/>(reverse proxy, tunnel, 0.0.0.0 bind)"]
     F7["secrets → repo / CI / logs"]
@@ -387,7 +396,7 @@ flowchart TB
 - In-process hot switching of `ARCA_ENV`, certificates, or database
 - Permissive CORS / `Access-Control-Allow-Origin: *`
 - Accepting non-loopback `Host` or cross-origin `Origin`/`Referer` on
-  state-changing requests (see `facturador/api/localhost_policy.py`)
+  state-changing requests (see `facturador/server/localhost_policy.py`)
 
 **Allowed loopback forms** (ports = listen ∪ optional Docker public port):
 
@@ -405,7 +414,7 @@ flowchart TB
 Unexpected `Host` → 400. Unexpected `Origin`/`Referer` on POST/PUT/PATCH/DELETE → 403.
 Missing Origin/Referer on unsafe methods remains allowed for non-browser
 clients (API / launcher health). Browser form POSTs under `/ui/` additionally
-require a CSRF double-submit token (`facturador/api/csrf.py`):
+require a CSRF double-submit token (`facturador/server/csrf.py`):
 cookie `facturador_csrf` + form field `csrf_token` (or `X-CSRF-Token` header).
 Missing/invalid CSRF → 403 HTML under `/ui/` (reload guidance); JSON elsewhere.
 Token material is never logged or echoed.

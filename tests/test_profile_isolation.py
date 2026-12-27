@@ -16,8 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from facturador import db, repo
-from facturador.api import create_app
-from facturador.api.localhost_policy import loopback_base_url
+from facturador.app import create_app
 from facturador.arca.wsaa import Ticket, TicketCache
 from facturador.arca.wsfex import WsfexClient
 from facturador.config import Config
@@ -29,16 +28,17 @@ from facturador.launcher import (
     resolve_launch_profile,
 )
 from facturador.launcher.__main__ import SwitchTo, _handle_change_environment_request
-from facturador.launcher.switch import (
-    read_change_environment_request,
-    write_change_environment_request,
-)
 from facturador.profile import (
     EnvironmentProfile,
     ProfileError,
     ensure_profile_roots_differ,
     resolve_isolated_profiles,
 )
+from facturador.runtime.switch import (
+    read_change_environment_request,
+    write_change_environment_request,
+)
+from facturador.server.localhost_policy import loopback_base_url
 from tests.conftest import seed_params, seed_settings
 from tests.support.arca_fake import FakeArca, FakeWsaa
 
@@ -326,7 +326,7 @@ def test_cambio_de_ambiente_no_reusa_db_ni_cliente_arca(isolated_pair):
             return read_change_environment_request(homo.profile.paths)
 
         def clear_change_environment_request(self):
-            from facturador.launcher.switch import clear_change_environment_request
+            from facturador.runtime.switch import clear_change_environment_request
 
             clear_change_environment_request(homo.profile.paths)
 

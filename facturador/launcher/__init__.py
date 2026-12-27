@@ -4,6 +4,16 @@ Supervisor · chooser · lock anti-duplicado · cambio de ambiente por reinicio 
 confirmación de Producción · ventana nativa (pywebview).
 """
 
+from ..runtime.switch import (
+    CHANGE_ENVIRONMENT_REQUEST_FILENAME,
+    LAUNCHER_SUPERVISED_ENV,
+    ChangeEnvironmentRequest,
+    change_environment_request_path,
+    clear_change_environment_request,
+    is_launcher_supervised,
+    read_change_environment_request,
+    write_change_environment_request,
+)
 from .chooser import (
     ENVIRONMENT_OPTIONS,
     ChooserUnavailable,
@@ -36,16 +46,6 @@ from .production_ack import (
     save_production_ack,
 )
 from .supervisor import LauncherError, LaunchResult, ProcessSupervisor, start_backend
-from .switch import (
-    CHANGE_ENVIRONMENT_REQUEST_FILENAME,
-    LAUNCHER_SUPERVISED_ENV,
-    ChangeEnvironmentRequest,
-    change_environment_request_path,
-    clear_change_environment_request,
-    is_launcher_supervised,
-    read_change_environment_request,
-    write_change_environment_request,
-)
 from .window import UiEndReason, UiOpenResult, app_window_title, open_app_ui
 
 __all__ = [
