@@ -23,7 +23,7 @@ table — do not leave ellipsis-only references.
 | Rebuild gap allow-list = ErrCode **1521** | `docs/wsfex-gap-vs-error.md`; `CMP_NOT_FOUND_CODES`; synthetic capture | **Pending** wire — product/fake contract only. **Contrast O:** manual documents **1020**. Promote when a redacted live `FEXGetCMP` dump is attached. |
 | Endpoints / SOAP client behavior | `docs/design.md` §1; `facturador/constants.py`; `facturador/arca/*` | **Obs** aligned with **O** URLs |
 | Reproceso (`Reproceso=S` same Id) | **O** authorize response fields; product authorize path | **O** / Obs |
-| ErrCode **1462** “Nro de comprobante ya utilizado” | `tests/arca_fake.py` + skill table | **Pending** wire capture — not in manual v3.1.1 tables; see [errors-observed.md](errors-observed.md) |
+| ErrCode **1462** “Nro de comprobante ya utilizado” | `tests/support/arca_fake.py` + skill table | **Pending** wire capture — not in manual v3.1.1 tables; see [errors-observed.md](errors-observed.md) |
 
 **Note:** the in-process fake is **not** proof of ARCA wire behavior by itself.
 The fidelity matrix warned against treating a truncated fake GetCMP as fidelity evidence.

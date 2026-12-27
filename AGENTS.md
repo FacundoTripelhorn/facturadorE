@@ -22,6 +22,13 @@ Here `just build` builds the Docker image, and `just test` needs `age` and
 - **Modules:** `web` (UI) and `api` (JSON) → `service` → `arca` (WSAA/WSFEX
   clients), `repo` (SQLite), `pdf`. `launcher` supervises the backend process;
   `profile` resolves the per-environment data paths. Detail: `docs/design.md`.
+- **Module names:** different things get different file names inside
+  `facturador/`. The same name is allowed only for the same feature in
+  another layer (`api/`, `repo/`, `web/routes/`, as in `api/clients.py` and
+  `repo/clients.py`). HTML handlers live in `web/routes/`, one module per
+  area; shared test doubles such as the ARCA fake live in `tests/support/`.
+  `tests/test_module_names.py` enforces the names, and its list of known
+  repeats only shrinks.
 - **External systems:** ARCA WSAA and WSFEX (only through `facturador/arca/`),
   S3 for the encrypted seed backup (`s3_seed.py`), the `age` binary (backups),
   GitHub Releases (only when Diagnóstico asks, `facturador/update_check.py`).

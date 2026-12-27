@@ -109,7 +109,7 @@ What works **without** real ARCA credentials:
 
 - Client management (`/clientes`, `POST /clients`) once `arca_params` is seeded
   (see `tests/conftest.py::seed_params`).
-- Full test suite (`tests/arca_fake.py` simulates WSFEX in-process).
+- Full test suite (`tests/support/arca_fake.py` simulates WSFEX in-process).
 
 What **requires** a real cert registered in WSASS and authorized for `wsfex`:
 
@@ -188,7 +188,7 @@ in `tests/conftest.py`) but will **never** obtain a real TA from WSAA.
   against real homologación endpoints.
 
 **Fix:** Use a WSASS-issued homologación certificate, or restrict testing to
-`tests/arca_fake.py` / offline flows.
+`tests/support/arca_fake.py` / offline flows.
 
 ---
 

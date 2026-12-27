@@ -50,8 +50,8 @@ from facturador.seed_backup import (
 from facturador.seed_import import apply_seed, parse_envelope
 from facturador.settings import BACKUP_S3_BUCKET_KEY
 from facturador.setup import SetupState, load_setup_state
-from tests.arca_fake import FakeArca, FakeWsaa
 from tests.conftest import TEST_CUIT, install_test_cert_pair, seed_params, seed_settings
+from tests.support.arca_fake import FakeArca, FakeWsaa
 from tests.test_certs import OTHER_CUIT, _build_pair
 
 _HAS_AGE = shutil.which("age") is not None and shutil.which("age-keygen") is not None

@@ -27,7 +27,7 @@ unknown codes as gaps.
 
 ## Evidence
 
-1. **In-repo fake** (`tests/arca_fake.py`): for an unknown `(tipo, PV, nro)`,
+1. **In-repo fake** (`tests/support/arca_fake.py`): for an unknown `(tipo, PV, nro)`,
    `FEXGetCMP` returns ErrCode `1521` with the message above. Production
    rebuild tests rely on this contract.
 2. **Product code already depended on it:** `InvoiceService._try_reconcile`

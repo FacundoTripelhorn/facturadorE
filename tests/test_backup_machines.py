@@ -56,8 +56,8 @@ from facturador.seed_backup_sync import (
     load_seed_backup_state,
 )
 from facturador.web.constants import CONFIRMACION_CLAVE_RECUPERACION, Accion
-from tests.arca_fake import FakeArca, FakeWsaa
 from tests.conftest import TEST_CUIT, seed_params, seed_settings, with_csrf
+from tests.support.arca_fake import FakeArca, FakeWsaa
 
 KEY_A = "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"
 KEY_B = "age1lggyhqrw2nlhcxprm67z43rta597azn8gknawjehu9d9dl0jq3yqqvfafg"

@@ -22,7 +22,7 @@ from facturador.aws_credentials import AWS_SHARED_CREDENTIALS_FILE
 from facturador.config import Config
 from facturador.constants import ArcaEnvironment
 from facturador.profile import EnvironmentProfile
-from tests.arca_fake import FakeArca, FakeWsaa
+from tests.support.arca_fake import FakeArca, FakeWsaa
 
 TEST_CUIT = "20111111112"
 

@@ -38,8 +38,8 @@ from facturador.seed_import import (
 )
 from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
 from facturador.setup import SetupState, reconcile_setup_state
-from tests.arca_fake import FakeArca, FakeWsaa
 from tests.conftest import EMISOR_PRUEBA, TEST_CUIT, install_test_cert_pair
+from tests.support.arca_fake import FakeArca, FakeWsaa
 
 
 @pytest.fixture
