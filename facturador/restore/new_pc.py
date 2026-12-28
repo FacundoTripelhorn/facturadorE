@@ -30,43 +30,21 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from .age_identity import (
+from ..arca.wsfex import WsfexClient
+from ..backup.age_identity import (
     AgeIdentityError,
     MachineIdentity,
     is_secret_key,
 )
-from .arca.wsfex import WsfexClient
-from .aws_credentials import guardar_credenciales, perfil_para_cliente
-from .backup_machines import (
+from ..backup.aws_credentials import guardar_credenciales, perfil_para_cliente
+from ..backup.machines import (
     NOMBRE_RECUPERACION,
     agregar_maquina,
     clave_de_recuperacion,
     nombre_del_equipo,
     poner_clave_recuperacion,
 )
-from .certificates.certificate import CertificateError
-from .certificates.fiscal_identity import (
-    FiscalIdentityError,
-    get_sealed_fiscal_cuit,
-    resolve_profile_fiscal_cuit,
-    seal_fiscal_cuit,
-)
-from .constants import ArcaEnvironment
-from .reconstruct import (
-    PvTipoTarget,
-    ReconstructMode,
-    ReconstructReport,
-    profile_snapshot_from_conn,
-    reconstruct_register,
-    targets_from_seed,
-)
-from .runtime.profile import EnvironmentProfile
-from .runtime.setup import (
-    certificate_pair_is_usable,
-    evaluate_setup_state,
-    save_setup_state,
-)
-from .s3_seed import (
+from ..backup.s3_seed import (
     ObjectStore,
     S3SeedAdapter,
     S3SeedConfigError,
@@ -74,8 +52,7 @@ from .s3_seed import (
     S3SeedNotFoundError,
     SeedLocation,
 )
-from .schemas import BackupSettingsIn, CredencialesAwsIn
-from .seed_backup import (
+from ..backup.seed_backup import (
     AGE_V1_PREFIX,
     SeedBackupError,
     SeedDocument,
@@ -86,7 +63,38 @@ from .seed_backup import (
     recipients_path,
     write_recipients_file,
 )
-from .seed_backup_sync import SeedBackupCoordinator
+from ..backup.seed_backup_sync import SeedBackupCoordinator
+from ..certificates.certificate import CertificateError
+from ..certificates.fiscal_identity import (
+    FiscalIdentityError,
+    get_sealed_fiscal_cuit,
+    resolve_profile_fiscal_cuit,
+    seal_fiscal_cuit,
+)
+from ..constants import ArcaEnvironment
+from ..runtime.profile import EnvironmentProfile
+from ..runtime.setup import (
+    certificate_pair_is_usable,
+    evaluate_setup_state,
+    save_setup_state,
+)
+from ..schemas import BackupSettingsIn, CredencialesAwsIn
+from ..storage.db import connect
+from ..storage.emisor_settings import (
+    BACKUP_PREFIX_DEFAULT,
+    BACKUP_S3_BUCKET_KEY,
+    BACKUP_S3_PREFIX_KEY,
+    BACKUP_S3_REGION_KEY,
+)
+from ..storage.repo.settings import RESTORE_PENDING_KEY, RESTORE_TARGETS_KEY
+from .reconstruct import (
+    PvTipoTarget,
+    ReconstructMode,
+    ReconstructReport,
+    profile_snapshot_from_conn,
+    reconstruct_register,
+    targets_from_seed,
+)
 from .seed_import import (
     SeedIdentityError,
     apply_seed,
@@ -94,14 +102,6 @@ from .seed_import import (
     parse_envelope,
     validate_seed_identity,
 )
-from .storage.db import connect
-from .storage.emisor_settings import (
-    BACKUP_PREFIX_DEFAULT,
-    BACKUP_S3_BUCKET_KEY,
-    BACKUP_S3_PREFIX_KEY,
-    BACKUP_S3_REGION_KEY,
-)
-from .storage.repo.settings import RESTORE_PENDING_KEY, RESTORE_TARGETS_KEY
 
 logger = logging.getLogger(__name__)
 
@@ -347,7 +347,7 @@ def reconstruir_registro_restaurado(
     ``InvoiceService`` ya supera el tope de líneas, así que el lock vive
     acá y no se le agrega un método.
     """
-    from .service import _AUTHORIZE_LOCK
+    from ..service import _AUTHORIZE_LOCK
 
     with _AUTHORIZE_LOCK:
         conn = connect(profile.paths.db)

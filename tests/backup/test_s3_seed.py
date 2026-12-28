@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from facturador.constants import ArcaEnvironment
-from facturador.s3_seed import (
+from facturador.backup.s3_seed import (
     SEED_OBJECT_NAME,
     Boto3ObjectStore,
     MemoryObjectStore,
@@ -19,6 +18,7 @@ from facturador.s3_seed import (
     format_recipients,
     parse_recipients,
 )
+from facturador.constants import ArcaEnvironment
 
 # Synthetic age1 keys (shape only; not real identities).
 AGE_KEY_A = "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"

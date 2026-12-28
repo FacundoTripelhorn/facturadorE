@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 from typing import TextIO
 
-from ..age_identity import KEYGEN_BIN
+from ..backup.age_identity import KEYGEN_BIN
 from ..runtime.bundle import bundle_dir
 from .plataforma import Platform
 

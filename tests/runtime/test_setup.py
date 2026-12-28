@@ -10,7 +10,7 @@ from facturador.app import create_app
 from facturador.arca.wsfex import WsfexClient
 from facturador.certificates.fiscal_identity import seal_fiscal_cuit
 from facturador.constants import ArcaEnvironment
-from facturador.restaurar import PENDIENTE
+from facturador.restore.new_pc import PENDIENTE
 from facturador.runtime.config import Config, load_config
 from facturador.runtime.profile import EnvironmentProfile
 from facturador.runtime.setup import (

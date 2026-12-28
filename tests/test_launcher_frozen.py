@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from facturador.age_identity import KEYGEN_BIN, MachineIdentity
+from facturador.backup.age_identity import KEYGEN_BIN, MachineIdentity
 from facturador.constants import ArcaEnvironment
 from facturador.launcher import __main__ as launcher_main
 from facturador.launcher import frozen

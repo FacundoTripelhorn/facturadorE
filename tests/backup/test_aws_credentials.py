@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from facturador.aws_credentials import (
+from facturador.backup.aws_credentials import (
     AWS_CREDENTIALS_DIR,
     AWS_CREDENTIALS_FILENAME,
     AWS_SHARED_CREDENTIALS_FILE,
@@ -28,7 +28,7 @@ from facturador.aws_credentials import (
     validar_access_key_id,
     validar_secret,
 )
-from facturador.seed_backup import assemble_seed
+from facturador.backup.seed_backup import assemble_seed
 from facturador.web.view_constants import REEMPLAZAR_CREDENCIALES, Accion
 from tests.conftest import with_csrf
 

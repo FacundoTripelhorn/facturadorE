@@ -100,7 +100,7 @@ def test_selector_link_de_restaurar(programar):
 
 def test_resultado_de_restaurar_abre_el_ambiente(programar):
     from facturador.launcher.restore_wizard import _mostrar_resultado
-    from facturador.restaurar import ResultadoRestauracion
+    from facturador.restore.new_pc import ResultadoRestauracion
 
     programar(lambda root: _botones(root)["Abrir Homologación"].invocar())
     elegido = _mostrar_resultado(

@@ -10,14 +10,14 @@ import tarfile
 
 import pytest
 
-from facturador.backup import (
+from facturador.backup.archive import (
     BackupError,
     backup_s3_settings,
     build_tar,
     resolve_profile_paths,
     snapshot_db,
 )
-from facturador.restore import extract
+from facturador.restore.from_seed import extract
 from facturador.runtime.profile import ProfilePaths
 
 
@@ -192,7 +192,7 @@ def test_db_vieja_sin_tabla_settings_deja_el_backup_solo_local(perfil):
 
 def test_backup_rechaza_una_raiz_sin_db(tmp_path, capsys):
     """El seed necesita la DB del perfil; sin ella falla en claro."""
-    from facturador.backup import main
+    from facturador.backup.archive import main
 
     assert main(["--root", str(tmp_path)]) == 1
     err = capsys.readouterr().err

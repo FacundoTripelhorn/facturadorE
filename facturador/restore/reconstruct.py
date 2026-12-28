@@ -41,16 +41,16 @@ from typing import Any
 
 import httpx
 
-from .arca.wsfex import CmpItem, CmpNotFoundError, CmpRecord, WsfexClient, WsfexError
-from .constants import (
+from ..arca.wsfex import CmpItem, CmpNotFoundError, CmpRecord, WsfexClient, WsfexError
+from ..constants import (
     PDF_RENDER_VERSION,
     UMED_UNIDADES,
     InvoiceSource,
     InvoiceStatus,
 )
-from .storage import repo
-from .storage.emisor_settings import get_active_emisor_id, load_emisor
-from .storage.repo._common import new_id, now
+from ..storage import repo
+from ..storage.emisor_settings import get_active_emisor_id, load_emisor
+from ..storage.repo._common import new_id, now
 
 logger = logging.getLogger(__name__)
 
@@ -146,7 +146,7 @@ def targets_from_seed(
 
 def targets_from_conn(conn: sqlite3.Connection) -> list[PvTipoTarget]:
     """Targets desde el emisor activo + tipos default del producto."""
-    from .seed_backup import DEFAULT_COMPROBANTE_TIPOS
+    from ..backup.seed_backup import DEFAULT_COMPROBANTE_TIPOS
 
     active_id = get_active_emisor_id(conn)
     if not active_id:

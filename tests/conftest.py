@@ -15,7 +15,7 @@ from facturador.app import create_app
 from facturador.arca.wsaa import SERVICE_WSCDC
 from facturador.arca.wscdc import WscdcClient
 from facturador.arca.wsfex import WsfexClient
-from facturador.aws_credentials import AWS_SHARED_CREDENTIALS_FILE
+from facturador.backup.aws_credentials import AWS_SHARED_CREDENTIALS_FILE
 from facturador.constants import ArcaEnvironment
 from facturador.runtime.config import Config
 from facturador.runtime.profile import EnvironmentProfile

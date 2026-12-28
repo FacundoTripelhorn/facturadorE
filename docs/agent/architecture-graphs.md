@@ -68,7 +68,7 @@ flowchart TB
   ARCA --> WSCDC
   WEB -->|"solo al pedir Buscar actualizaciones"| GH
   subgraph backup_cli["Backup CLI (off critical path)"]
-    BAK["backup.py / restore.py"]
+    BAK["backup/ · restore/"]
   end
   BAK -.-> S3
   BAK -.-> SEL

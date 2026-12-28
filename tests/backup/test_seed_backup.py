@@ -10,10 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from facturador.backup import main as backup_main
-from facturador.certificates.fiscal_identity import seal_fiscal_cuit
-from facturador.runtime.profile import ProfilePaths
-from facturador.seed_backup import (
+from facturador.backup.archive import main as backup_main
+from facturador.backup.seed_backup import (
     SeedBackupError,
     assemble_seed,
     assert_seed_has_no_secrets,
@@ -31,7 +29,9 @@ from facturador.seed_backup import (
     seed_object_key,
     serialize_envelope,
 )
-from facturador.seed_import import apply_seed
+from facturador.certificates.fiscal_identity import seal_fiscal_cuit
+from facturador.restore.seed_import import apply_seed
+from facturador.runtime.profile import ProfilePaths
 from facturador.storage import repo
 from facturador.storage.db import connect
 from facturador.storage.emisor_settings import (
@@ -406,7 +406,7 @@ def test_seed_anterior_sin_cuenta_recaudadora_sigue_siendo_valido(perfil_listo):
 
 
 def test_restore_aplica_la_cuenta_recaudadora(perfil_listo, tmp_path):
-    from facturador.seed_import import apply_seed
+    from facturador.restore.seed_import import apply_seed
 
     _paths, conn = perfil_listo
     cliente = repo.get_default_client(conn)

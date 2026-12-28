@@ -17,13 +17,13 @@ from pathlib import Path
 
 import pytest
 
-from facturador.age_identity import (
+from facturador.backup.age_identity import (
     AgeIdentityError,
     MachineIdentity,
     generar_clave_recuperacion,
 )
-from facturador.backup import encrypt_age
-from facturador.seed_backup import (
+from facturador.backup.archive import encrypt_age
+from facturador.backup.seed_backup import (
     SeedBackupError,
     decrypt_with_identity,
     encrypt_to_recipients,
@@ -54,7 +54,7 @@ def _preparar(monkeypatch: pytest.MonkeyPatch, plataforma: str) -> list[_Llamada
         llamadas.append(_Llamada(list(args), kwargs))
         return subprocess.CompletedProcess(list(args), 0, stdout=b"", stderr=b"")
 
-    monkeypatch.setattr("facturador.age_process.subprocess.run", falso)
+    monkeypatch.setattr("facturador.backup.age_process.subprocess.run", falso)
     monkeypatch.setattr(shutil, "which", lambda nombre: nombre)
     return llamadas
 
