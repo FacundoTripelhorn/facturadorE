@@ -13,7 +13,8 @@ import pytest
 
 from facturador.seed_backup_sync import SeedBackupStatus
 from facturador.service import InvoiceService, ServiceError
-from facturador.web.constants import (
+from facturador.web.routes.configuracion import url_configuracion
+from facturador.web.view_constants import (
     ANCLA_BACKUPS,
     GUIA_BACKUPS_URL,
     TITULOS_TAB_CONFIGURACION,
@@ -21,7 +22,6 @@ from facturador.web.constants import (
     ErrorConfiguracion,
     TabConfiguracion,
 )
-from facturador.web.routes.configuracion import url_configuracion
 from tests.conftest import with_csrf
 
 EMISOR_FORM = {

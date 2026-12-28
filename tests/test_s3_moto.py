@@ -23,7 +23,7 @@ from facturador.s3_seed import (
     crear_cliente_s3,
     probar_conexion,
 )
-from facturador.web.constants import Accion
+from facturador.web.view_constants import Accion
 from tests.conftest import TEST_CUIT, with_csrf
 
 ACCESS = "AKIAIOSFODNN7EXAMPLE"

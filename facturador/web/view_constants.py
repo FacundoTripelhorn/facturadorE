@@ -1,6 +1,7 @@
-"""Valores fijos de la UI web: rutas de las páginas y acciones, clases de
-badge, estados que muestra la pantalla de backups y claves de los
-avisos/errores que viajan en la URL.
+"""Valores fijos de la UI web: rutas de las acciones, clases de badge,
+estados que muestra la pantalla de backups y claves de los avisos/errores
+que viajan en la URL. Las rutas de las páginas están en
+``facturador/server/pages.py``, porque la guardia de setup también las usa.
 
 Los StrEnum: cada miembro ES su texto, así que entra igual en un
 f-string de URL, en una plantilla o como clave de un dict que después se
@@ -11,22 +12,6 @@ página del listado son IntEnum: el valor ES el número.
 from __future__ import annotations
 
 from enum import Enum, IntEnum, StrEnum
-
-
-class Pagina(StrEnum):
-    """Rutas GET de las páginas del frontend."""
-
-    INICIO = "/"
-    FACTURAS = "/facturas"
-    COMPROBANTES = "/comprobantes"
-    CLIENTES = "/clientes"
-    SETUP = "/setup"
-    CONFIGURACION = "/configuracion"
-    CONSTATACION = "/constatacion"
-    DIAGNOSTICO = "/diagnostico"
-    # Pedido HTMX (y el fallback sin JS) de "Buscar actualizaciones".
-    ACTUALIZACION = "/diagnostico/actualizacion"
-
 
 # Header que HTMX manda en el pedido del botón. Sin él, la misma ruta
 # responde la página entera.

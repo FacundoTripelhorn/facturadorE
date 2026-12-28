@@ -11,7 +11,6 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from ... import repo
-from ...api.deps import ServiceDep
 from ...certs import (
     CertificateError,
     CertificateMetadata,
@@ -31,6 +30,8 @@ from ...schemas import (
     EmisorUpdateIn,
 )
 from ...seed_import import SeedIdentityError
+from ...server.deps import ServiceDep
+from ...server.pages import Pagina
 from ...service import (
     InvoiceService,
     ServiceError,
@@ -40,7 +41,7 @@ from ...settings import (
     get_active_emisor_id,
 )
 from ...setup import SetupState, reconcile_setup_state
-from ..constants import AvisoSetup, Pagina
+from ..view_constants import AvisoSetup
 from ._comun import (
     _parse_puntos_venta_form,
     templates,

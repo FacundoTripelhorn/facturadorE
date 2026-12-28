@@ -7,8 +7,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from facturador import db
-from facturador.api import create_app
-from facturador.api.localhost_policy import (
+from facturador.app import create_app
+from facturador.arca.wsfex import WsfexClient
+from facturador.constants import DEFAULT_PORT
+from facturador.server.localhost_policy import (
     allowed_hosts,
     allowed_origins,
     check_host_header,
@@ -17,8 +19,6 @@ from facturador.api.localhost_policy import (
     origin_from_referer,
     resolve_listen_port,
 )
-from facturador.arca.wsfex import WsfexClient
-from facturador.constants import DEFAULT_PORT
 from tests.conftest import seed_params, seed_settings
 from tests.support.arca_fake import FakeWsaa
 
@@ -146,7 +146,7 @@ def test_resolve_listen_port_desde_env(monkeypatch):
 
 def test_docker_public_port_en_allowlist_junto_al_listen(monkeypatch):
     """Compose: bind 8399 adentro, browser en FACTURADOR_PUBLIC_PORT del host."""
-    from facturador.api.localhost_policy import resolve_policy_ports
+    from facturador.server.localhost_policy import resolve_policy_ports
 
     monkeypatch.delenv("FACTURADOR_PUBLIC_PORT", raising=False)
     assert resolve_policy_ports(DEFAULT_PORT) == frozenset({DEFAULT_PORT})

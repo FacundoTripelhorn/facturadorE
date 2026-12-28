@@ -13,17 +13,18 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from ... import repo
-from ...api.deps import ServiceDep
 from ...backup_s3 import estado_aws
 from ...s3_seed import MENSAJES_CONEXION, CodigoConexion
 from ...seed_backup_sync import BackupDestination, SeedBackupState, SeedBackupStatus
+from ...server.deps import ServiceDep
+from ...server.pages import Pagina
 from ...service import (
     DomainError,
 )
 from ...settings import (
     get_active_emisor_id,
 )
-from ..constants import (
+from ..view_constants import (
     ANCLA_BACKUPS,
     CONFIRMACION_CLAVE_RECUPERACION,
     GUIA_BACKUPS_URL,
@@ -34,7 +35,6 @@ from ..constants import (
     ClaveConfiguracion,
     ErrorConfiguracion,
     EstadoBackupUI,
-    Pagina,
     TabConfiguracion,
 )
 from ._comun import (

@@ -13,8 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from facturador import db, repo
-from facturador.api import create_app
-from facturador.api.localhost_policy import loopback_base_url
+from facturador.app import create_app
 from facturador.arca.wsfex import WsfexClient
 from facturador.config import Config
 from facturador.constants import ArcaEnvironment
@@ -36,6 +35,7 @@ from facturador.seed_backup_sync import (
     mark_seed_backup_pending,
     run_seed_backup,
 )
+from facturador.server.localhost_policy import loopback_base_url
 from facturador.service import BACKUP_REASON_CLIENT, InvoiceService
 from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
 from tests.conftest import (

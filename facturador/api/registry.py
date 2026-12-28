@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from .deps import ServiceDep
+from ..server.deps import ServiceDep
 
 router = APIRouter(prefix="/registry", tags=["registry"])
 

@@ -1686,11 +1686,11 @@ def test_change_environment_request_write_read_clear(tmp_path):
 def test_handle_change_cancel_mantiene_backend_sin_stop(tmp_path):
     """Cancelar el chooser limpia el pedido y no detiene el backend actual."""
     from facturador.launcher.__main__ import _handle_change_environment_request
-    from facturador.launcher.switch import (
+    from facturador.profile import ProfilePaths
+    from facturador.runtime.switch import (
         read_change_environment_request,
         write_change_environment_request,
     )
-    from facturador.profile import ProfilePaths
 
     paths = ProfilePaths(root=tmp_path / "homo")
     paths.ensure_layout()
@@ -1718,7 +1718,7 @@ def test_handle_change_cancel_mantiene_backend_sin_stop(tmp_path):
             return read_change_environment_request(paths)
 
         def clear_change_environment_request(self):
-            from facturador.launcher.switch import clear_change_environment_request
+            from facturador.runtime.switch import clear_change_environment_request
 
             clear_change_environment_request(paths)
 
@@ -1741,8 +1741,8 @@ def test_handle_change_confirma_otro_ambiente_stop_antes_de_switch(tmp_path):
         SwitchTo,
         _handle_change_environment_request,
     )
-    from facturador.launcher.switch import write_change_environment_request
     from facturador.profile import ProfilePaths
+    from facturador.runtime.switch import write_change_environment_request
 
     paths = ProfilePaths(root=tmp_path / "homo")
     paths.ensure_layout()
@@ -1766,12 +1766,12 @@ def test_handle_change_confirma_otro_ambiente_stop_antes_de_switch(tmp_path):
         base_url = "http://127.0.0.1:8399"
 
         def poll_change_environment_request(self):
-            from facturador.launcher.switch import read_change_environment_request
+            from facturador.runtime.switch import read_change_environment_request
 
             return read_change_environment_request(paths)
 
         def clear_change_environment_request(self):
-            from facturador.launcher.switch import clear_change_environment_request
+            from facturador.runtime.switch import clear_change_environment_request
 
             clear_change_environment_request(paths)
             order.append("clear")
@@ -1793,11 +1793,11 @@ def test_handle_change_confirma_otro_ambiente_stop_antes_de_switch(tmp_path):
 def test_handle_change_a_prod_cancel_ack_mantiene_backend(tmp_path, monkeypatch):
     """Cancelar ack de Producción no apaga la sesión actual."""
     from facturador.launcher.__main__ import _handle_change_environment_request
-    from facturador.launcher.switch import (
+    from facturador.profile import ProfilePaths
+    from facturador.runtime.switch import (
         read_change_environment_request,
         write_change_environment_request,
     )
-    from facturador.profile import ProfilePaths
 
     app_data = tmp_path / "appdata"
     monkeypatch.setenv("FACTURADOR_APP_DATA", str(app_data))
@@ -1826,7 +1826,7 @@ def test_handle_change_a_prod_cancel_ack_mantiene_backend(tmp_path, monkeypatch)
             return read_change_environment_request(paths)
 
         def clear_change_environment_request(self):
-            from facturador.launcher.switch import clear_change_environment_request
+            from facturador.runtime.switch import clear_change_environment_request
 
             clear_change_environment_request(paths)
 
@@ -1847,11 +1847,11 @@ def test_handle_change_a_prod_cancel_ack_mantiene_backend(tmp_path, monkeypatch)
 
 def test_handle_change_mismo_ambiente_no_reinicia(tmp_path):
     from facturador.launcher.__main__ import _handle_change_environment_request
-    from facturador.launcher.switch import (
+    from facturador.profile import ProfilePaths
+    from facturador.runtime.switch import (
         read_change_environment_request,
         write_change_environment_request,
     )
-    from facturador.profile import ProfilePaths
 
     paths = ProfilePaths(root=tmp_path / "prod")
     paths.ensure_layout()
@@ -1879,7 +1879,7 @@ def test_handle_change_mismo_ambiente_no_reinicia(tmp_path):
             return read_change_environment_request(paths)
 
         def clear_change_environment_request(self):
-            from facturador.launcher.switch import clear_change_environment_request
+            from facturador.runtime.switch import clear_change_environment_request
 
             clear_change_environment_request(paths)
 
@@ -1952,7 +1952,7 @@ def test_main_switch_stop_antes_de_arrancar_destino_y_fallo_vuelve_chooser():
             return LaunchResult(plan=self._plan, reused=False)
 
         def poll_change_environment_request(self):
-            from facturador.launcher.switch import ChangeEnvironmentRequest
+            from facturador.runtime.switch import ChangeEnvironmentRequest
 
             if (
                 self.environment is ArcaEnvironment.HOMO
@@ -1995,16 +1995,16 @@ def test_no_hot_switch_en_api_de_pedido(tmp_path, test_cert_and_key, monkeypatch
     from fastapi.testclient import TestClient
 
     from facturador import db
-    from facturador.api import create_app
-    from facturador.api.localhost_policy import loopback_base_url
+    from facturador.app import create_app
     from facturador.arca.wsfex import WsfexClient
     from facturador.config import Config
-    from facturador.launcher.switch import (
+    from facturador.profile import EnvironmentProfile
+    from facturador.runtime.switch import (
         LAUNCHER_SUPERVISED_ENV,
         LAUNCHER_SUPERVISED_VALUE,
         read_change_environment_request,
     )
-    from facturador.profile import EnvironmentProfile
+    from facturador.server.localhost_policy import loopback_base_url
     from tests.conftest import (
         install_test_cert_pair,
         seed_params,

@@ -10,12 +10,13 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse
 
 from ... import repo
-from ...api.deps import ServiceDep
 from ...constants import (
     CBTE_MODO_CAE,
     TIPO_DOC_CUIT,
     InvoiceStatus,
 )
+from ...server.deps import ServiceDep
+from ...server.pages import Pagina
 from ...service import (
     ArcaUnavailableError,
     ConflictError,
@@ -23,7 +24,6 @@ from ...service import (
     NotFoundError,
     ServiceError,
 )
-from ..constants import Pagina
 from ..numeros import parse_importe
 from ._comun import (
     templates,

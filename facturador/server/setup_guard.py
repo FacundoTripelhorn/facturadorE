@@ -21,7 +21,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from ..orden_pago import RutaOrdenPago
 from ..setup import SetupState, SetupStateProvider, is_ready
-from ..web.constants import Pagina
+from .pages import Pagina
 
 # Destino del onboarding. Query opcional para diagnóstico.
 _SETUP_REDIRECT = "/setup"

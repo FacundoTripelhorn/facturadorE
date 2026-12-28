@@ -10,16 +10,17 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ... import repo
-from ...api.deps import ServiceDep
 from ...constants import (
     InvoiceStatus,
 )
+from ...server.deps import ServiceDep
+from ...server.pages import Pagina
 from ...service import (
     NotFoundError,
     ServiceError,
     StaleRegistryError,
 )
-from ..constants import REVISAR, Accion, AvisoInicio, AvisoRegistro, Pagina
+from ..view_constants import REVISAR, Accion, AvisoInicio, AvisoRegistro
 from ._comun import (
     _catchup_aviso,
     templates,

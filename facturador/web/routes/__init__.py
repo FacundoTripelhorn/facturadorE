@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from ...api.csrf import enforce_csrf
+from ...server.csrf import enforce_csrf
 from . import (
     ambiente,
     avisos_arca,

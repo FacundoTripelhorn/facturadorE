@@ -9,10 +9,11 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from facturador.api.setup_guard import is_setup_exempt
 from facturador.app_version import DEV_VERSION, installed_version
 from facturador.constants import ArcaEnvironment
 from facturador.profile import EnvironmentProfile
+from facturador.server.pages import Pagina
+from facturador.server.setup_guard import is_setup_exempt
 from facturador.update_check import (
     CHECK_TIMEOUT_SECONDS,
     RELEASE_URL_PREFIX,
@@ -22,7 +23,7 @@ from facturador.update_check import (
     check_update,
     github_client,
 )
-from facturador.web.constants import HEADER_HTMX, HTMX_REQUEST, Pagina
+from facturador.web.view_constants import HEADER_HTMX, HTMX_REQUEST
 from tests.test_setup import _client_for_profile
 
 _TAG = "v0.5.0"

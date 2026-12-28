@@ -13,12 +13,6 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
-from ...api.csrf import (
-    CSRF_JSON_DETAIL,
-    CSRF_UI_MESSAGE,
-    CsrfRejected,
-    csrf_token_for_request,
-)
 from ...app_version import installed_version
 from ...arca.events import load_events
 from ...constants import (
@@ -26,18 +20,24 @@ from ...constants import (
     InvoiceStatus,
 )
 from ...diagnostics import Nivel
-from ...launcher.switch import (
+from ...runtime.switch import (
     is_launcher_supervised,
 )
-from ..constants import (
+from ...server.csrf import (
+    CSRF_JSON_DETAIL,
+    CSRF_UI_MESSAGE,
+    CsrfRejected,
+    csrf_token_for_request,
+)
+from ...server.pages import Pagina
+from ..numeros import formato_importe
+from ..view_constants import (
     REVISAR,
     Accion,
     AvisoInicio,
     AvisoRegistro,
-    Pagina,
     TabComprobantes,
 )
-from ..numeros import formato_importe
 
 TEMPLATES_DIR = Path(__file__).parent.parent / "templates"
 STATIC_DIR = Path(__file__).parent.parent / "static"

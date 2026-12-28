@@ -9,22 +9,18 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
 from ... import repo
-from ...api.deps import ServiceDep
 from ...schemas import (
     EmisorCreateIn,
     EmisorUpdateIn,
 )
+from ...server.deps import ServiceDep
 from ...service import (
     ServiceError,
 )
 from ...settings import (
     CONDICION_IVA_DEFAULT,
 )
-from ..constants import (
-    Accion,
-    AvisoConfiguracion,
-    TabConfiguracion,
-)
+from ..view_constants import Accion, AvisoConfiguracion, TabConfiguracion
 from ._comun import (
     _parse_puntos_venta_form,
 )
