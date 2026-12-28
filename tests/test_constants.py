@@ -5,7 +5,7 @@ from pathlib import Path
 
 from facturador.constants import InvoiceSource, InvoiceStatus
 
-SCHEMA = Path("facturador/schema.sql").read_text(encoding="utf-8")
+SCHEMA = Path("facturador/storage/schema.sql").read_text(encoding="utf-8")
 
 
 def test_check_de_status_en_schema_sql_coincide_con_el_enum():

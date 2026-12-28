@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from facturador.app_version import DEV_VERSION, installed_version
 from facturador.constants import ArcaEnvironment
-from facturador.profile import EnvironmentProfile
+from facturador.runtime.profile import EnvironmentProfile
 from facturador.server.pages import Pagina
 from facturador.server.setup_guard import is_setup_exempt
 from facturador.update_check import (
@@ -24,7 +24,7 @@ from facturador.update_check import (
     github_client,
 )
 from facturador.web.view_constants import HEADER_HTMX, HTMX_REQUEST
-from tests.test_setup import _client_for_profile
+from tests.runtime.test_setup import _client_for_profile
 
 _TAG = "v0.5.0"
 _INSTALADA_VIEJA = "v0.4.0"

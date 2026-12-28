@@ -11,12 +11,12 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from ..certs import CertificateError
+from ..certificates.certificate import CertificateError
+from ..certificates.fiscal_identity import FiscalIdentityError
 from ..constants import ArcaEnvironment
-from ..fiscal_identity import FiscalIdentityError
-from ..profile import EnvironmentProfile, ProfileError
 from ..reconstruct import ReconstructError
 from ..restore import run_restore
+from ..runtime.profile import EnvironmentProfile, ProfileError
 from ..seed_backup import SeedBackupError, seed_archive_path
 from ..seed_import import SeedIdentityError
 from .lock import LockHolder, ProfileLock, ProfileLockHeld

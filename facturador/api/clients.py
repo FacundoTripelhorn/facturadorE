@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from .. import repo
 from ..schemas import ClientIn, ClientOut
 from ..server.deps import ServiceDep
+from ..storage import repo
 
 router = APIRouter(prefix="/clients", tags=["clients"])
 

@@ -15,7 +15,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..constants import ArcaEnvironment
-from ..profile import EnvironmentProfile
 from ..restaurar import (
     AjustesS3,
     DatosS3,
@@ -28,6 +27,7 @@ from ..restaurar import (
     leer_archivo_seed,
     perfil_con_datos,
 )
+from ..runtime.profile import EnvironmentProfile
 from ..seed_backup import SeedBackupError
 from ..seed_import import SeedIdentityError
 from .chooser import ENVIRONMENT_OPTIONS, EnvironmentOption

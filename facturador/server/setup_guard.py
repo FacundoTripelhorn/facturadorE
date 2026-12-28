@@ -20,7 +20,7 @@ from starlette.responses import JSONResponse, RedirectResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from ..orden_pago import RutaOrdenPago
-from ..setup import SetupState, SetupStateProvider, is_ready
+from ..runtime.setup import SetupState, SetupStateProvider, is_ready
 from .pages import Pagina
 
 # Destino del onboarding. Query opcional para diagnóstico.

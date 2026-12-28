@@ -18,7 +18,6 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from facturador import db, repo
 from facturador.age_identity import (
     AgeIdentityError,
     MachineIdentity,
@@ -35,9 +34,9 @@ from facturador.backup_machines import (
     poner_clave_recuperacion,
     quitar_maquina,
 )
-from facturador.diagnostics import Nivel, diagnosticar_perfil
-from facturador.fiscal_identity import seal_fiscal_cuit
-from facturador.profile import machine_identity_path
+from facturador.certificates.fiscal_identity import seal_fiscal_cuit
+from facturador.runtime.diagnostics import Nivel, diagnosticar_perfil
+from facturador.runtime.profile import machine_identity_path
 from facturador.s3_seed import MemoryObjectStore
 from facturador.seed_backup import (
     SeedBackupError,
@@ -55,6 +54,7 @@ from facturador.seed_backup_sync import (
     load_seed_backup_state,
 )
 from facturador.server.localhost_policy import loopback_base_url
+from facturador.storage import db, repo
 from facturador.web.view_constants import CONFIRMACION_CLAVE_RECUPERACION, Accion
 from tests.conftest import TEST_CUIT, seed_params, seed_settings, with_csrf
 from tests.support.arca_fake import FakeArca, FakeWsaa

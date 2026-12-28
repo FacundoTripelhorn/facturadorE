@@ -19,20 +19,20 @@ from enum import StrEnum
 
 import httpx
 
-from . import repo
-from .age_identity import AgeIdentityError, MachineIdentity
-from .arca.events import load_events
-from .arca.wsaa import WsaaError
-from .arca.wsfex import WsfexClient, WsfexError
-from .backup_machines import clave_de_recuperacion
-from .certs import CertificateError, load_certificate_metadata
-from .constants import CBTE_TIPO_FACTURA_E, InvoiceStatus
-from .fiscal_identity import get_sealed_fiscal_cuit
-from .migrations import current_version, latest_version
+from ..age_identity import AgeIdentityError, MachineIdentity
+from ..arca.events import load_events
+from ..arca.wsaa import WsaaError
+from ..arca.wsfex import WsfexClient, WsfexError
+from ..backup_machines import clave_de_recuperacion
+from ..certificates.certificate import CertificateError, load_certificate_metadata
+from ..certificates.fiscal_identity import get_sealed_fiscal_cuit
+from ..constants import CBTE_TIPO_FACTURA_E, InvoiceStatus
+from ..seed_backup import SeedBackupError, parse_recipients, recipients_path
+from ..seed_backup_sync import SeedBackupStatus, load_seed_backup_state
+from ..storage import repo
+from ..storage.emisor_settings import get_active_emisor_id, load_settings
+from ..storage.migrations import current_version, latest_version
 from .profile import EnvironmentProfile
-from .seed_backup import SeedBackupError, parse_recipients, recipients_path
-from .seed_backup_sync import SeedBackupStatus, load_seed_backup_state
-from .settings import get_active_emisor_id, load_settings
 from .setup import SetupState, certificate_pair_is_usable, evaluate_setup_state
 
 # Con menos días que esto hasta el vencimiento, el certificado es un aviso.

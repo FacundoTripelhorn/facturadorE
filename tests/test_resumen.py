@@ -10,9 +10,9 @@ import datetime as dt
 import itertools
 from decimal import Decimal
 
-from facturador import repo
 from facturador.constants import InvoiceStatus
 from facturador.resumen import resumir
+from facturador.storage import repo
 from facturador.web.grafico import grafico_por_mes
 
 _NUMEROS = itertools.count(1)

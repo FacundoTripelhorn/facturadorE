@@ -9,20 +9,19 @@ from pathlib import Path
 import httpx
 import pytest
 
-from facturador import repo
 from facturador.age_identity import (
     MachineIdentity,
     generar_clave_recuperacion,
     is_secret_key,
 )
 from facturador.arca.wsfex import WsfexClient
-from facturador.certs import CertificateError, store_certificate_pair
-from facturador.config import Config
+from facturador.certificates.certificate import CertificateError
+from facturador.certificates.fiscal_identity import (
+    get_sealed_fiscal_cuit,
+    seal_fiscal_cuit,
+)
+from facturador.certificates.store import store_certificate_pair
 from facturador.constants import ArcaEnvironment
-from facturador.db import connect
-from facturador.fiscal_identity import get_sealed_fiscal_cuit, seal_fiscal_cuit
-from facturador.profile import EnvironmentProfile
-from facturador.repo.settings import RESTORE_PENDING_KEY
 from facturador.restaurar import (
     AjustesS3,
     DatosS3,
@@ -34,6 +33,9 @@ from facturador.restaurar import (
     reconstruir_registro_restaurado,
     restauracion_pendiente,
 )
+from facturador.runtime.config import Config
+from facturador.runtime.profile import EnvironmentProfile
+from facturador.runtime.setup import SetupState, load_setup_state
 from facturador.s3_seed import MemoryObjectStore
 from facturador.seed_backup import (
     SEED_FORMAT,
@@ -48,11 +50,13 @@ from facturador.seed_backup import (
     write_recipients_file,
 )
 from facturador.seed_import import apply_seed, parse_envelope
-from facturador.settings import BACKUP_S3_BUCKET_KEY
-from facturador.setup import SetupState, load_setup_state
+from facturador.storage import repo
+from facturador.storage.db import connect
+from facturador.storage.emisor_settings import BACKUP_S3_BUCKET_KEY
+from facturador.storage.repo.settings import RESTORE_PENDING_KEY
+from tests.certificates.test_certificate import OTHER_CUIT, _build_pair
 from tests.conftest import TEST_CUIT, install_test_cert_pair, seed_params, seed_settings
 from tests.support.arca_fake import FakeArca, FakeWsaa
-from tests.test_certs import OTHER_CUIT, _build_pair
 
 _HAS_AGE = shutil.which("age") is not None and shutil.which("age-keygen") is not None
 requires_age = pytest.mark.skipif(
@@ -397,7 +401,7 @@ def test_perfil_nuevo_no_tiene_datos(tmp_path: Path) -> None:
 
 
 def test_settings_no_pisa_la_restauracion_pendiente(tmp_path: Path) -> None:
-    from facturador.repo.settings import save_settings
+    from facturador.storage.repo.settings import save_settings
 
     _profile, conn = _perfil(tmp_path / "origen")
     conn.execute(

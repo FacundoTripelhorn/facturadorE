@@ -11,10 +11,10 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import HTMLResponse
 
-from ... import repo
 from ...resumen import MESES, resumir
 from ...server.deps import ServiceDep
 from ...server.pages import Pagina
+from ...storage import repo
 from ..grafico import grafico_por_mes
 from ..view_constants import (
     TAMANO_PAGINA_COMPROBANTES,

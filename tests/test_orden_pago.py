@@ -19,7 +19,6 @@ from fpdf import FPDF
 from pypdf import PdfReader, PdfWriter
 from starlette import formparsers
 
-from facturador.migrations import MIGRATIONS, current_version, migrate
 from facturador.orden_pago import (
     MAX_UPLOAD_BYTES,
     OrdenPagoError,
@@ -37,6 +36,7 @@ from facturador.orden_pago import (
     validar_pdf_subido,
 )
 from facturador.server.setup_guard import is_html_ui_route, requires_ready_profile
+from facturador.storage.migrations import MIGRATIONS, current_version, migrate
 from tests.conftest import with_csrf
 from tests.test_web import (
     CLIENTE_FORM,

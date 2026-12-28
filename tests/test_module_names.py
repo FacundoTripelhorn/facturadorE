@@ -1,7 +1,7 @@
 """Guard against repeated module names inside ``facturador/``.
 
 Two modules with the same file name are only allowed when they are the same
-feature in different layers (``api/clients.py`` and ``repo/clients.py``):
+feature in different layers (``api/clients.py`` and ``storage/repo/clients.py``):
 each copy must sit directly in one of ``LAYER_PACKAGES`` (a folder holds a
 file name only once, so the copies are always in different layers).
 Different things get different names.
@@ -24,19 +24,20 @@ DUNDER_MODULES = frozenset({"__init__", "__main__"})
 
 # Packages that split a layer into one module per feature. The same name in
 # two of them is the same feature seen from two layers.
-LAYER_PACKAGES = frozenset({"api", "repo", "web/routes"})
+LAYER_PACKAGES = frozenset({"api", "storage/repo", "web/routes"})
 
 KNOWN_REPEATS: dict[str, frozenset[str]] = {
     "backup": frozenset({"api/backup.py", "backup.py"}),
-    "clients": frozenset({"api/clients.py", "repo/clients.py"}),
-    "emisores": frozenset({"repo/emisores.py", "web/routes/emisores.py"}),
-    "invoices": frozenset({"api/invoices.py", "repo/invoices.py"}),
+    "clients": frozenset({"api/clients.py", "storage/repo/clients.py"}),
+    "emisores": frozenset({"storage/repo/emisores.py", "web/routes/emisores.py"}),
+    "invoices": frozenset({"api/invoices.py", "storage/repo/invoices.py"}),
     "orden_pago": frozenset({"orden_pago.py", "web/routes/orden_pago.py"}),
-    "params": frozenset({"api/params.py", "repo/params.py"}),
-    "production_ack": frozenset({"launcher/production_ack.py", "production_ack.py"}),
+    "params": frozenset({"api/params.py", "storage/repo/params.py"}),
+    "production_ack": frozenset(
+        {"launcher/production_ack.py", "runtime/production_ack.py"}
+    ),
     "registry": frozenset({"api/registry.py", "pdf/registry.py"}),
-    "settings": frozenset({"repo/settings.py", "settings.py"}),
-    "setup": frozenset({"api/setup.py", "setup.py", "web/routes/setup.py"}),
+    "setup": frozenset({"api/setup.py", "runtime/setup.py", "web/routes/setup.py"}),
 }
 
 
@@ -94,7 +95,7 @@ def test_known_repeats_match_the_tree() -> None:
 
 
 def test_same_feature_across_layers_is_allowed() -> None:
-    modules = {"health": frozenset({"api/health.py", "repo/health.py"})}
+    modules = {"health": frozenset({"api/health.py", "storage/repo/health.py"})}
 
     assert _new_repeats(modules) == {}
 
@@ -112,9 +113,9 @@ def test_repeat_in_a_subpackage_of_a_layer_is_rejected() -> None:
 
 
 def test_known_repeat_that_changed_is_reported() -> None:
-    modules = {"settings": frozenset({"settings.py", "storage/settings.py"})}
+    modules = {"backup": frozenset({"api/backup.py", "backup/archive.py"})}
 
-    assert _stale_known_repeats(modules)["settings"] == [
-        "settings.py",
-        "storage/settings.py",
+    assert _stale_known_repeats(modules)["backup"] == [
+        "api/backup.py",
+        "backup/archive.py",
     ]

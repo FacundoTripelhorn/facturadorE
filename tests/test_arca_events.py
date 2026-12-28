@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 import re
 
-from facturador import repo
 from facturador.arca.events import load_events, mark_read, record_events
+from facturador.storage import repo
 from tests.conftest import with_csrf
 from tests.test_web import _autorizar, _crear_cliente_por_form, _generar_borrador
 

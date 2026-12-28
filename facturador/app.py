@@ -13,13 +13,14 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import db, web
+from . import web
 from .api import backup, clients, health, invoices, params, registry, setup
 from .arca.wscdc import WscdcClient
 from .arca.wsfex import WsfexClient
-from .config import Config, load_config
-from .profile import EnvironmentProfile, ProfileError
 from .restaurar import restauracion_pendiente
+from .runtime.config import Config, load_config
+from .runtime.profile import EnvironmentProfile, ProfileError
+from .runtime.setup import make_setup_state_provider, reconcile_setup_state
 from .seed_backup_sync import SeedBackupCoordinator
 from .server.csrf import CsrfCookieMiddleware, CsrfRejected
 from .server.localhost_policy import (
@@ -36,7 +37,7 @@ from .service import (
     InvoiceService,
     NotFoundError,
 )
-from .setup import make_setup_state_provider, reconcile_setup_state
+from .storage import db
 
 logger = logging.getLogger(__name__)
 

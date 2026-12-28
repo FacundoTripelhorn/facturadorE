@@ -8,14 +8,17 @@ import sqlite3
 import httpx
 import pytest
 
-from facturador import diagnostics
 from facturador.age_identity import MachineIdentity
 from facturador.arca.events import record_events
-from facturador.certs import load_certificate_metadata
+from facturador.certificates.certificate import load_certificate_metadata
+from facturador.certificates.fiscal_identity import (
+    get_sealed_fiscal_cuit,
+    seal_fiscal_cuit,
+)
 from facturador.constants import ArcaEnvironment
-from facturador.diagnostics import Destino, Nivel, diagnosticar_perfil
-from facturador.fiscal_identity import get_sealed_fiscal_cuit, seal_fiscal_cuit
-from facturador.profile import EnvironmentProfile
+from facturador.runtime import diagnostics
+from facturador.runtime.diagnostics import Destino, Nivel, diagnosticar_perfil
+from facturador.runtime.profile import EnvironmentProfile
 from facturador.seed_backup import recipients_path
 from facturador.seed_backup_sync import (
     LAST_ERROR_KEY,
@@ -24,11 +27,11 @@ from facturador.seed_backup_sync import (
     _write_settings,
 )
 from facturador.server.setup_guard import is_setup_exempt
-from facturador.settings import load_settings, save_settings
+from facturador.storage.emisor_settings import load_settings, save_settings
 from facturador.web.routes.configuracion import url_configuracion
 from facturador.web.view_constants import TabConfiguracion
 from tests.conftest import TEST_CUIT
-from tests.test_setup import _client_for_profile
+from tests.runtime.test_setup import _client_for_profile
 
 AGE_KEY = "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"
 

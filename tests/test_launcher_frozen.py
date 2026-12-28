@@ -23,7 +23,8 @@ from facturador.launcher import __main__ as launcher_main
 from facturador.launcher import frozen
 from facturador.launcher.command import build_backend_command
 from facturador.launcher.plataforma import Platform
-from facturador.profile import ProfilePaths, resolve_profile_root
+from facturador.runtime import bundle
+from facturador.runtime.profile import ProfilePaths, resolve_profile_root
 
 
 @pytest.fixture
@@ -40,8 +41,8 @@ def congelado(monkeypatch, tmp_path):
 def test_version_del_build_en_el_exe(congelado):
     from facturador.launcher.failure_window import app_version
 
-    (congelado / frozen.VERSION_NAME).write_text("dev-ee54723", encoding="utf-8")
-    assert frozen.build_version() == "dev-ee54723"
+    (congelado / bundle.VERSION_NAME).write_text("dev-ee54723", encoding="utf-8")
+    assert bundle.build_version() == "dev-ee54723"
     assert app_version() == "dev-ee54723"
 
 
@@ -50,7 +51,7 @@ def test_version_sin_archivo_usa_la_del_paquete(congelado):
 
     from facturador.launcher.failure_window import app_version
 
-    assert frozen.build_version() is None
+    assert bundle.build_version() is None
     assert app_version() == metadata.version("facturador")
 
 
@@ -347,9 +348,9 @@ def test_identidad_age_de_la_app_de_macos_en_application_support(
     if shutil.which(KEYGEN_BIN) is None:
         pytest.skip("age-keygen no está en PATH (CI lo instala; ver workflow)")
     monkeypatch.delenv("FACTURADOR_APP_DATA", raising=False)
-    monkeypatch.setattr("facturador.profile.sys.platform", Platform.MACOS.value)
+    monkeypatch.setattr("facturador.runtime.profile.sys.platform", Platform.MACOS.value)
     monkeypatch.setattr(
-        "facturador.profile.Path.home", classmethod(lambda cls: tmp_path)
+        "facturador.runtime.profile.Path.home", classmethod(lambda cls: tmp_path)
     )
     paths = ProfilePaths(root=resolve_profile_root(ArcaEnvironment.HOMO))
 

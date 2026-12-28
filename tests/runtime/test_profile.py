@@ -5,7 +5,7 @@ from pathlib import Path, PureWindowsPath
 import pytest
 
 from facturador.constants import ArcaEnvironment
-from facturador.profile import (
+from facturador.runtime.profile import (
     EnvironmentProfile,
     ProfileError,
     ProfilePaths,
@@ -152,7 +152,7 @@ def test_profile_paths_no_expone_root_en_repr(tmp_path):
 def test_resolve_app_data_root_por_plataforma(
     monkeypatch, platform, env, home, expected_suffix
 ):
-    monkeypatch.setattr("facturador.profile.sys.platform", platform)
+    monkeypatch.setattr("facturador.runtime.profile.sys.platform", platform)
     if platform == "win32":
         # Solo deben regir las variables de la fila (p.ej. fallback a APPDATA
         # exige LOCALAPPDATA ausente), aun corriendo en un host Windows real.
@@ -162,7 +162,7 @@ def test_resolve_app_data_root_por_plataforma(
         monkeypatch.setenv(key, value)
     if home is not None:
         monkeypatch.setattr(
-            "facturador.profile.Path.home",
+            "facturador.runtime.profile.Path.home",
             classmethod(lambda cls, h=home: Path(h)),
         )
     if platform == "linux" and "XDG_DATA_HOME" not in env:
@@ -180,7 +180,7 @@ def test_resolve_app_data_root_por_plataforma(
 
 
 def test_resolve_app_data_root_falla_sin_localappdata_en_windows(monkeypatch):
-    monkeypatch.setattr("facturador.profile.sys.platform", "win32")
+    monkeypatch.setattr("facturador.runtime.profile.sys.platform", "win32")
     monkeypatch.delenv("LOCALAPPDATA", raising=False)
     monkeypatch.delenv("APPDATA", raising=False)
 
@@ -189,7 +189,7 @@ def test_resolve_app_data_root_falla_sin_localappdata_en_windows(monkeypatch):
 
 
 def test_xdg_data_home_relativo_rechazado(monkeypatch):
-    monkeypatch.setattr("facturador.profile.sys.platform", "linux")
+    monkeypatch.setattr("facturador.runtime.profile.sys.platform", "linux")
     monkeypatch.setenv("XDG_DATA_HOME", ".local/share")
 
     with pytest.raises(ProfileError, match="XDG_DATA_HOME"):

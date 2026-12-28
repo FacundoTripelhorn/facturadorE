@@ -38,7 +38,7 @@ flowchart TB
     API["api/<br/>JSON routes"]
     WEB["web/<br/>Jinja + HTMX + badge"]
     SVC["service.py<br/>InvoiceService"]
-    REPO["repo/<br/>SQLite queries"]
+    REPO["storage/repo/<br/>SQLite queries"]
     PDF["pdf/<br/>fpdf2 + QR"]
     ARCA["arca/<br/>WsaaClient + WsfexClient + WscdcClient"]
   end
@@ -116,9 +116,16 @@ flowchart LR
     SCH["schemas.py"]
   end
 
-  subgraph persistence["Persistence"]
-    REPO["repo/*"]
+  subgraph persistence["Persistence (storage/)"]
+    REPO["storage/repo/*"]
+    SDB["storage/db.py<br/>schema.sql + migrations/"]
     DB[("SQLite (perfil)")]
+  end
+
+  subgraph certs["Certificates (certificates/)"]
+    CERT["certificate.py<br/>validate + metadata"]
+    STORE["store.py<br/>atomic pair write"]
+    FISC["fiscal_identity.py<br/>sealed CUIT"]
   end
 
   subgraph integration["ARCA integration"]
@@ -131,9 +138,9 @@ flowchart LR
   end
 
   subgraph config["Config (immutable at boot)"]
-    PROF["profile.py<br/>EnvironmentProfile + ProfilePaths"]
-    CFG["config.py<br/>load_config(profile)"]
-    SET["settings.py<br/>emisor, PV, backups"]
+    PROF["runtime/profile.py<br/>EnvironmentProfile + ProfilePaths"]
+    CFG["runtime/config.py<br/>load_config(profile)"]
+    SET["storage/emisor_settings.py<br/>emisor, PV, backups"]
     LAUNCH["launcher/<br/>chooser + supervisor"]
   end
 
@@ -150,7 +157,13 @@ flowchart LR
   SVC --> REPO
   SVC --> WSFEX
   SVC --> SET
-  REPO --> DB
+  REPO --> SDB
+  SET --> REPO
+  SDB --> DB
+  STORE --> CERT
+  STORE --> FISC
+  FISC --> CERT
+  WSAA --> STORE
   WSFEX --> WSAA
   SVC --> PDF
   CFG --> WSAA
@@ -165,12 +178,14 @@ flowchart LR
 | `api/` / `web/` | HTTP, routing, thin handlers | Domain validation, SOAP, SQL; import each other |
 | `server/` | HTTP plumbing shared by `api/` and `web/` | Import `api/` or `web/` |
 | `service.py` | Business rules, authorize flow | Raw XML, template rendering |
-| `repo/` | SQLite CRUD | ARCA calls, HTTP |
+| `storage/` | SQLite: connection, schema, migrations, `repo/` CRUD, emisor settings | ARCA calls, HTTP |
+| `certificates/` | Validate and store the ARCA pair, seal the profile's CUIT | Log or return key material; import cycles among its modules |
 | `arca/` | WSAA/WSFEX SOAP | Invoice state machine |
 | `pdf/` | HTML → PDF, QR payload | ARCA or DB writes |
 | `launcher/` | Choose env, supervise one profile | Mutate ARCA clients in a live backend |
 | `runtime/switch.py` | Environment change request between the UI and the launcher | Switch the environment in process |
-| `profile.py` | Resolve isolated roots / paths | Expose profile paths in normal UI |
+| `runtime/profile.py` | Resolve isolated roots / paths | Expose profile paths in normal UI |
+| `runtime/bundle.py` | Whether the process is the PyInstaller exe, its resources and build version | Import `launcher/` |
 
 ---
 
@@ -185,7 +200,7 @@ flowchart TB
     direction TB
     PRES["api/ · web/"]
     DOM["service.py"]
-    PER["repo/ · pdf/"]
+    PER["storage/repo/ · pdf/"]
     INT["arca/"]
     EXT["ARCA SOAP"]
     PRES --> DOM
@@ -196,9 +211,9 @@ flowchart TB
 
   subgraph forbidden["Forbidden (never add)"]
     direction LR
-    F1["arca/ → repo/"]
+    F1["arca/ → storage/repo/"]
     F2["arca/ → service.py"]
-    F3["repo/ → arca/"]
+    F3["storage/repo/ → arca/"]
     F4["anything below → app · api/ · web/ · server/ · launcher/<br/>(ruff TID251)"]
     F5["pdf/ → arca/"]
     F6["external network → app<br/>(reverse proxy, tunnel, 0.0.0.0 bind)"]
@@ -221,7 +236,7 @@ flowchart TB
 **Quick checks before merging:**
 
 - `arca/` imports only `config`, `constants`, and sibling `wsaa`/`wsfex` — no `repo` or `service`.
-- `repo/` has no `httpx`, no `arca` imports.
+- `storage/repo/` has no `httpx`, no `arca` imports.
 - `pdf/` receives already-authorized data; it does not call WSFEX.
 - Uvicorn binds `127.0.0.1` on the host; Docker publishes `127.0.0.1:PORT` only.
 - Environment is fixed at boot from `EnvironmentProfile`; no in-process ARCA/env swap.
@@ -238,7 +253,7 @@ sequenceDiagram
   actor U as User / API client
   participant H as api/ or web/
   participant S as InvoiceService
-  participant R as repo/
+  participant R as storage/repo/
   participant W as WsfexClient
   participant A as ARCA WSFEX
 

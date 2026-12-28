@@ -368,24 +368,26 @@ facturador/
   api/          # routers FastAPI de la API JSON
   web/          # frontend Jinja2 + HTMX (routes/: un módulo por pantalla)
   pdf/          # render del comprobante + QR RG 4892
-  repo/         # acceso a datos (SQLite)
   launcher/     # chooser Homologación/Producción + supervisor de proceso
                 #   (frozen.py: entrada de la app de Windows y macOS)
-  profile.py    # perfiles aislados (paths de runtime por ambiente)
+  runtime/      # un proceso = un ambiente y un perfil
+                #   (profile.py: paths por ambiente; config.py: arranque;
+                #   setup.py, production_ack.py, diagnostics.py, switch.py,
+                #   bundle.py: el exe de PyInstaller y su versión)
+  storage/      # SQLite del perfil: db.py, schema.sql (baseline v1),
+                #   migrations/ (runner versionado), repo/ (acceso a datos),
+                #   emisor_settings.py (configuración de dominio en la DB)
+  certificates/ # certificate.py (validación y metadata), store.py (guardado
+                #   atómico del par), fiscal_identity.py (CUIT sellado)
   service.py    # lógica de dominio: numeración, idempotencia, estados
-  config.py     # arranque: ambiente inyectado, certificados del perfil
-  settings.py   # configuración de dominio (vive en la DB, se edita en la UI)
   backup.py     # CLI del seed cifrado; seed_backup.py arma/cifra
   s3_seed.py    # adapter S3 del seed (seed.age + recipients.txt)
   restore.py    # seed import + rebuild desde ARCA
   reconstruct.py # loop FEXGetCMP full/catch-up
   seed_import.py # identidad cert→env→CUIT→schema→integrity
-  diagnostics.py # chequeos de la página Diagnóstico (¿se puede emitir?)
   age_identity.py    # identidad age de esta máquina y clave de recuperación en memoria
   backup_machines.py # máquinas con acceso: alta/baja en recipients.txt
   backup_access.py   # escribe la lista y genera la clave de recuperación
-  schema.sql    # baseline del esquema (migración v1)
-  migrations/   # runner versionado + schema_migrations
 docker/         # entrypoint del contenedor (ver Dockerfile y docker-compose.yml)
 packaging/      # ícono, entrada de PyInstaller, smoke de CI compartido
   windows/      # build del exe (PyInstaller) e instalador

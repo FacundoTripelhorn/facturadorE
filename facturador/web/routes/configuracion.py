@@ -12,7 +12,6 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ... import repo
 from ...backup_s3 import estado_aws
 from ...s3_seed import MENSAJES_CONEXION, CodigoConexion
 from ...seed_backup_sync import BackupDestination, SeedBackupState, SeedBackupStatus
@@ -21,9 +20,8 @@ from ...server.pages import Pagina
 from ...service import (
     DomainError,
 )
-from ...settings import (
-    get_active_emisor_id,
-)
+from ...storage import repo
+from ...storage.emisor_settings import get_active_emisor_id
 from ..view_constants import (
     ANCLA_BACKUPS,
     CONFIRMACION_CLAVE_RECUPERACION,

@@ -6,23 +6,14 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from facturador import db, repo
 from facturador.app import create_app
 from facturador.arca.wsfex import WsfexClient
-from facturador.config import Config, load_config
+from facturador.certificates.fiscal_identity import seal_fiscal_cuit
 from facturador.constants import ArcaEnvironment
-from facturador.fiscal_identity import seal_fiscal_cuit
-from facturador.profile import EnvironmentProfile
-from facturador.repo.settings import RESTORE_PENDING_KEY
 from facturador.restaurar import PENDIENTE
-from facturador.server.localhost_policy import loopback_base_url
-from facturador.server.setup_guard import (
-    invoicing_allowed,
-    is_setup_exempt,
-    requires_ready_profile,
-)
-from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
-from facturador.setup import (
+from facturador.runtime.config import Config, load_config
+from facturador.runtime.profile import EnvironmentProfile
+from facturador.runtime.setup import (
     SetupError,
     SetupState,
     evaluate_setup_state,
@@ -31,6 +22,21 @@ from facturador.setup import (
     reconcile_setup_state,
     save_setup_state,
 )
+from facturador.server.localhost_policy import loopback_base_url
+from facturador.server.setup_guard import (
+    invoicing_allowed,
+    is_setup_exempt,
+    requires_ready_profile,
+)
+from facturador.storage import db, repo
+from facturador.storage.emisor_settings import (
+    Emisor,
+    Settings,
+    save_settings,
+    set_active_emisor,
+)
+from facturador.storage.repo.settings import RESTORE_PENDING_KEY
+from tests.certificates.test_certificate import OTHER_CUIT, VALID_CUIT, _build_pair
 from tests.conftest import (
     EMISOR_PRUEBA,
     install_test_cert_pair,
@@ -39,7 +45,6 @@ from tests.conftest import (
     with_csrf,
 )
 from tests.support.arca_fake import FakeArca, FakeWsaa
-from tests.test_certs import OTHER_CUIT, VALID_CUIT, _build_pair
 
 _CLIENTE_FORM = {
     "razon_social": "CLIENTE URUGUAY S.A.",

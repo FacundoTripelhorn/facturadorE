@@ -15,8 +15,8 @@ import os
 import uvicorn
 
 from .app import create_app
-from .config import Config, load_config, resolve_boot_profile
 from .constants import DEFAULT_PORT
+from .runtime.config import Config, load_config, resolve_boot_profile
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 

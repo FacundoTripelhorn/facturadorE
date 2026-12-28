@@ -11,17 +11,17 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from fastapi.testclient import TestClient
 
-from facturador import db
 from facturador.app import create_app
 from facturador.arca.wsaa import SERVICE_WSCDC
 from facturador.arca.wscdc import WscdcClient
 from facturador.arca.wsfex import WsfexClient
 from facturador.aws_credentials import AWS_SHARED_CREDENTIALS_FILE
-from facturador.config import Config
 from facturador.constants import ArcaEnvironment
-from facturador.profile import EnvironmentProfile
+from facturador.runtime.config import Config
+from facturador.runtime.profile import EnvironmentProfile
 from facturador.server.csrf import CSRF_COOKIE_NAME, CSRF_FORM_FIELD
 from facturador.server.localhost_policy import loopback_base_url
+from facturador.storage import db
 from tests.support.arca_fake import FakeArca, FakeWsaa
 
 TEST_CUIT = "20111111112"
@@ -155,17 +155,22 @@ def seed_settings(conn, ambiente: str = "homo") -> None:
     """Settings de dominio con el emisor completo y activo (sin él no se
     emite). La selección activa es local al perfil. ``ambiente``
     debe coincidir con el perfil del backend bajo prueba."""
-    from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
+    from facturador.storage.emisor_settings import (
+        Emisor,
+        Settings,
+        save_settings,
+        set_active_emisor,
+    )
 
     save_settings(conn, Settings(emisor=Emisor(**EMISOR_PRUEBA, ambiente=ambiente)))
-    from facturador import repo
+    from facturador.storage import repo
 
     set_active_emisor(conn, repo.list_emisores(conn)[0]["id"])
 
 
 def seed_params(conn) -> None:
     """Cache arca_params fresco con los códigos usados en los tests."""
-    from facturador import repo
+    from facturador.storage import repo
 
     repo.replace_params(
         conn,

@@ -10,12 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from facturador import repo
 from facturador.backup import main as backup_main
-from facturador.db import connect
-from facturador.fiscal_identity import seal_fiscal_cuit
-from facturador.migrations import latest_version
-from facturador.profile import ProfilePaths
+from facturador.certificates.fiscal_identity import seal_fiscal_cuit
+from facturador.runtime.profile import ProfilePaths
 from facturador.seed_backup import (
     SeedBackupError,
     assemble_seed,
@@ -35,7 +32,15 @@ from facturador.seed_backup import (
     serialize_envelope,
 )
 from facturador.seed_import import apply_seed
-from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
+from facturador.storage import repo
+from facturador.storage.db import connect
+from facturador.storage.emisor_settings import (
+    Emisor,
+    Settings,
+    save_settings,
+    set_active_emisor,
+)
+from facturador.storage.migrations import latest_version
 from tests.conftest import EMISOR_PRUEBA, TEST_CUIT
 
 _HAS_AGE = shutil.which("age") is not None and shutil.which("age-keygen") is not None

@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 from ..constants import ArcaEnvironment
-from ..profile import ProfileError, parse_environment, resolve_app_data_root
+from ..runtime.profile import ProfileError, parse_environment, resolve_app_data_root
 
 LAST_ENVIRONMENT_FILENAME = "launcher-last-environment.json"
 

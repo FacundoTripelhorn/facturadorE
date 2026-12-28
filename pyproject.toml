@@ -66,9 +66,6 @@ select = [
 "facturador/web/**" = ["TID251"]
 "facturador/server/**" = ["TID251"]
 "facturador/launcher/**" = ["TID251"]
-# Known leak, not part of this layer cleanup: the footer version reads the
-# version file baked into the exe through launcher/frozen.py.
-"facturador/app_version.py" = ["TID251"]
 # Tests, packaging and scripts sit outside the package and reach any layer.
 "tests/**" = ["TID251"]
 "packaging/**" = ["TID251"]

@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from facturador.arca.wsaa import SERVICE, WsaaClient
-from facturador.config import load_config, resolve_boot_profile
+from facturador.runtime.config import load_config, resolve_boot_profile
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 

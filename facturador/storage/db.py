@@ -1,6 +1,6 @@
 """Conexión SQLite (design.md §2.2).
 
-El esquema se aplica vía migraciones versionadas (``facturador.migrations``),
+El esquema se aplica vía migraciones versionadas (``facturador.storage.migrations``),
 no con ``CREATE TABLE IF NOT EXISTS`` en cada conexión. Toda conexión de la
 app habilita ``PRAGMA foreign_keys=ON``.
 """

@@ -9,7 +9,6 @@ from http import HTTPStatus
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse
 
-from ... import repo
 from ...constants import (
     CBTE_MODO_CAE,
     TIPO_DOC_CUIT,
@@ -24,6 +23,7 @@ from ...service import (
     NotFoundError,
     ServiceError,
 )
+from ...storage import repo
 from ..numeros import parse_importe
 from ._comun import (
     templates,

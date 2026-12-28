@@ -1,6 +1,6 @@
 """Diálogo de primer uso de Producción en el launcher.
 
-La persistencia del ack vive en ``facturador.production_ack`` (también la
+La persistencia del ack vive en ``facturador.runtime.production_ack`` (también la
 usa el backend/Docker). Acá solo está el flujo interactivo del launcher.
 """
 
@@ -11,11 +11,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 from ..constants import ArcaEnvironment
-from ..production_ack import (
-    is_production_acknowledged,
-    save_production_ack,
-)
-from ..profile import EnvironmentProfile
+from ..runtime.production_ack import is_production_acknowledged, save_production_ack
+from ..runtime.profile import EnvironmentProfile
 from .chooser import ChooserUnavailable
 from .frozen import stdin_is_tty
 from .theme import MARGEN

@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from .certs import CertificateError, load_certificate_metadata
-from .profile import EnvironmentProfile
+from ..runtime.profile import EnvironmentProfile
+from .certificate import CertificateError, load_certificate_metadata
 
 FISCAL_CUIT_KEY = "fiscal_cuit"
 

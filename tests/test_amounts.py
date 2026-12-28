@@ -11,7 +11,6 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from facturador import repo
 from facturador.arca.amounts import (
     IMP_TOTAL,
     MONEDA_CTZ,
@@ -24,6 +23,7 @@ from facturador.arca.amounts import (
 )
 from facturador.arca.wsfex import Invoice, InvoiceItem, _dec, build_cmp_element
 from facturador.schemas import InvoiceCreate, ItemIn
+from facturador.storage import repo
 from tests.conftest import with_csrf
 
 PATOLOGICOS = ["1e1000000000", "1e300", "NaN", "Infinity", "-Infinity", "-1", "0"]

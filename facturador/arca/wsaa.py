@@ -36,9 +36,9 @@ from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.serialization import load_pem_private_key, pkcs7
 from cryptography.x509.oid import NameOID
 
-from ..certs import read_live_certificate_pair
-from ..config import Config
+from ..certificates.store import read_live_certificate_pair
 from ..constants import SOAP_ENV_NS
+from ..runtime.config import Config
 
 logger = logging.getLogger(__name__)
 

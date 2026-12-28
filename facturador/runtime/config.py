@@ -23,7 +23,7 @@ Resolución de configuración (única, sin fallbacks al directorio de trabajo):
    un acto explícito del usuario/launcher, nunca un default.
 3. El resto de la configuración (datos del emisor, punto de venta, backups)
    vive en la DB del perfil y se edita desde la página Configuración
-   (ver settings.py).
+   (ver ``storage/emisor_settings.py``).
 
 Los certificados son archivos en ``<perfil>/secrets/cert.{crt,key}``
 (nombres genéricos: el perfil YA es el ambiente). Onboarding: el arranque
@@ -41,20 +41,9 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from .constants import (
-    DEFAULT_PORT,
-    WSAA_URLS,
-    WSCDC_URLS,
-    WSFEX_URLS,
-    ArcaEnvironment,
-)
+from ..constants import DEFAULT_PORT, WSAA_URLS, WSCDC_URLS, WSFEX_URLS, ArcaEnvironment
 from .production_ack import ProductionAckRequired, require_production_ack
-from .profile import (
-    EnvironmentProfile,
-    ProfileError,
-    ProfilePaths,
-    parse_environment,
-)
+from .profile import EnvironmentProfile, ProfileError, ProfilePaths, parse_environment
 
 DEFAULT_HOME = "~/facturador"
 

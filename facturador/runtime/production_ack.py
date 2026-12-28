@@ -15,7 +15,7 @@ import os
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .constants import ArcaEnvironment
+from ..constants import ArcaEnvironment
 from .profile import EnvironmentProfile, ProfilePaths
 
 ACK_PRODUCTION_ENV = "FACTURADOR_ACK_PRODUCTION"

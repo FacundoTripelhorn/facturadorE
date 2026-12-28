@@ -19,7 +19,7 @@ from ...constants import (
     MONEDA_DISPLAY,
     InvoiceStatus,
 )
-from ...diagnostics import Nivel
+from ...runtime.diagnostics import Nivel
 from ...runtime.switch import (
     is_launcher_supervised,
 )

@@ -18,7 +18,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from .constants import ArcaEnvironment
+from ..constants import ArcaEnvironment
 
 DB_FILENAME = "facturador.db"
 CERT_FILENAME = "cert.crt"

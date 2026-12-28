@@ -6,7 +6,6 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from facturador import db
 from facturador.app import create_app
 from facturador.arca.wsfex import WsfexClient
 from facturador.constants import DEFAULT_PORT
@@ -19,6 +18,7 @@ from facturador.server.localhost_policy import (
     origin_from_referer,
     resolve_listen_port,
 )
+from facturador.storage import db
 from tests.conftest import seed_params, seed_settings
 from tests.support.arca_fake import FakeWsaa
 

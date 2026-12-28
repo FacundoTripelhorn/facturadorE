@@ -44,8 +44,8 @@ unknown codes as gaps.
 ```bash
 # Optional operator check (not part of pytest / CI):
 ARCA_ENV=homo uv run python -c "
-from facturador.config import load_config
-from facturador.profile import EnvironmentProfile
+from facturador.runtime.config import load_config
+from facturador.runtime.profile import EnvironmentProfile
 from facturador.constants import ArcaEnvironment
 from facturador.arca.wsfex import WsfexClient, CmpNotFoundError
 from facturador.arca.wsaa import WsaaClient

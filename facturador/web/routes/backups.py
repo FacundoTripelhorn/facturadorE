@@ -27,9 +27,7 @@ from ...server.deps import ServiceDep
 from ...service import (
     ServiceError,
 )
-from ...settings import (
-    BACKUP_PREFIX_DEFAULT,
-)
+from ...storage.emisor_settings import BACKUP_PREFIX_DEFAULT
 from ..view_constants import (
     CONFIRMACION_CLAVE_RECUPERACION,
     Accion,

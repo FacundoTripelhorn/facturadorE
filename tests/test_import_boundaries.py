@@ -29,7 +29,16 @@ UPPER_IMPORTS = (
 )
 
 # Paths of modules in the layers below the HTTP and launcher ones.
-LOWER_MODULES = ("facturador/probe.py", "facturador/arca/probe.py")
+# ``app_version.py`` reads the exe version through ``runtime/``, so it gets
+# no exemption either.
+LOWER_MODULES = (
+    "facturador/probe.py",
+    "facturador/arca/probe.py",
+    "facturador/runtime/probe.py",
+    "facturador/storage/probe.py",
+    "facturador/certificates/probe.py",
+    "facturador/app_version.py",
+)
 
 
 def _banned_hits(path: str, source: str) -> list[str]:

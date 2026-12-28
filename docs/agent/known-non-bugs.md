@@ -296,7 +296,7 @@ DB, but without an explicit `active_emisor_id` there is no operative emisor.
 user-editable field on the emisor form (it is a profile seal).
 
 **Expected.** Emisores are **local to the profile**. Runtime
-uses `active_emisor_id` (`facturador/settings.py`). Invoicing uses
+uses `active_emisor_id` (`facturador/storage/emisor_settings.py`). Invoicing uses
 `Emisor.punto_venta` (first entry in `puntos_venta`). Richer multi-emisor
 UI / PV selection) is still open.
 

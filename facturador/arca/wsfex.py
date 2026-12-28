@@ -20,7 +20,6 @@ from decimal import Decimal
 
 import httpx
 
-from ..config import Config
 from ..constants import (
     CBTE_TIPO_FACTURA_E,
     MONEDA_DOL,
@@ -28,6 +27,7 @@ from ..constants import (
     TIPO_EXPO_SERVICIOS,
     UMED_UNIDADES,
 )
+from ..runtime.config import Config
 from .amounts import (
     IMP_TOTAL,
     MONEDA_CTZ,

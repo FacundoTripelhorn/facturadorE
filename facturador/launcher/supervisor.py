@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from ..constants import DEFAULT_PORT, ArcaEnvironment
-from ..profile import EnvironmentProfile
+from ..runtime.profile import EnvironmentProfile
 from ..runtime.switch import (
     ChangeEnvironmentRequest,
     clear_change_environment_request,

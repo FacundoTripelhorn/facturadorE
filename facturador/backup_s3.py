@@ -16,10 +16,10 @@ from .aws_credentials import (
     perfil_para_cliente,
     quitar_credenciales,
 )
+from .certificates.fiscal_identity import get_sealed_fiscal_cuit
 from .constants import ArcaEnvironment
-from .fiscal_identity import get_sealed_fiscal_cuit
 from .s3_seed import ErrorConexionS3, S3SeedConfigError, SeedLocation, probar_conexion
-from .settings import Settings, load_settings
+from .storage.emisor_settings import Settings, load_settings
 
 logger = logging.getLogger(__name__)
 

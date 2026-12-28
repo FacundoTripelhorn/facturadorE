@@ -6,8 +6,8 @@ import dataclasses
 
 import pytest
 
-from facturador import db, repo
-from facturador.settings import (
+from facturador.storage import db, repo
+from facturador.storage.emisor_settings import (
     ACTIVE_EMISOR_KEY,
     BACKUP_S3_REGION_KEY,
     Emisor,
