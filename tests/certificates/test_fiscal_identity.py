@@ -10,25 +10,25 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from facturador import db, repo
 from facturador.arca.wsfex import WsfexClient
-from facturador.certs import store_certificate_pair
-from facturador.config import Config
-from facturador.constants import ArcaEnvironment
-from facturador.fiscal_identity import (
+from facturador.certificates.fiscal_identity import (
     FISCAL_CUIT_KEY,
     FiscalIdentityError,
     get_sealed_fiscal_cuit,
     resolve_profile_fiscal_cuit,
     seal_fiscal_cuit,
 )
-from facturador.migrations import MIGRATIONS, migrate
-from facturador.profile import EnvironmentProfile
+from facturador.certificates.store import store_certificate_pair
+from facturador.constants import ArcaEnvironment
+from facturador.runtime.config import Config
+from facturador.runtime.profile import EnvironmentProfile
 from facturador.schemas import EmisorCreateIn, InvoiceCreate
 from facturador.service import ConflictError, InvoiceService
+from facturador.storage import db, repo
+from facturador.storage.migrations import MIGRATIONS, migrate
+from tests.certificates.test_certificate import OTHER_CUIT, VALID_CUIT, _build_pair
 from tests.conftest import TEST_CUIT, seed_params, seed_settings
 from tests.support.arca_fake import FakeArca, FakeWsaa
-from tests.test_certs import OTHER_CUIT, VALID_CUIT, _build_pair
 
 CLIENTE = {
     "razon_social": "CLIENTE SA",

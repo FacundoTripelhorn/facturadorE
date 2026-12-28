@@ -21,7 +21,8 @@ from enum import StrEnum
 from importlib import metadata
 
 from ..constants import ArcaEnvironment
-from .frozen import build_version, has_interactive_terminal
+from ..runtime.bundle import build_version
+from .frozen import has_interactive_terminal
 from .theme import MARGEN
 
 _log = logging.getLogger(__name__)

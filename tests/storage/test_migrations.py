@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from facturador import db
-from facturador.migrations import (
+from facturador.storage import db
+from facturador.storage.migrations import (
     MIGRATIONS,
     Migration,
     MigrationError,

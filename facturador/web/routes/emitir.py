@@ -10,7 +10,6 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
-from ... import repo
 from ...arca.wsfex import WsfexError
 from ...constants import (
     MONEDA_DOL,
@@ -23,6 +22,7 @@ from ...server.pages import Pagina
 from ...service import (
     ServiceError,
 )
+from ...storage import repo
 from ..numeros import parse_importe
 from ..view_constants import Accion
 from ._comun import (

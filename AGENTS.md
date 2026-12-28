@@ -22,21 +22,27 @@ Here `just build` builds the Docker image, and `just test` needs `age` and
 - **Modules:** `app.py` assembles FastAPI from `web` (UI) and `api` (JSON),
   which do not import each other; both use `server` (service dependency,
   CSRF, localhost policy, setup guard, upload limit, page routes) and call
-  `service` → `arca` (WSAA/WSFEX clients), `repo` (SQLite), `pdf`.
-  `launcher` supervises the backend process; `runtime/switch.py` carries the
-  environment change request between the UI and the launcher; `profile`
-  resolves the per-environment data paths. Detail: `docs/design.md`.
+  `service` → `arca` (WSAA/WSFEX clients), `storage` (SQLite: `db`,
+  `schema.sql`, `migrations/`, `repo/`, `emisor_settings`), `pdf`.
+  `runtime` holds what one process is: `profile` (per-environment data
+  paths), `config`, `setup`, `production_ack`, `diagnostics`, `switch` (the
+  environment change request between the UI and the launcher) and `bundle`
+  (the PyInstaller exe and its version). `certificates` validates the ARCA
+  pair and reads its metadata (`certificate`), stores it (`store`) and seals
+  the profile's CUIT (`fiscal_identity`). `launcher` supervises the backend
+  process. Detail: `docs/design.md`.
 - **Import direction:** nothing below `app`, `api`, `web`, `server` and
   `launcher` imports them. Ruff's `banned-api` (`TID251`) enforces it, with
   `per-file-ignores` only for those layers, the entry point, tests,
   packaging and scripts. A lower module that needs something from above
   returns data instead (diagnostics names a `Destino`; `web` builds the
-  link). `app_version.py` reading `launcher/frozen.py` is the one listed
-  exception.
+  link). The modules of `runtime`, `storage` and `certificates` import each
+  other without cycles, deferred imports included;
+  `tests/test_import_cycles.py` enforces it.
 - **Module names:** different things get different file names inside
   `facturador/`. The same name is allowed only for the same feature in
-  another layer (`api/`, `repo/`, `web/routes/`, as in `api/clients.py` and
-  `repo/clients.py`). HTML handlers live in `web/routes/`, one module per
+  another layer (`api/`, `storage/repo/`, `web/routes/`, as in
+  `api/clients.py` and `storage/repo/clients.py`). HTML handlers live in `web/routes/`, one module per
   area; shared test doubles such as the ARCA fake live in `tests/support/`.
   `tests/test_module_names.py` enforces the names, and its list of known
   repeats only shrinks.

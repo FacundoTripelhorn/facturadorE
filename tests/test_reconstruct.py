@@ -8,12 +8,8 @@ import httpx
 import pytest
 
 from facturador.arca.wsfex import CmpNotFoundError, WsfexClient
-from facturador.config import Config
+from facturador.certificates.fiscal_identity import seal_fiscal_cuit
 from facturador.constants import ArcaEnvironment
-from facturador.db import connect
-from facturador.fiscal_identity import seal_fiscal_cuit
-from facturador.migrations import latest_version
-from facturador.profile import EnvironmentProfile
 from facturador.reconstruct import (
     ProfileSnapshot,
     PvTipoTarget,
@@ -23,6 +19,9 @@ from facturador.reconstruct import (
     reconstruct_register,
 )
 from facturador.restore import catch_up_register
+from facturador.runtime.config import Config
+from facturador.runtime.profile import EnvironmentProfile
+from facturador.runtime.setup import SetupState, reconcile_setup_state
 from facturador.seed_backup import (
     assert_seed_has_no_secrets,
     build_envelope,
@@ -36,8 +35,14 @@ from facturador.seed_import import (
     parse_envelope,
     validate_seed_identity,
 )
-from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
-from facturador.setup import SetupState, reconcile_setup_state
+from facturador.storage.db import connect
+from facturador.storage.emisor_settings import (
+    Emisor,
+    Settings,
+    save_settings,
+    set_active_emisor,
+)
+from facturador.storage.migrations import latest_version
 from tests.conftest import EMISOR_PRUEBA, TEST_CUIT, install_test_cert_pair
 from tests.support.arca_fake import FakeArca, FakeWsaa
 

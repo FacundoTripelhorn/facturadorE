@@ -17,8 +17,8 @@ from facturador.backup import (
     resolve_profile_paths,
     snapshot_db,
 )
-from facturador.profile import ProfilePaths
 from facturador.restore import extract
+from facturador.runtime.profile import ProfilePaths
 
 
 @pytest.fixture
@@ -147,7 +147,7 @@ def test_resolver_perfil_por_env_usa_el_app_data(tmp_path, monkeypatch):
     el CWD no participa de la resolución."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
-        "facturador.profile.resolve_app_data_root",
+        "facturador.runtime.profile.resolve_app_data_root",
         lambda: tmp_path / "appdata",
     )
     (tmp_path / "appdata" / "homo").mkdir(parents=True)

@@ -8,10 +8,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
-from ... import repo
-from ...certs import (
-    CertificateError,
-)
+from ...certificates.certificate import CertificateError
 from ...constants import (
     MONEDA_DOL,
 )
@@ -23,6 +20,7 @@ from ...server.pages import Pagina
 from ...service import (
     ServiceError,
 )
+from ...storage import repo
 from ..view_constants import Accion
 from ._comun import (
     templates,

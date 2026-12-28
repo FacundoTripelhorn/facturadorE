@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ...diagnostics import (
+from ...runtime.diagnostics import (
     Destino,
     diagnosticar_arca,
     diagnosticar_perfil,

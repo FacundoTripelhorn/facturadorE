@@ -1,7 +1,7 @@
 -- Esquema SQLite del facturador (design.md §2.2).
 -- Baseline del sistema de migraciones (versión 1).
--- No aplicar a mano: facturador.db.connect() lo corre vía
--- facturador.migrations (transaccional, una sola vez por DB).
+-- No aplicar a mano: facturador.storage.db.connect() lo corre vía
+-- facturador.storage.migrations (transaccional, una sola vez por DB).
 
 -- Configuración global de la app (hoy: backups). Clave/valor para que
 -- agregar un setting no requiera migración de esquema.

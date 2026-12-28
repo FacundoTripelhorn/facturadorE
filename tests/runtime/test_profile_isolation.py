@@ -15,11 +15,9 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from facturador import db, repo
 from facturador.app import create_app
 from facturador.arca.wsaa import Ticket, TicketCache
 from facturador.arca.wsfex import WsfexClient
-from facturador.config import Config
 from facturador.constants import ArcaEnvironment
 from facturador.launcher import (
     ENVIRONMENT_OPTIONS,
@@ -28,7 +26,8 @@ from facturador.launcher import (
     resolve_launch_profile,
 )
 from facturador.launcher.__main__ import SwitchTo, _handle_change_environment_request
-from facturador.profile import (
+from facturador.runtime.config import Config
+from facturador.runtime.profile import (
     EnvironmentProfile,
     ProfileError,
     ensure_profile_roots_differ,
@@ -39,6 +38,7 @@ from facturador.runtime.switch import (
     write_change_environment_request,
 )
 from facturador.server.localhost_policy import loopback_base_url
+from facturador.storage import db, repo
 from tests.conftest import seed_params, seed_settings
 from tests.support.arca_fake import FakeArca, FakeWsaa
 

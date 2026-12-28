@@ -41,7 +41,6 @@ from typing import Any
 
 import httpx
 
-from . import repo
 from .arca.wsfex import CmpItem, CmpNotFoundError, CmpRecord, WsfexClient, WsfexError
 from .constants import (
     PDF_RENDER_VERSION,
@@ -49,8 +48,9 @@ from .constants import (
     InvoiceSource,
     InvoiceStatus,
 )
-from .repo._common import new_id, now
-from .settings import get_active_emisor_id, load_emisor
+from .storage import repo
+from .storage.emisor_settings import get_active_emisor_id, load_emisor
+from .storage.repo._common import new_id, now
 
 logger = logging.getLogger(__name__)
 

@@ -27,11 +27,11 @@ import httpx
 from .arca.wsaa import WsaaClient
 from .arca.wsfex import WsfexClient
 from .backup import BackupError, resolve_profile_paths
-from .certs import CertificateError, load_certificate_metadata
-from .config import Config
-from .db import connect
-from .fiscal_identity import FiscalIdentityError, resolve_profile_fiscal_cuit
-from .profile import EnvironmentProfile, ProfileError, parse_environment
+from .certificates.certificate import CertificateError, load_certificate_metadata
+from .certificates.fiscal_identity import (
+    FiscalIdentityError,
+    resolve_profile_fiscal_cuit,
+)
 from .reconstruct import (
     ProfileSnapshot,
     ReconstructError,
@@ -42,6 +42,8 @@ from .reconstruct import (
     targets_from_conn,
     targets_from_seed,
 )
+from .runtime.config import Config
+from .runtime.profile import EnvironmentProfile, ProfileError, parse_environment
 from .seed_backup import SeedBackupError, SeedDocument, seed_archive_path
 from .seed_import import (
     SeedIdentityError,
@@ -51,6 +53,7 @@ from .seed_import import (
     parse_envelope,
     validate_seed_identity,
 )
+from .storage.db import connect
 
 
 def extract(tar_bytes: bytes, root: Path) -> list[str]:
@@ -63,7 +66,7 @@ def extract(tar_bytes: bytes, root: Path) -> list[str]:
     import stat
     import tarfile
 
-    from .profile import ProfilePaths
+    from .runtime.profile import ProfilePaths
 
     extraidos: list[str] = []
     with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:gz") as tar:

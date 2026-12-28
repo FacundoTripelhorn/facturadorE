@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from .launcher.frozen import build_version
+from .runtime.bundle import build_version
 
 # Outside the exe, and the prefix of a ``dev-<sha>`` build.
 DEV_VERSION = "dev"

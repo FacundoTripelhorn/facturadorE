@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import sqlite3
 
-from ..constants import InvoiceSource, InvoiceStatus
+from ...constants import InvoiceSource, InvoiceStatus
 from ._common import new_id, now
 
 INVOICE_FIELDS = (

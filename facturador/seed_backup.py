@@ -27,21 +27,21 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final, NotRequired, TypedDict, cast
 
-from . import repo
 from .age_process import run_age
+from .certificates.fiscal_identity import get_sealed_fiscal_cuit
 from .constants import (
     CBTE_TIPO_FACTURA_E,
     CBTE_TIPO_NOTA_CREDITO_E,
     CBTE_TIPO_NOTA_DEBITO_E,
 )
-from .fiscal_identity import get_sealed_fiscal_cuit
-from .migrations import current_version, latest_version
-from .profile import ProfilePaths
-from .settings import (
+from .runtime.profile import ProfilePaths
+from .storage import repo
+from .storage.emisor_settings import (
     ACTIVE_EMISOR_KEY,
     BACKUP_PREFIX_DEFAULT,
     CONDICION_IVA_DEFAULT,
 )
+from .storage.migrations import current_version, latest_version
 
 SEED_FORMAT = "facturador.seed"
 # Un seed anterior no trae la lista de clientes: solo el default.

@@ -27,13 +27,12 @@ from pathlib import Path
 from typing import TextIO
 
 from ..age_identity import KEYGEN_BIN
+from ..runtime.bundle import bundle_dir
 from .plataforma import Platform
 
 BACKEND_FLAG = "--backend"
 LAUNCHER_LOG = "launcher.log"
 ICON_NAME = "facturadore.ico"
-# La escriben build.ps1 y build.sh: el tag del release o dev-<sha>.
-VERSION_NAME = "version.txt"
 # Folder of the bundle that holds age and age-keygen.
 BUNDLED_TOOLS_DIRNAME = "bin"
 AGE_BIN = "age"
@@ -62,17 +61,6 @@ def has_interactive_terminal() -> bool:
         return False
 
 
-def is_frozen() -> bool:
-    """True dentro del ejecutable de PyInstaller."""
-    return bool(getattr(sys, "frozen", False))
-
-
-def bundle_dir() -> Path | None:
-    """Carpeta de recursos del bundle (``_internal``); None fuera del exe."""
-    meipass = getattr(sys, "_MEIPASS", None)
-    return Path(meipass) if is_frozen() and meipass else None
-
-
 def app_icon_path() -> Path | None:
     """Ícono de la app para las ventanas tkinter; None si no hay."""
     base = bundle_dir()
@@ -80,18 +68,6 @@ def app_icon_path() -> Path | None:
         return None
     icon = base / ICON_NAME
     return icon if icon.is_file() else None
-
-
-def build_version() -> str | None:
-    """Versión con la que se armó el exe; None fuera del exe o si falta."""
-    base = bundle_dir()
-    if base is None:
-        return None
-    try:
-        version = (base / VERSION_NAME).read_text(encoding="utf-8").strip()
-    except (OSError, UnicodeError):
-        return None
-    return version or None
 
 
 def set_window_icon(root: object) -> None:
@@ -187,7 +163,7 @@ def _recortar(path: Path) -> None:
 
 
 def _log_dir() -> Path:
-    from ..profile import ProfileError, resolve_app_data_root
+    from ..runtime.profile import ProfileError, resolve_app_data_root
 
     try:
         return resolve_app_data_root()

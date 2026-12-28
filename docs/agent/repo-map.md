@@ -20,13 +20,13 @@ flowchart TB
 
   subgraph entry["Entry & config"]
     MAIN["facturador/__main__.py<br/>uvicorn bind"]
-    PROF["facturador/profile.py<br/>EnvironmentProfile, ProfilePaths"]
-    CFG["facturador/config.py<br/>load_config(profile)"]
-    SETTINGS["facturador/settings.py<br/>emisor, PV, backups (SQLite)"]
+    PROF["facturador/runtime/profile.py<br/>EnvironmentProfile, ProfilePaths"]
+    CFG["facturador/runtime/config.py<br/>load_config(profile)"]
+    SETTINGS["facturador/storage/emisor_settings.py<br/>emisor, PV, backups (SQLite)"]
     CONST["facturador/constants.py"]
-    SCHEMA["facturador/schema.sql<br/>baseline v1"]
-    MIG["facturador/migrations/<br/>versioned runner"]
-    DB["facturador/db.py<br/>FK + migrate on connect"]
+    SCHEMA["facturador/storage/schema.sql<br/>baseline v1"]
+    MIG["facturador/storage/migrations/<br/>versioned runner"]
+    DB["facturador/storage/db.py<br/>FK + migrate on connect"]
   end
 
   subgraph app["Application package (facturador/)"]
@@ -35,7 +35,8 @@ flowchart TB
     SVC["facturador/service.py<br/>InvoiceService, state machine"]
     MAP["facturador/mappers.py"]
     SCH["facturador/schemas.py"]
-    REPO["facturador/repo/<br/>SQLite queries"]
+    REPO["facturador/storage/repo/<br/>SQLite queries"]
+    CERTS["facturador/certificates/<br/>validate, store, sealed CUIT"]
     ARCA["facturador/arca/<br/>WSAA + WSFEX SOAP"]
     WEB["facturador/web/<br/>Jinja + HTMX routes"]
     PDF["facturador/pdf/<br/>fpdf2 + QR"]
@@ -88,6 +89,8 @@ flowchart TB
   CFG --> SECRETS
   CFG --> BOOT
   CFG --> ARCA
+  ARCA --> CERTS
+  CERTS --> SECRETS
   APP --> SVC
   APP --> WEB
   APP --> SERVER
@@ -119,7 +122,7 @@ flowchart TB
   TPDF --> PDF
 ```
 
-**Data flow (happy path):** UI or JSON API → `InvoiceService` → `repo/` (SQLite) ↔ `arca/wsfex` (SOAP) → PDF on authorize.
+**Data flow (happy path):** UI or JSON API → `InvoiceService` → `storage/repo/` (SQLite) ↔ `arca/wsfex` (SOAP) → PDF on authorize.
 
 **Environments:** one launcher, two hidden profiles (Homologación / Producción), one immutable environment per backend process (`docs/design.md`, §2.5, "Contrato de ambientes").
 
@@ -133,9 +136,9 @@ flowchart TB
 | HTTP plumbing shared by `api/` and `web/` (no imports of either) | `facturador/server/` |
 | Localhost Host/Origin policy | `facturador/server/localhost_policy.py` |
 | CSRF for browser forms | `facturador/server/csrf.py`, `facturador/web/templates/_csrf_field.html`, `csrf_error.html` |
-| Production first-use confirmation | `facturador/production_ack.py`, `facturador/launcher/production_ack.py`, launcher `__main__.py` |
+| Production first-use confirmation | `facturador/runtime/production_ack.py`, `facturador/launcher/production_ack.py`, launcher `__main__.py` |
 
-| Per-profile setup state + guard | `facturador/setup.py` (incl. `make_setup_state_provider`), `facturador/server/setup_guard.py`, `facturador/api/setup.py` |
+| Per-profile setup state + guard | `facturador/runtime/setup.py` (incl. `make_setup_state_provider`), `facturador/server/setup_guard.py`, `facturador/api/setup.py` |
 | Shared `InvoiceService` dependency | `facturador/server/deps.py` |
 | REST: invoices (create, authorize, list, PDF, ARCA peek) | `facturador/api/invoices.py` |
 | REST: clients CRUD | `facturador/api/clients.py` |
@@ -148,7 +151,7 @@ flowchart TB
 | Contract tests | `tests/test_api.py`, `tests/test_authorize.py` |
 | Host/Origin policy | `tests/server/test_localhost_policy.py` |
 | CSRF forms | `tests/server/test_csrf.py`, `tests/test_web.py` |
-| Setup state / onboarding guard | `tests/test_setup.py` |
+| Setup state / onboarding guard | `tests/runtime/test_setup.py` |
 
 OpenAPI is served by FastAPI at `/docs` when the app is running.
 
@@ -160,8 +163,8 @@ OpenAPI is served by FastAPI at `/docs` when the app is running.
 | WSFEX: SOAP build/parse, `FEXAuthorize`, params | `facturador/arca/wsfex.py` |
 | WSCDC: `ComprobanteConstatar` (botón Constatar) | `facturador/arca/wscdc.py`, UI `/constatacion` |
 | Environment URLs (`homo` / `prod`) | `facturador/constants.py` (`WSAA_URLS`, `WSFEX_URLS`, `WSCDC_URLS`) |
-| Profile roots & runtime paths | `facturador/profile.py` (`EnvironmentProfile`, `ProfilePaths`) |
-| Boot: inject one environment, validate certs | `facturador/config.py` (`resolve_boot_profile`, `load_config`) |
+| Profile roots & runtime paths | `facturador/runtime/profile.py` (`EnvironmentProfile`, `ProfilePaths`) |
+| Boot: inject one environment, validate certs | `facturador/runtime/config.py` (`resolve_boot_profile`, `load_config`) |
 | Domain rules & checklist | `docs/design.md` §1–2 |
 | Distilled ARCA KB skill (portable) | [`skills/arca-kb/`](../../skills/arca-kb/) — endpoints, TA, methods, observed errors, gotchas, redacted captures |
 | Gap vs error (WSFEX 1521) | [`docs/wsfex-gap-vs-error.md`](../wsfex-gap-vs-error.md) |
@@ -221,16 +224,16 @@ split between `emisores` and global backup `settings` is easy to miss.
 
 | What | Where |
 |------|-------|
-| `Emisor` dataclass, load/save orchestration | `facturador/settings.py` |
-| SQLite `emisores` table (CRUD; `ambiente` seal only) | `facturador/repo/emisores.py` |
-| Active emisor (`active_emisor_id` in settings) | `facturador/settings.py`, `facturador/repo/settings.py` |
-| Global backup bucket/prefix (`settings` table) | `facturador/repo/settings.py` |
-| Schema (`emisores`, `settings`) | `facturador/schema.sql` (baseline v1) |
-| Schema migrations + FK pragma | `facturador/migrations/`, `facturador/db.py` |
-| Migration / integrity tests | `tests/test_migrations.py` |
+| `Emisor` dataclass, load/save orchestration | `facturador/storage/emisor_settings.py` |
+| SQLite `emisores` table (CRUD; `ambiente` seal only) | `facturador/storage/repo/emisores.py` |
+| Active emisor (`active_emisor_id` in settings) | `facturador/storage/emisor_settings.py`, `facturador/storage/repo/settings.py` |
+| Global backup bucket/prefix (`settings` table) | `facturador/storage/repo/settings.py` |
+| Schema (`emisores`, `settings`) | `facturador/storage/schema.sql` (baseline v1) |
+| Schema migrations + FK pragma | `facturador/storage/migrations/`, `facturador/storage/db.py` |
+| Migration / integrity tests | `tests/storage/test_migrations.py` |
 | Config UI | `facturador/web/routes/configuracion.py` (page), `emisores.py`, `backups.py` (actions), `configuracion.html` and its `_configuracion_*.html` tab partials |
 | Runtime emisor resolution | `facturador/service.py` / `load_settings(conn)` |
-| Tests | `tests/test_settings.py` |
+| Tests | `tests/storage/test_emisor_settings.py` |
 
 **Current behavior (not a bug):**
 
@@ -250,10 +253,15 @@ which one operates; PV selection when more than one is enabled. See
 
 | What | Where |
 |------|-------|
-| Profile roots & all runtime paths | `facturador/profile.py` |
-| Boot config from one profile | `facturador/config.py` |
+| Profile roots & all runtime paths | `facturador/runtime/profile.py` |
+| Boot config from one profile | `facturador/runtime/config.py` |
 | Optional bootstrap `.env` | `<FACTURADOR_HOME>/.env` (port / explicit `ARCA_ENV` for non-launcher entrypoints) |
 | Cert/key pair (manual, gitignored) | Profile `secrets/cert.{crt,key}` via `ProfilePaths` |
+| Validate the pair, read its metadata | `facturador/certificates/certificate.py` (`validate_certificate_pair`, `load_certificate_metadata`) |
+| Write the pair atomically, read it under the same lock | `facturador/certificates/store.py` (`store_certificate_pair`, `read_live_certificate_pair`) |
+| Sealed CUIT of the profile | `facturador/certificates/fiscal_identity.py` |
+| Certificate tests | `tests/certificates/test_certificate.py`, `tests/certificates/test_fiscal_identity.py` |
+| Whether the process is the exe, its resources and build version | `facturador/runtime/bundle.py` (read by `launcher/frozen.py` and `app_version.py`) |
 | Domain config (emisor, PV, S3 backup) | Profile SQLite `settings` + `emisores` — see § Emisor entity above |
 | Constants & ARCA codes | `facturador/constants.py` |
 | Docker image & localhost bind | `Dockerfile`, `docker-compose.yml` |
@@ -267,7 +275,7 @@ which one operates; PV selection when more than one is enabled. See
 | Packaging shared by Windows and macOS | `packaging/entry.py` (PyInstaller entry), `packaging/make_icon.py` + `icono_16.txt` (`.ico` and `.icns` from the brand SVG), `packaging/smoke_common.py` (headless smoke checks), `packaging/release.sh` (create the Release or add to it), `facturador/launcher/plataforma.py` (`Platform`), `tests/test_packaging.py`, `tests/test_make_icon.py` |
 | Encrypted seed backup | `facturador/seed_backup.py`, `facturador/backup.py`, `facturador/age_process.py` (`age` / `age-keygen` with no console window on Windows) |
 | S3 seed adapter (`seed.age` + `recipients.txt`) | `facturador/s3_seed.py`, `tests/test_s3_seed.py` |
-| Profile diagnostics page | `facturador/diagnostics.py`, `facturador/app_version.py` (installed tag, also the footer), `facturador/update_check.py` (published version, only when Diagnóstico asks), `facturador/web/templates/diagnostico.html`, `tests/test_diagnostics.py`, `tests/test_update_check.py` |
+| Profile diagnostics page | `facturador/runtime/diagnostics.py`, `facturador/app_version.py` (installed tag, also the footer), `facturador/update_check.py` (published version, only when Diagnóstico asks), `facturador/web/templates/diagnostico.html`, `tests/runtime/test_diagnostics.py`, `tests/test_update_check.py` |
 | Seed backup trigger / retry state | `facturador/seed_backup_sync.py`, `facturador/api/backup.py`, `tests/test_seed_backup_sync.py` |
 | Configuración → Backups: this machine's age identity (`<app-data>/age/key.txt`, private part never read), recovery key (generated in memory, private half shown once and never stored; public half in `recipients.txt` as `# Recuperación`), machines with access (`recipients.txt` add/remove keeping comments), "Hacer backup ahora" | `facturador/age_identity.py`, `facturador/age_process.py` (no console window on Windows), `facturador/backup_machines.py`, `facturador/backup_access.py`, `facturador/service.py`, `facturador/web/routes/backups.py`, `facturador/web/routes/configuracion.py`, `configuracion.html` and `_configuracion_backup.html` / `_configuracion_maquinas.html` / `_configuracion_s3.html`, `tests/test_backup_machines.py`, `tests/test_age_process.py`, `tests/test_web_configuracion_tabs.py` |
 | Rebuild from ARCA / catch-up | `facturador/reconstruct.py`, `facturador/seed_import.py`, `facturador/restore.py`, `facturador/restaurar.py` (config sin certificado; el registro, al cargar el certificado), `facturador/launcher/restore_flow.py`, `facturador/launcher/restore_wizard.py`, `facturador/api/registry.py` |
@@ -276,8 +284,8 @@ which one operates; PV selection when more than one is enabled. See
 | Homologación setup walkthrough | `docs/setup-homologacion.md` |
 | Production setup walkthrough | `docs/setup-produccion.md` |
 | Installed Windows app: S3 backup, restore, add and retire a PC | `docs/backups-y-pcs.md` |
-| Config / profile tests | `tests/test_config.py`, `tests/test_profile.py`, `tests/test_settings.py` |
-| Launcher + isolation tests | `tests/test_launcher.py`, `tests/test_profile_isolation.py` |
+| Config / profile tests | `tests/runtime/test_config.py`, `tests/runtime/test_profile.py`, `tests/storage/test_emisor_settings.py` |
+| Launcher + isolation tests | `tests/test_launcher.py`, `tests/runtime/test_profile_isolation.py` |
 
 Never commit secrets. Key files must stay mode 400/600.
 
@@ -312,12 +320,13 @@ in-process hot-switch).
 | WSAA | `tests/test_wsaa.py` |
 | WSFEX client | `tests/test_wsfex.py` |
 | PDF | `tests/test_pdf.py` |
-| Profiles / isolation | `tests/test_profile.py`, `tests/test_profile_isolation.py` |
-| Schema migrations / FK integrity | `tests/test_migrations.py` |
+| Profiles / isolation | `tests/runtime/test_profile.py`, `tests/runtime/test_profile_isolation.py` |
+| Schema migrations / FK integrity | `tests/storage/test_migrations.py` |
 | Launcher | `tests/test_launcher.py` |
 | Mappers, constants, backup | `tests/test_mappers.py`, `tests/test_constants.py`, `tests/test_backup.py` |
-| Module name guard (no repeated file names in `facturador/` except the same feature across `api/`, `repo/`, `web/routes/`; known repeats listed) | `tests/test_module_names.py` |
+| Module name guard (no repeated file names in `facturador/` except the same feature across `api/`, `storage/repo/`, `web/routes/`; known repeats listed) | `tests/test_module_names.py` |
 | Import direction guard (ruff `TID251`: nothing below the HTTP and launcher layers imports `app`, `api`, `web`, `server` or `launcher`) | `pyproject.toml` (`banned-api`, `per-file-ignores`), `tests/test_import_boundaries.py` |
+| Import cycle guard (no cycles among the modules of `runtime/`, `storage/` and `certificates/`, deferred imports included) | `tests/test_import_cycles.py` |
 
 Run from repo root: `uv run pytest`. CI mirrors lint/types/tests in `.github/workflows/ci.yml`.
 

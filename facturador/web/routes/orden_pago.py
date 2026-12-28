@@ -25,7 +25,6 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
 
-from ... import repo
 from ...orden_pago import (
     MAX_PDF_BYTES,
     PdfSubido,
@@ -43,6 +42,7 @@ from ...service import (
     NotFoundError,
     ServiceError,
 )
+from ...storage import repo
 from ._comun import templates
 
 router = APIRouter(

@@ -9,7 +9,6 @@ from http import HTTPStatus
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from ... import repo
 from ...constants import (
     InvoiceStatus,
 )
@@ -20,6 +19,7 @@ from ...service import (
     ServiceError,
     StaleRegistryError,
 )
+from ...storage import repo
 from ..view_constants import REVISAR, Accion, AvisoInicio, AvisoRegistro
 from ._comun import (
     _catchup_aviso,

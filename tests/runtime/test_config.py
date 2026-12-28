@@ -8,7 +8,8 @@ import sys
 
 import pytest
 
-from facturador.config import (
+from facturador.constants import ArcaEnvironment
+from facturador.runtime.config import (
     Config,
     ConfigError,
     ensure_home,
@@ -16,8 +17,7 @@ from facturador.config import (
     resolve_boot_environment,
     resolve_home,
 )
-from facturador.constants import ArcaEnvironment
-from facturador.profile import EnvironmentProfile, resolve_isolated_profiles
+from facturador.runtime.profile import EnvironmentProfile, resolve_isolated_profiles
 
 
 @pytest.fixture(autouse=True)
@@ -134,8 +134,8 @@ def test_primer_arranque_sin_eleccion_explicita_falla(monkeypatch, tmp_path):
 
 def test_arranque_sin_certificados_queda_en_setup(tmp_path):
     """Sin par cert/key el backend arranca; el setup pide certificado."""
-    from facturador import db
-    from facturador.setup import SetupState, reconcile_setup_state
+    from facturador.runtime.setup import SetupState, reconcile_setup_state
+    from facturador.storage import db
 
     profile = EnvironmentProfile.for_testing(ArcaEnvironment.HOMO, tmp_path / "h")
     config = load_config(profile)

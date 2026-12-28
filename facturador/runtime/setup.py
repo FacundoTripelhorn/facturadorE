@@ -20,19 +20,16 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from .certs import (
-    CertificateError,
-    read_live_certificate_pair,
-    validate_certificate_pair,
-)
-from .config import key_permissions_ok
-from .fiscal_identity import (
+from ..certificates.certificate import CertificateError, validate_certificate_pair
+from ..certificates.fiscal_identity import (
     FiscalIdentityError,
     get_sealed_fiscal_cuit,
     resolve_profile_fiscal_cuit,
 )
+from ..certificates.store import read_live_certificate_pair
+from ..storage.emisor_settings import get_active_emisor_id, load_settings
+from .config import key_permissions_ok
 from .profile import EnvironmentProfile, ProfilePaths
-from .settings import get_active_emisor_id, load_settings
 
 logger = logging.getLogger(__name__)
 

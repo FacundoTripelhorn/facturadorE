@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import pytest
 
-from facturador.config import ConfigError, load_config
 from facturador.constants import ArcaEnvironment
-from facturador.production_ack import (
+from facturador.runtime.config import ConfigError, load_config
+from facturador.runtime.production_ack import (
     ACK_PRODUCTION_ENV,
     ProductionAckRequired,
     is_production_acknowledged,
     require_production_ack,
     save_production_ack,
 )
-from facturador.profile import EnvironmentProfile, ProfilePaths
+from facturador.runtime.profile import EnvironmentProfile, ProfilePaths
 
 
 def test_require_production_ack_homo_no_op(tmp_path, monkeypatch):

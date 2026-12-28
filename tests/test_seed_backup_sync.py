@@ -12,13 +12,12 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from facturador import db, repo
 from facturador.app import create_app
 from facturador.arca.wsfex import WsfexClient
-from facturador.config import Config
+from facturador.certificates.fiscal_identity import seal_fiscal_cuit
 from facturador.constants import ArcaEnvironment
-from facturador.fiscal_identity import seal_fiscal_cuit
-from facturador.profile import EnvironmentProfile
+from facturador.runtime.config import Config
+from facturador.runtime.profile import EnvironmentProfile
 from facturador.s3_seed import MemoryObjectStore, S3SeedPermanentError
 from facturador.schemas import (
     BackupSettingsIn,
@@ -37,7 +36,13 @@ from facturador.seed_backup_sync import (
 )
 from facturador.server.localhost_policy import loopback_base_url
 from facturador.service import BACKUP_REASON_CLIENT, InvoiceService
-from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
+from facturador.storage import db, repo
+from facturador.storage.emisor_settings import (
+    Emisor,
+    Settings,
+    save_settings,
+    set_active_emisor,
+)
 from tests.conftest import (
     EMISOR_PRUEBA,
     TEST_CUIT,

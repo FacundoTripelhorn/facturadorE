@@ -18,7 +18,6 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from pypdf import PdfReader
 
-from facturador import repo
 from facturador.constants import PDF_RENDER_VERSION
 from facturador.pdf import (
     PdfLayoutError,
@@ -29,7 +28,8 @@ from facturador.pdf import (
 )
 from facturador.pdf.qr import QR_BASE_URL, build_qr_payload, qr_url
 from facturador.pdf.registry import PDF_RENDERERS
-from facturador.settings import load_settings
+from facturador.storage import repo
+from facturador.storage.emisor_settings import load_settings
 from tests.conftest import TEST_CUIT
 
 CLIENTE = {
@@ -262,7 +262,7 @@ def test_el_pdf_conserva_el_emisor_activo_al_momento_de_emitir(api, arca, monkey
             "puntos_venta": "[5]",
         },
     )
-    from facturador.settings import set_active_emisor
+    from facturador.storage.emisor_settings import set_active_emisor
 
     set_active_emisor(api.conn, segundo["id"])
     assert load_settings(api.conn).emisor.razon_social == "OTRO EMISOR S.A."
@@ -544,7 +544,7 @@ def test_baseline_incluye_snapshot_de_render(tmp_path):
     """Columnas de render en el baseline (v1), no en una migración posterior."""
     import sqlite3
 
-    from facturador.migrations import MIGRATIONS, migrate
+    from facturador.storage.migrations import MIGRATIONS, migrate
 
     conn = sqlite3.connect(tmp_path / "fresh.db")
     try:

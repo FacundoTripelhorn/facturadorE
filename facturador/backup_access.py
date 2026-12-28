@@ -27,7 +27,7 @@ from .backup_machines import (
     poner_clave_recuperacion,
     quitar_maquina,
 )
-from .config import Config
+from .runtime.config import Config
 from .seed_backup import SeedBackupError, recipients_path
 from .seed_backup_sync import SeedBackupState
 

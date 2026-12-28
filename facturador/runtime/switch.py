@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..constants import ArcaEnvironment
-from ..profile import ProfileError, ProfilePaths, parse_environment
+from .profile import ProfileError, ProfilePaths, parse_environment
 
 CHANGE_ENVIRONMENT_REQUEST_FILENAME = "change-environment.request"
 

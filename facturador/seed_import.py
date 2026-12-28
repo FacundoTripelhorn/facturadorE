@@ -20,16 +20,14 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TypedDict, cast
 
-from . import repo
-from .certs import CertificateError, load_certificate_metadata
-from .fiscal_identity import (
+from .certificates.certificate import CertificateError, load_certificate_metadata
+from .certificates.fiscal_identity import (
     FiscalIdentityError,
     get_sealed_fiscal_cuit,
     resolve_profile_fiscal_cuit,
 )
-from .migrations import latest_version
-from .profile import EnvironmentProfile
-from .repo._common import now
+from .runtime.profile import EnvironmentProfile
+from .runtime.setup import SetupState, is_ready, reconcile_setup_state
 from .seed_backup import (
     CLAVE_CLIENTES,
     CLAVE_ES_DEFAULT,
@@ -48,12 +46,14 @@ from .seed_backup import (
     decrypt_with_identity,
     seed_checksum,
 )
-from .settings import (
+from .storage import repo
+from .storage.emisor_settings import (
     ACTIVE_EMISOR_KEY,
     BACKUP_PREFIX_DEFAULT,
     CONDICION_IVA_DEFAULT,
 )
-from .setup import SetupState, is_ready, reconcile_setup_state
+from .storage.migrations import latest_version
+from .storage.repo._common import now
 
 
 class SeedIdentityError(SeedBackupError):

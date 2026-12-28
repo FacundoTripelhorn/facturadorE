@@ -12,9 +12,9 @@ import threading
 import pytest
 from pydantic import ValidationError
 
-from facturador import repo
 from facturador.schemas import EmisorCreateIn, EmisorUpdateIn
 from facturador.service import StaleRegistryError
+from facturador.storage import repo
 
 CLIENTE = {
     "razon_social": "CLIENTE URUGUAY S.A.",

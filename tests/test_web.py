@@ -12,15 +12,15 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from facturador import db
 from facturador.app import create_app
 from facturador.arca.wsfex import WsfexClient
-from facturador.config import Config
+from facturador.certificates.fiscal_identity import get_sealed_fiscal_cuit
 from facturador.constants import ArcaEnvironment
-from facturador.fiscal_identity import get_sealed_fiscal_cuit
-from facturador.profile import EnvironmentProfile
+from facturador.runtime.config import Config
+from facturador.runtime.profile import EnvironmentProfile
 from facturador.server.localhost_policy import loopback_base_url
-from facturador.settings import get_active_emisor_id
+from facturador.storage import db
+from facturador.storage.emisor_settings import get_active_emisor_id
 from facturador.web.numeros import formato_importe
 from tests.conftest import (
     TEST_CUIT,
@@ -270,11 +270,11 @@ def test_constatacion_muestra_desajuste(api, arca):
 
 def test_constatacion_html_outage_es_503_operador(test_config, test_profile, arca):
     """Página HTML 502 de WSCDC → 503 en UI, no 500 por ParseError."""
-    from facturador import db
     from facturador.app import create_app
     from facturador.arca.wsaa import SERVICE_WSCDC
     from facturador.arca.wscdc import WscdcClient
     from facturador.arca.wsfex import WsfexClient
+    from facturador.storage import db
     from tests.conftest import seed_params, seed_settings
     from tests.support.arca_fake import FakeWsaa
 
@@ -749,7 +749,7 @@ def test_selects_pais_y_cuit_pais_ordenados_por_descripcion(api, arca):
     """País destino y CUIT país se listan A→Z por descripción, no por código."""
     import re
 
-    from facturador import repo
+    from facturador.storage import repo
 
     repo.replace_params(
         api.conn,
@@ -1323,8 +1323,8 @@ def test_setup_retoma_emisor_sin_duplicar_tras_reinicio(
     tmp_path, test_cert_and_key, arca
 ):
     """Reinicio con emisor incompleto retoma el mismo registro."""
-    from facturador import repo
-    from facturador.settings import Emisor, Settings, save_settings
+    from facturador.storage import repo
+    from facturador.storage.emisor_settings import Emisor, Settings, save_settings
 
     profile = EnvironmentProfile.for_testing(ArcaEnvironment.HOMO, tmp_path / "setup")
     profile.paths.ensure_layout()
@@ -1382,8 +1382,13 @@ def test_setup_retoma_emisor_sin_duplicar_tras_reinicio(
 
 def test_setup_punto_venta_onboarding(tmp_path, test_cert_and_key, arca):
     """Emisor completo sin PV exige paso de punto de venta."""
-    from facturador import repo
-    from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
+    from facturador.storage import repo
+    from facturador.storage.emisor_settings import (
+        Emisor,
+        Settings,
+        save_settings,
+        set_active_emisor,
+    )
 
     profile = EnvironmentProfile.for_testing(ArcaEnvironment.HOMO, tmp_path / "setup")
     profile.paths.ensure_layout()
@@ -1436,8 +1441,13 @@ def test_setup_emisor_rechaza_editar_emisor_de_otro_ambiente(
     tmp_path, test_cert_and_key, arca
 ):
     """Codex: no mutar emisor legacy de otro perfil durante onboarding."""
-    from facturador import repo
-    from facturador.settings import Emisor, Settings, save_settings, set_active_emisor
+    from facturador.storage import repo
+    from facturador.storage.emisor_settings import (
+        Emisor,
+        Settings,
+        save_settings,
+        set_active_emisor,
+    )
 
     profile = EnvironmentProfile.for_testing(ArcaEnvironment.HOMO, tmp_path / "setup")
     profile.paths.ensure_layout()
@@ -1486,8 +1496,8 @@ def test_setup_emisor_rechaza_editar_emisor_de_otro_ambiente(
 
 def test_setup_emisor_rechaza_id_ajeno_al_onboarding(tmp_path, test_cert_and_key, arca):
     """Codex: no actualizar otro emisor del mismo perfil vía emisor_id."""
-    from facturador import repo
-    from facturador.settings import Emisor, Settings, save_settings
+    from facturador.storage import repo
+    from facturador.storage.emisor_settings import Emisor, Settings, save_settings
 
     profile = EnvironmentProfile.for_testing(ArcaEnvironment.HOMO, tmp_path / "setup")
     profile.paths.ensure_layout()

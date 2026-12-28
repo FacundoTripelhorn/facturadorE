@@ -23,7 +23,7 @@ from typing import Any, TypeVar
 
 import httpx
 
-from . import backup_access, repo
+from . import backup_access
 from .age_identity import MachineIdentity
 from .arca.amounts import (
     IMP_TOTAL,
@@ -47,8 +47,11 @@ from .arca.wsfex import (
     WsfexError,
 )
 from .backup_machines import Maquina
-from .certs import CertificateError
-from .config import Config
+from .certificates.certificate import CertificateError
+from .certificates.fiscal_identity import (
+    FiscalIdentityError,
+    resolve_profile_fiscal_cuit,
+)
 from .constants import (
     CBTE_TIPO_FACTURA_E,
     PDF_RENDER_VERSION,
@@ -58,7 +61,6 @@ from .constants import (
     InvoiceSource,
     InvoiceStatus,
 )
-from .fiscal_identity import FiscalIdentityError, resolve_profile_fiscal_cuit
 from .mappers import (
     dec,
     raw_to_wsfex_invoice,
@@ -76,9 +78,10 @@ from .orden_pago import (
     validar_pdf_subido,
 )
 from .pdf import get_or_render_invoice_pdf, invoice_pdf_filename
-from .profile import EnvironmentProfile
 from .reconstruct import ReconstructError, ReconstructReport
 from .restore import catch_up_register
+from .runtime.config import Config
+from .runtime.profile import EnvironmentProfile
 from .schemas import (
     ArcaInvoiceItemOut,
     ArcaInvoiceOut,
@@ -91,7 +94,8 @@ from .schemas import (
 )
 from .seed_backup_sync import SeedBackupCoordinator, SeedBackupState
 from .seed_import import SeedIdentityError
-from .settings import (
+from .storage import repo
+from .storage.emisor_settings import (
     BACKUP_S3_REGION_KEY,
     Emisor,
     Settings,

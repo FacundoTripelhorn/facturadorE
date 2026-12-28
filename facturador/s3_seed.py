@@ -54,7 +54,7 @@ from http import HTTPStatus
 from typing import Any, Protocol, cast, runtime_checkable
 
 from .constants import ArcaEnvironment
-from .profile import parse_environment
+from .runtime.profile import parse_environment
 
 logger = logging.getLogger(__name__)
 

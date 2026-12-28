@@ -9,8 +9,8 @@ from typing import Protocol
 
 from httpx import Response
 
-from facturador import repo
 from facturador.constants import ArcaEnvironment
+from facturador.storage import repo
 from facturador.web.view_constants import (
     TAMANO_PAGINA_COMPROBANTES,
     ClaveComprobantes,

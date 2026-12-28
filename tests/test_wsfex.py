@@ -6,7 +6,6 @@ import xml.etree.ElementTree as ET
 import httpx
 import pytest
 
-from facturador import db, repo
 from facturador.arca.wsaa import Ticket
 from facturador.arca.wsfex import (
     FEX_NS,
@@ -15,6 +14,7 @@ from facturador.arca.wsfex import (
     WsfexError,
     parse_param_items,
 )
+from facturador.storage import db, repo
 
 
 def _fake_ticket() -> Ticket:

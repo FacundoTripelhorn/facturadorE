@@ -30,7 +30,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from ..constants import DEFAULT_PORT, ArcaEnvironment
-from ..profile import ProfileError
+from ..runtime.profile import ProfileError
 from .chooser import ChooserUnavailable, PedidoRestaurar, choose_environment
 from .command import resolve_launch_environment
 from .failure_window import FailureAction, prompt_failure

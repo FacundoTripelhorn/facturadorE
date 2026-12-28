@@ -13,16 +13,18 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
-from facturador.certs import (
+from facturador.certificates.certificate import (
     CertificateError,
     CertificateMetadata,
     load_certificate_metadata,
-    read_live_certificate_pair,
-    store_certificate_pair,
     validate_certificate_pair,
 )
+from facturador.certificates.store import (
+    read_live_certificate_pair,
+    store_certificate_pair,
+)
 from facturador.constants import ArcaEnvironment
-from facturador.profile import EnvironmentProfile
+from facturador.runtime.profile import EnvironmentProfile
 
 VALID_CUIT = "20111111112"
 OTHER_CUIT = "27999999993"
@@ -284,7 +286,7 @@ def test_store_preserva_par_previo_si_falla_el_replace(
             raise OSError("simulated failure writing key")
         return real_replace(src, dst)
 
-    monkeypatch.setattr("facturador.certs.os.replace", flaky_replace)
+    monkeypatch.setattr("facturador.certificates.store.os.replace", flaky_replace)
 
     with pytest.raises(CertificateError, match="No se pudo guardar"):
         store_certificate_pair(profile, new_cert, new_key)
@@ -309,7 +311,9 @@ def test_store_usa_temps_unicos_por_llamada(
         seen.append(name)
         return fd, name
 
-    monkeypatch.setattr("facturador.certs.tempfile.mkstemp", tracking_mkstemp)
+    monkeypatch.setattr(
+        "facturador.certificates.store.tempfile.mkstemp", tracking_mkstemp
+    )
     store_certificate_pair(profile, cert_pem, key_pem)
     store_certificate_pair(profile, cert_pem, key_pem)
 
@@ -398,7 +402,7 @@ def test_store_fallido_no_borra_cache_de_ta(
             raise OSError("simulated failure writing key")
         return real_replace(src, dst)
 
-    monkeypatch.setattr("facturador.certs.os.replace", flaky_replace)
+    monkeypatch.setattr("facturador.certificates.store.os.replace", flaky_replace)
     with pytest.raises(CertificateError, match="No se pudo guardar"):
         store_certificate_pair(profile, new_cert, new_key)
 
@@ -434,7 +438,7 @@ def test_reader_espera_par_completo_bajo_lock(
             assert release.wait(timeout=2.0)
         return result
 
-    monkeypatch.setattr("facturador.certs.os.replace", gated_replace)
+    monkeypatch.setattr("facturador.certificates.store.os.replace", gated_replace)
 
     def writer() -> None:
         try:

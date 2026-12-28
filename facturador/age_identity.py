@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .age_process import run_age
-from .profile import ProfilePaths, machine_identity_path
+from .runtime.profile import ProfilePaths, machine_identity_path
 
 KEYGEN_BIN = "age-keygen"
 _KEYGEN_TIMEOUT_S = 30

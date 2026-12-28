@@ -18,13 +18,13 @@ from decimal import Decimal
 
 import httpx
 
-from ..config import Config
 from ..constants import (
     CBTE_MODO_CAE,
     CBTE_TIPO_FACTURA_E,
     SOAP_ENV_NS,
     TIPO_DOC_CUIT,
 )
+from ..runtime.config import Config
 from .tls import arca_servicios1_verify
 from .wsaa import SERVICE_WSCDC, WsaaClient, cuit_from_certificate
 

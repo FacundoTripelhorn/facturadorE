@@ -35,7 +35,7 @@ from pathlib import Path
 from fpdf import FPDF
 
 from ..constants import MONEDA_DISPLAY
-from ..settings import Emisor, emisor_from_invoice_snapshot
+from ..storage.emisor_settings import Emisor, emisor_from_invoice_snapshot
 from .qr import build_qr_payload, qr_png, qr_url
 from .registry import get_pdf_renderer, register_pdf_renderer
 
