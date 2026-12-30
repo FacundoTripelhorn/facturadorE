@@ -17,11 +17,11 @@ from . import web
 from .api import backup, clients, health, invoices, params, registry, setup
 from .arca.wscdc import WscdcClient
 from .arca.wsfex import WsfexClient
-from .restaurar import restauracion_pendiente
+from .backup.seed_backup_sync import SeedBackupCoordinator
+from .restore.new_pc import restauracion_pendiente
 from .runtime.config import Config, load_config
 from .runtime.profile import EnvironmentProfile, ProfileError
 from .runtime.setup import make_setup_state_provider, reconcile_setup_state
-from .seed_backup_sync import SeedBackupCoordinator
 from .server.csrf import CsrfCookieMiddleware, CsrfRejected
 from .server.localhost_policy import (
     LocalhostPolicyMiddleware,

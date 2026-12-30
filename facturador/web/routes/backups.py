@@ -10,19 +10,19 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
-from ...backup_machines import nombre_del_equipo
-from ...backup_s3 import (
+from ...backup.machines import nombre_del_equipo
+from ...backup.s3 import (
     BackupS3Error,
     guardar_credenciales_aws,
     probar_conexion_s3,
     quitar_credenciales_aws,
 )
-from ...s3_seed import CodigoConexion, ErrorConexionS3
+from ...backup.s3_seed import CodigoConexion, ErrorConexionS3
+from ...backup.seed_backup_sync import SeedBackupStatus
 from ...schemas import (
     BackupSettingsIn,
     CredencialesAwsIn,
 )
-from ...seed_backup_sync import SeedBackupStatus
 from ...server.deps import ServiceDep
 from ...service import (
     ServiceError,

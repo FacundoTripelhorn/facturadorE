@@ -29,16 +29,25 @@ Here `just build` builds the Docker image, and `just test` needs `age` and
   environment change request between the UI and the launcher) and `bundle`
   (the PyInstaller exe and its version). `certificates` validates the ARCA
   pair and reads its metadata (`certificate`), stores it (`store`) and seals
-  the profile's CUIT (`fiscal_identity`). `launcher` supervises the backend
-  process. Detail: `docs/design.md`.
+  the profile's CUIT (`fiscal_identity`). `backup` builds the encrypted
+  seed (`seed_backup`, `archive`, `age_process`), uploads it to S3
+  (`s3_seed`, `seed_backup_sync`, `s3`, `aws_credentials`) and keeps the
+  machines that can open it (`age_identity`, `machines`, `access`).
+  `restore` imports a seed and rebuilds the register from ARCA
+  (`from_seed`, `seed_import`, `reconstruct`) and applies a backup on a new
+  PC (`new_pc`). `python -m facturador.backup` and
+  `python -m facturador.restore` are their command lines. `launcher`
+  supervises the backend process. Detail: `docs/design.md`.
 - **Import direction:** nothing below `app`, `api`, `web`, `server` and
   `launcher` imports them. Ruff's `banned-api` (`TID251`) enforces it, with
   `per-file-ignores` only for those layers, the entry point, tests,
   packaging and scripts. A lower module that needs something from above
   returns data instead (diagnostics names a `Destino`; `web` builds the
-  link). The modules of `runtime`, `storage` and `certificates` import each
-  other without cycles, deferred imports included;
-  `tests/test_import_cycles.py` enforces it.
+  link). The modules of `runtime`, `storage`, `certificates`, `backup` and
+  `restore` import each other without cycles, deferred imports included;
+  `tests/test_import_cycles.py` enforces it. `runtime/diagnostics` is the
+  one `runtime` module that reads `arca` and `backup`: it reports on every
+  part of the profile, and no module in `arca` or `backup` imports it.
 - **Module names:** different things get different file names inside
   `facturador/`. The same name is allowed only for the same feature in
   another layer (`api/`, `storage/repo/`, `web/routes/`, as in
@@ -47,7 +56,7 @@ Here `just build` builds the Docker image, and `just test` needs `age` and
   `tests/test_module_names.py` enforces the names, and its list of known
   repeats only shrinks.
 - **External systems:** ARCA WSAA and WSFEX (only through `facturador/arca/`),
-  S3 for the encrypted seed backup (`s3_seed.py`), the `age` binary (backups),
+  S3 for the encrypted seed backup (`backup/s3_seed.py`), the `age` binary (backups),
   GitHub Releases (only when Diagnóstico asks, `facturador/update_check.py`).
 - **Invariants.** Do not regress these without a design change in
   `docs/design.md`:

@@ -15,7 +15,7 @@ from .arca.amounts import (
     PRO_QTY,
     validar_importe,
 )
-from .aws_credentials import validar_access_key_id, validar_secret
+from .backup.aws_credentials import validar_access_key_id, validar_secret
 from .constants import MONEDA_DOL, UMED_UNIDADES
 from .storage.emisor_settings import BACKUP_PREFIX_DEFAULT, CONDICION_IVA_DEFAULT
 

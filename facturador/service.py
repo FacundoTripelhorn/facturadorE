@@ -23,8 +23,6 @@ from typing import Any, TypeVar
 
 import httpx
 
-from . import backup_access
-from .age_identity import MachineIdentity
 from .arca.amounts import (
     IMP_TOTAL,
     MONEDA_CTZ,
@@ -46,7 +44,10 @@ from .arca.wsfex import (
     WsfexClient,
     WsfexError,
 )
-from .backup_machines import Maquina
+from .backup import access as backup_access
+from .backup.age_identity import MachineIdentity
+from .backup.machines import Maquina
+from .backup.seed_backup_sync import SeedBackupCoordinator, SeedBackupState
 from .certificates.certificate import CertificateError
 from .certificates.fiscal_identity import (
     FiscalIdentityError,
@@ -78,8 +79,9 @@ from .orden_pago import (
     validar_pdf_subido,
 )
 from .pdf import get_or_render_invoice_pdf, invoice_pdf_filename
-from .reconstruct import ReconstructError, ReconstructReport
-from .restore import catch_up_register
+from .restore.from_seed import catch_up_register
+from .restore.reconstruct import ReconstructError, ReconstructReport
+from .restore.seed_import import SeedIdentityError
 from .runtime.config import Config
 from .runtime.profile import EnvironmentProfile
 from .schemas import (
@@ -92,8 +94,6 @@ from .schemas import (
     EmisorUpdateIn,
     InvoiceCreate,
 )
-from .seed_backup_sync import SeedBackupCoordinator, SeedBackupState
-from .seed_import import SeedIdentityError
 from .storage import repo
 from .storage.emisor_settings import (
     BACKUP_S3_REGION_KEY,
@@ -310,7 +310,7 @@ class InvoiceService:
     def get_seed_backup_state(self) -> SeedBackupState:
         """Estado queryable del seed backup."""
         if self.seed_backup is None:
-            from .seed_backup_sync import load_seed_backup_state
+            from .backup.seed_backup_sync import load_seed_backup_state
 
             return load_seed_backup_state(self.conn)
         return self.seed_backup.get_state()

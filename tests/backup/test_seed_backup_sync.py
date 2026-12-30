@@ -14,25 +14,25 @@ from fastapi.testclient import TestClient
 
 from facturador.app import create_app
 from facturador.arca.wsfex import WsfexClient
+from facturador.backup.s3_seed import MemoryObjectStore, S3SeedPermanentError
+from facturador.backup.seed_backup import recipients_path, write_recipients_file
+from facturador.backup.seed_backup_sync import (
+    SeedBackupCoordinator,
+    SeedBackupStatus,
+    load_seed_backup_state,
+    mark_seed_backup_pending,
+    run_seed_backup,
+)
 from facturador.certificates.fiscal_identity import seal_fiscal_cuit
 from facturador.constants import ArcaEnvironment
 from facturador.runtime.config import Config
 from facturador.runtime.profile import EnvironmentProfile
-from facturador.s3_seed import MemoryObjectStore, S3SeedPermanentError
 from facturador.schemas import (
     BackupSettingsIn,
     ClientIn,
     EmisorCreateIn,
     EmisorUpdateIn,
     InvoiceCreate,
-)
-from facturador.seed_backup import recipients_path, write_recipients_file
-from facturador.seed_backup_sync import (
-    SeedBackupCoordinator,
-    SeedBackupStatus,
-    load_seed_backup_state,
-    mark_seed_backup_pending,
-    run_seed_backup,
 )
 from facturador.server.localhost_policy import loopback_base_url
 from facturador.service import BACKUP_REASON_CLIENT, InvoiceService
@@ -451,7 +451,7 @@ def test_backup_worker_uses_dedicated_db_connection(profile_conn):
         connect=connect_factory,
     )
     try:
-        with patch("facturador.seed_backup_sync.run_seed_backup", tracking_run):
+        with patch("facturador.backup.seed_backup_sync.run_seed_backup", tracking_run):
             state = coord.backup_now()
         assert state.status is SeedBackupStatus.OK
         assert len(opened) == 1

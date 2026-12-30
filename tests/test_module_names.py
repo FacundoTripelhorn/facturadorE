@@ -27,7 +27,6 @@ DUNDER_MODULES = frozenset({"__init__", "__main__"})
 LAYER_PACKAGES = frozenset({"api", "storage/repo", "web/routes"})
 
 KNOWN_REPEATS: dict[str, frozenset[str]] = {
-    "backup": frozenset({"api/backup.py", "backup.py"}),
     "clients": frozenset({"api/clients.py", "storage/repo/clients.py"}),
     "emisores": frozenset({"storage/repo/emisores.py", "web/routes/emisores.py"}),
     "invoices": frozenset({"api/invoices.py", "storage/repo/invoices.py"}),
@@ -113,9 +112,9 @@ def test_repeat_in_a_subpackage_of_a_layer_is_rejected() -> None:
 
 
 def test_known_repeat_that_changed_is_reported() -> None:
-    modules = {"backup": frozenset({"api/backup.py", "backup/archive.py"})}
+    modules = {"registry": frozenset({"api/registry.py", "arca/registry.py"})}
 
-    assert _stale_known_repeats(modules)["backup"] == [
-        "api/backup.py",
-        "backup/archive.py",
+    assert _stale_known_repeats(modules)["registry"] == [
+        "api/registry.py",
+        "arca/registry.py",
     ]

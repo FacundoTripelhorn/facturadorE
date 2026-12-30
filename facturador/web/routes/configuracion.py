@@ -12,9 +12,13 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ...backup_s3 import estado_aws
-from ...s3_seed import MENSAJES_CONEXION, CodigoConexion
-from ...seed_backup_sync import BackupDestination, SeedBackupState, SeedBackupStatus
+from ...backup.s3 import estado_aws
+from ...backup.s3_seed import MENSAJES_CONEXION, CodigoConexion
+from ...backup.seed_backup_sync import (
+    BackupDestination,
+    SeedBackupState,
+    SeedBackupStatus,
+)
 from ...server.deps import ServiceDep
 from ...server.pages import Pagina
 from ...service import (

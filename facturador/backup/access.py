@@ -12,13 +12,14 @@ import threading
 from collections.abc import Callable
 from typing import Protocol
 
+from ..runtime.config import Config
 from .age_identity import (
     AgeIdentityError,
     ClaveRecuperacion,
     MachineIdentity,
     generar_clave_recuperacion,
 )
-from .backup_machines import (
+from .machines import (
     Maquina,
     MaquinasError,
     agregar_maquina,
@@ -27,7 +28,6 @@ from .backup_machines import (
     poner_clave_recuperacion,
     quitar_maquina,
 )
-from .runtime.config import Config
 from .seed_backup import SeedBackupError, recipients_path
 from .seed_backup_sync import SeedBackupState
 

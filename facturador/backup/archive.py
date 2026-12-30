@@ -32,14 +32,16 @@ import sys
 import tarfile
 from pathlib import Path
 
-from .age_process import run_age
-from .runtime.profile import DB_FILENAME as DB_NAME
-from .runtime.profile import (
+from ..runtime.profile import DB_FILENAME as DB_NAME
+from ..runtime.profile import (
     EnvironmentProfile,
     ProfileError,
     ProfilePaths,
     parse_environment,
 )
+from ..storage.db import connect
+from ..storage.emisor_settings import BACKUP_PREFIX_DEFAULT
+from .age_process import run_age
 from .seed_backup import (
     SeedBackupError,
     create_encrypted_seed,
@@ -47,8 +49,6 @@ from .seed_backup import (
     seed_archive_path,
     seed_object_key,
 )
-from .storage.db import connect
-from .storage.emisor_settings import BACKUP_PREFIX_DEFAULT
 
 
 class BackupError(RuntimeError):
@@ -185,7 +185,7 @@ def upload_s3(archive: Path, bucket: str, prefix: str) -> str:
 
 def _environment_from_db(conn: sqlite3.Connection) -> str:
     """Sello de ambiente del perfil: emisor activo o primer emisor."""
-    from .storage.emisor_settings import get_active_emisor_id, load_emisor
+    from ..storage.emisor_settings import get_active_emisor_id, load_emisor
 
     active_id = get_active_emisor_id(conn)
     if active_id:
@@ -259,7 +259,3 @@ def main(argv: list[str] | None = None) -> int:
     ) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

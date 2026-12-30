@@ -18,15 +18,15 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from facturador.age_identity import (
+from facturador.app import create_app
+from facturador.arca.wsfex import WsfexClient
+from facturador.backup.age_identity import (
     AgeIdentityError,
     MachineIdentity,
     generar_clave_recuperacion,
     is_public_key,
 )
-from facturador.app import create_app
-from facturador.arca.wsfex import WsfexClient
-from facturador.backup_machines import (
+from facturador.backup.machines import (
     NOMBRE_RECUPERACION,
     MaquinasError,
     agregar_maquina,
@@ -34,18 +34,15 @@ from facturador.backup_machines import (
     poner_clave_recuperacion,
     quitar_maquina,
 )
-from facturador.certificates.fiscal_identity import seal_fiscal_cuit
-from facturador.runtime.diagnostics import Nivel, diagnosticar_perfil
-from facturador.runtime.profile import machine_identity_path
-from facturador.s3_seed import MemoryObjectStore
-from facturador.seed_backup import (
+from facturador.backup.s3_seed import MemoryObjectStore
+from facturador.backup.seed_backup import (
     SeedBackupError,
     decrypt_with_identity,
     encrypt_to_recipients,
     recipients_path,
     seed_archive_path,
 )
-from facturador.seed_backup_sync import (
+from facturador.backup.seed_backup_sync import (
     LAST_SUCCESS_KEY,
     STATUS_KEY,
     SeedBackupCoordinator,
@@ -53,6 +50,9 @@ from facturador.seed_backup_sync import (
     _write_settings,
     load_seed_backup_state,
 )
+from facturador.certificates.fiscal_identity import seal_fiscal_cuit
+from facturador.runtime.diagnostics import Nivel, diagnosticar_perfil
+from facturador.runtime.profile import machine_identity_path
 from facturador.server.localhost_policy import loopback_base_url
 from facturador.storage import db, repo
 from facturador.web.view_constants import CONFIRMACION_CLAVE_RECUPERACION, Accion
@@ -651,7 +651,7 @@ def test_generar_en_memoria_no_escribe_ni_muestra_la_privada_en_repr(
         comandos.append(list(cmd))
         return real(cmd, **kwargs)
 
-    monkeypatch.setattr("facturador.age_process.subprocess.run", espia)
+    monkeypatch.setattr("facturador.backup.age_process.subprocess.run", espia)
     antes = {p.name for p in tmp_path.iterdir()}
     clave = generar_clave_recuperacion()
     assert {p.name for p in tmp_path.iterdir()} == antes

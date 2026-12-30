@@ -40,7 +40,7 @@ flowchart TB
     ARCA["facturador/arca/<br/>WSAA + WSFEX SOAP"]
     WEB["facturador/web/<br/>Jinja + HTMX routes"]
     PDF["facturador/pdf/<br/>fpdf2 + QR"]
-    BAK["facturador/seed_backup.py<br/>backup.py · restore.py"]
+    BAK["facturador/backup/ · restore/<br/>seed, S3, machines · rebuild"]
   end
 
   subgraph ui["UI assets"]
@@ -273,14 +273,14 @@ which one operates; PV selection when more than one is enabled. See
 | Windows exe (primary Windows path) | `packaging/windows/` (spec, `build.ps1`, Inno Setup installer `FacturadorE.iss`, CI smoke adapter `smoke_ci.py`, CI installer check `installer_ci.py`), `facturador/launcher/frozen.py` (exe entry: backend mode, log, bundled age and its per-OS names), `.github/workflows/windows.yml` (build, smoke, installer check, Release of the installer on `v*`) |
 | macOS app (primary macOS path, Apple Silicon) | `packaging/macos/` (spec, `build.sh` with pinned age, CI smoke adapter `smoke_ci.py` with the `.dmg` check), `facturador/launcher/window.py` (Cmd+Q closes the window instead of quitting), `facturador/launcher/widgets.py` (Cmd+Q in the Tk views), `.github/workflows/macos.yml` (build, smoke, `.dmg` artifact, Release on `v*`) |
 | Packaging shared by Windows and macOS | `packaging/entry.py` (PyInstaller entry), `packaging/make_icon.py` + `icono_16.txt` (`.ico` and `.icns` from the brand SVG), `packaging/smoke_common.py` (headless smoke checks), `packaging/release.sh` (create the Release or add to it), `facturador/launcher/plataforma.py` (`Platform`), `tests/test_packaging.py`, `tests/test_make_icon.py` |
-| Encrypted seed backup | `facturador/seed_backup.py`, `facturador/backup.py`, `facturador/age_process.py` (`age` / `age-keygen` with no console window on Windows) |
-| S3 seed adapter (`seed.age` + `recipients.txt`) | `facturador/s3_seed.py`, `tests/test_s3_seed.py` |
+| Encrypted seed backup | `facturador/backup/seed_backup.py`, `facturador/backup/archive.py`, `facturador/backup/age_process.py` (`age` / `age-keygen` with no console window on Windows) |
+| S3 seed adapter (`seed.age` + `recipients.txt`) | `facturador/backup/s3_seed.py`, `tests/backup/test_s3_seed.py` |
 | Profile diagnostics page | `facturador/runtime/diagnostics.py`, `facturador/app_version.py` (installed tag, also the footer), `facturador/update_check.py` (published version, only when Diagnóstico asks), `facturador/web/templates/diagnostico.html`, `tests/runtime/test_diagnostics.py`, `tests/test_update_check.py` |
-| Seed backup trigger / retry state | `facturador/seed_backup_sync.py`, `facturador/api/backup.py`, `tests/test_seed_backup_sync.py` |
-| Configuración → Backups: this machine's age identity (`<app-data>/age/key.txt`, private part never read), recovery key (generated in memory, private half shown once and never stored; public half in `recipients.txt` as `# Recuperación`), machines with access (`recipients.txt` add/remove keeping comments), "Hacer backup ahora" | `facturador/age_identity.py`, `facturador/age_process.py` (no console window on Windows), `facturador/backup_machines.py`, `facturador/backup_access.py`, `facturador/service.py`, `facturador/web/routes/backups.py`, `facturador/web/routes/configuracion.py`, `configuracion.html` and `_configuracion_backup.html` / `_configuracion_maquinas.html` / `_configuracion_s3.html`, `tests/test_backup_machines.py`, `tests/test_age_process.py`, `tests/test_web_configuracion_tabs.py` |
-| Rebuild from ARCA / catch-up | `facturador/reconstruct.py`, `facturador/seed_import.py`, `facturador/restore.py`, `facturador/restaurar.py` (config sin certificado; el registro, al cargar el certificado), `facturador/launcher/restore_flow.py`, `facturador/launcher/restore_wizard.py`, `facturador/api/registry.py` |
+| Seed backup trigger / retry state | `facturador/backup/seed_backup_sync.py`, `facturador/api/backup.py`, `tests/backup/test_seed_backup_sync.py` |
+| Configuración → Backups: this machine's age identity (`<app-data>/age/key.txt`, private part never read), recovery key (generated in memory, private half shown once and never stored; public half in `recipients.txt` as `# Recuperación`), machines with access (`recipients.txt` add/remove keeping comments), "Hacer backup ahora" | `facturador/backup/age_identity.py`, `facturador/backup/age_process.py` (no console window on Windows), `facturador/backup/machines.py`, `facturador/backup/access.py`, `facturador/service.py`, `facturador/web/routes/backups.py`, `facturador/web/routes/configuracion.py`, `configuracion.html` and `_configuracion_backup.html` / `_configuracion_maquinas.html` / `_configuracion_s3.html`, `tests/backup/test_machines.py`, `tests/backup/test_age_process.py`, `tests/test_web_configuracion_tabs.py` |
+| Rebuild from ARCA / catch-up | `facturador/restore/reconstruct.py`, `facturador/restore/seed_import.py`, `facturador/restore/from_seed.py`, `facturador/restore/new_pc.py` (config sin certificado; el registro, al cargar el certificado), `facturador/launcher/restore_flow.py`, `facturador/launcher/restore_wizard.py`, `facturador/api/registry.py` |
 | Gap vs error (WSFEX 1521) | [`docs/wsfex-gap-vs-error.md`](../wsfex-gap-vs-error.md) |
-| Restore CLI (seed + rebuild) | `facturador/restore.py` (`python -m facturador.restore`) |
+| Restore CLI (seed + rebuild) | `facturador/restore/__main__.py` → `facturador/restore/from_seed.py` (`python -m facturador.restore`) |
 | Homologación setup walkthrough | `docs/setup-homologacion.md` |
 | Production setup walkthrough | `docs/setup-produccion.md` |
 | Installed Windows app: S3 backup, restore, add and retire a PC | `docs/backups-y-pcs.md` |
@@ -323,10 +323,10 @@ in-process hot-switch).
 | Profiles / isolation | `tests/runtime/test_profile.py`, `tests/runtime/test_profile_isolation.py` |
 | Schema migrations / FK integrity | `tests/storage/test_migrations.py` |
 | Launcher | `tests/test_launcher.py` |
-| Mappers, constants, backup | `tests/test_mappers.py`, `tests/test_constants.py`, `tests/test_backup.py` |
+| Mappers, constants, backup | `tests/test_mappers.py`, `tests/test_constants.py`, `tests/backup/test_archive.py` |
 | Module name guard (no repeated file names in `facturador/` except the same feature across `api/`, `storage/repo/`, `web/routes/`; known repeats listed) | `tests/test_module_names.py` |
 | Import direction guard (ruff `TID251`: nothing below the HTTP and launcher layers imports `app`, `api`, `web`, `server` or `launcher`) | `pyproject.toml` (`banned-api`, `per-file-ignores`), `tests/test_import_boundaries.py` |
-| Import cycle guard (no cycles among the modules of `runtime/`, `storage/` and `certificates/`, deferred imports included) | `tests/test_import_cycles.py` |
+| Import cycle guard (no cycles among the modules of `runtime/`, `storage/`, `certificates/`, `backup/` and `restore/`, deferred imports included) | `tests/test_import_cycles.py` |
 | Function limits guard (ruff `C901`, `PLR0912`, `PLR0915` at the values of `thresholds.md`; the files already over them listed in `per-file-ignores`, a list that only shrinks) | `pyproject.toml` (`mccabe`, `pylint`, `per-file-ignores`), `tests/test_complexity_rules.py` |
 
 Run from repo root: `uv run pytest`. CI mirrors lint/types/tests in `.github/workflows/ci.yml`.
