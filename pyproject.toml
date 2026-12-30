@@ -83,7 +83,8 @@ max-statements = 50
 "scripts/**" = ["TID251"]
 # Functions that were already over the complexity limits when the rules were
 # turned on. Each entry lists only the rules its file breaks today. The list
-# only shrinks: split a function and drop its entry; a file that moves keeps
+# only shrinks (the last step of the package restructuring splits most of
+# these functions): split a function and drop its entry; a file that moves keeps
 # its entry under the new path. tests/test_complexity_rules.py fails on an
 # entry that no longer matches a file or that the file no longer needs.
 "facturador/arca/wsfex.py" = ["C901", "PLR0912"]

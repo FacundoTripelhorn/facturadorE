@@ -141,13 +141,23 @@ def test_function_at_the_limit_passes(source: str) -> None:
     assert not [code for code in hits if code in FUNCTION_RULES]
 
 
-def test_listed_file_skips_only_its_own_rules() -> None:
-    path = next(
-        path for path, rules in _listed_exceptions().items() if rules == [COMPLEXITY]
+def _function_over_every_limit() -> str:
+    branches = "".join(
+        f"    if x == {n}:\n        return {n}\n"
+        for n in range(_configured_limit(BRANCHES) + 1)
     )
-    hits = _probe(path, _function_with_ifs(_configured_limit(BRANCHES) + 1))
-    assert COMPLEXITY not in hits
-    assert BRANCHES in hits
+    statements = "".join(
+        f"    a{n} = {n}\n" for n in range(_configured_limit(STATEMENTS) + 1)
+    )
+    return f"def f(x: int) -> int:\n{statements}{branches}    return -1\n"
+
+
+@pytest.mark.parametrize("path", sorted(_listed_exceptions()))
+def test_listed_file_skips_only_its_own_rules(path: str) -> None:
+    listed = _listed_exceptions()[path]
+    hits = _probe(path, _function_over_every_limit())
+    for rule in FUNCTION_RULES:
+        assert (rule in hits) is (rule not in listed), rule
 
 
 @pytest.mark.parametrize("path", sorted(_listed_exceptions()))
