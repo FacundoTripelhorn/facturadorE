@@ -327,6 +327,7 @@ in-process hot-switch).
 | Module name guard (no repeated file names in `facturador/` except the same feature across `api/`, `storage/repo/`, `web/routes/`; known repeats listed) | `tests/test_module_names.py` |
 | Import direction guard (ruff `TID251`: nothing below the HTTP and launcher layers imports `app`, `api`, `web`, `server` or `launcher`) | `pyproject.toml` (`banned-api`, `per-file-ignores`), `tests/test_import_boundaries.py` |
 | Import cycle guard (no cycles among the modules of `runtime/`, `storage/` and `certificates/`, deferred imports included) | `tests/test_import_cycles.py` |
+| Function limits guard (ruff `C901`, `PLR0912`, `PLR0915` at the values of `thresholds.md`; the files already over them listed in `per-file-ignores`, a list that only shrinks) | `pyproject.toml` (`mccabe`, `pylint`, `per-file-ignores`), `tests/test_complexity_rules.py` |
 
 Run from repo root: `uv run pytest`. CI mirrors lint/types/tests in `.github/workflows/ci.yml`.
 

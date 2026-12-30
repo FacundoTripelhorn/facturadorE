@@ -75,6 +75,14 @@ Here `just build` builds the Docker image, and `just test` needs `age` and
 - `tests/test_no_issue_refs.py` enforces the shared issue-references rule for
   this repository's tracker: `FAC-<n>`, Linear links, and its GitHub issues and
   PRs.
+- Ruff checks the function limits of `docs/agent/rules/thresholds.md`
+  (`C901` complexity, `PLR0912` branches, `PLR0915` statements). The
+  functions that were already over them are exempted by file in
+  `per-file-ignores` in `pyproject.toml`, each with only the rules it
+  breaks. That list only shrinks: do not add a file to it and do not use
+  `# noqa`. When you split a function, drop its entry; when you move a
+  listed file, move its entry. `tests/test_complexity_rules.py` fails on an
+  entry that is stale.
 
 ## Other documents
 
