@@ -8,8 +8,15 @@ import sqlite3
 import httpx
 import pytest
 
-from facturador.age_identity import MachineIdentity
 from facturador.arca.events import record_events
+from facturador.backup.age_identity import MachineIdentity
+from facturador.backup.seed_backup import recipients_path
+from facturador.backup.seed_backup_sync import (
+    LAST_ERROR_KEY,
+    LAST_SUCCESS_KEY,
+    STATUS_KEY,
+    _write_settings,
+)
 from facturador.certificates.certificate import load_certificate_metadata
 from facturador.certificates.fiscal_identity import (
     get_sealed_fiscal_cuit,
@@ -19,13 +26,6 @@ from facturador.constants import ArcaEnvironment
 from facturador.runtime import diagnostics
 from facturador.runtime.diagnostics import Destino, Nivel, diagnosticar_perfil
 from facturador.runtime.profile import EnvironmentProfile
-from facturador.seed_backup import recipients_path
-from facturador.seed_backup_sync import (
-    LAST_ERROR_KEY,
-    LAST_SUCCESS_KEY,
-    STATUS_KEY,
-    _write_settings,
-)
 from facturador.server.setup_guard import is_setup_exempt
 from facturador.storage.emisor_settings import load_settings, save_settings
 from facturador.web.routes.configuracion import url_configuracion

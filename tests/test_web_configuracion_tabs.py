@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from facturador.seed_backup_sync import SeedBackupStatus
+from facturador.backup.seed_backup_sync import SeedBackupStatus
 from facturador.service import InvoiceService, ServiceError
 from facturador.web.routes.configuracion import url_configuracion
 from facturador.web.view_constants import (

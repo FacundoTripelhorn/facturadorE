@@ -3,7 +3,7 @@
 Origen (S3 o un archivo), clave (recuperación o la identidad de esta PC),
 confirmación si el ambiente ya tiene datos, y el resultado. Los errores
 salen por la ventana de error del launcher. La clave pegada no se guarda:
-la usa ``facturador.restaurar`` y la descarta.
+la usa ``facturador.restore.new_pc`` y la descarta.
 """
 
 from __future__ import annotations
@@ -14,8 +14,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..backup.seed_backup import SeedBackupError
 from ..constants import ArcaEnvironment
-from ..restaurar import (
+from ..restore.new_pc import (
     AjustesS3,
     DatosS3,
     RestaurarError,
@@ -27,9 +28,8 @@ from ..restaurar import (
     leer_archivo_seed,
     perfil_con_datos,
 )
+from ..restore.seed_import import SeedIdentityError
 from ..runtime.profile import EnvironmentProfile
-from ..seed_backup import SeedBackupError
-from ..seed_import import SeedIdentityError
 from .chooser import ENVIRONMENT_OPTIONS, EnvironmentOption
 from .failure_window import show_failure_window
 from .restore_flow import RestoreBusy, perfil_detenido
@@ -101,7 +101,7 @@ class Dependencias:
 
 
 def dependencias_reales() -> Dependencias:
-    from ..age_identity import MachineIdentity
+    from ..backup.age_identity import MachineIdentity
 
     def _bajar(datos: DatosS3) -> tuple[bytes, str]:
         return bajar_semilla_s3(datos)
@@ -439,7 +439,7 @@ def _abrir_con(
     profile: EnvironmentProfile,
     eleccion: _Clave,
 ) -> SemillaAbierta:
-    from ..age_identity import MachineIdentity
+    from ..backup.age_identity import MachineIdentity
 
     if eleccion.usar_identidad:
         path = MachineIdentity.for_profile(profile.paths).path

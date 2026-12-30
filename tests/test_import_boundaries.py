@@ -37,6 +37,8 @@ LOWER_MODULES = (
     "facturador/runtime/probe.py",
     "facturador/storage/probe.py",
     "facturador/certificates/probe.py",
+    "facturador/backup/probe.py",
+    "facturador/restore/probe.py",
     "facturador/app_version.py",
 )
 

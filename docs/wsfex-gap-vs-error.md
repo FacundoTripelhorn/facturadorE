@@ -2,7 +2,7 @@
 
 **Status:** Documented for rebuild/catch-up gap handling.  
 **Related:** `facturador/arca/wsfex.py` (`CmpNotFoundError`, `CMP_NOT_FOUND_CODES`),
-`facturador/reconstruct.py`.
+`facturador/restore/reconstruct.py`.
 
 ## Finding
 

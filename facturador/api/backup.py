@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from ..backup.seed_backup_sync import seed_backup_state_as_dict
 from ..schemas import SeedBackupStateOut
-from ..seed_backup_sync import seed_backup_state_as_dict
 from ..server.deps import ServiceDep
 
 router = APIRouter(prefix="/backup", tags=["backup"])

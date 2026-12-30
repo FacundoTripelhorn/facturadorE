@@ -9,35 +9,14 @@ from pathlib import Path
 import httpx
 import pytest
 
-from facturador.age_identity import (
+from facturador.arca.wsfex import WsfexClient
+from facturador.backup.age_identity import (
     MachineIdentity,
     generar_clave_recuperacion,
     is_secret_key,
 )
-from facturador.arca.wsfex import WsfexClient
-from facturador.certificates.certificate import CertificateError
-from facturador.certificates.fiscal_identity import (
-    get_sealed_fiscal_cuit,
-    seal_fiscal_cuit,
-)
-from facturador.certificates.store import store_certificate_pair
-from facturador.constants import ArcaEnvironment
-from facturador.restaurar import (
-    AjustesS3,
-    DatosS3,
-    RestaurarError,
-    abrir_semilla,
-    aplicar_semilla,
-    bajar_semilla_s3,
-    perfil_con_datos,
-    reconstruir_registro_restaurado,
-    restauracion_pendiente,
-)
-from facturador.runtime.config import Config
-from facturador.runtime.profile import EnvironmentProfile
-from facturador.runtime.setup import SetupState, load_setup_state
-from facturador.s3_seed import MemoryObjectStore
-from facturador.seed_backup import (
+from facturador.backup.s3_seed import MemoryObjectStore
+from facturador.backup.seed_backup import (
     SEED_FORMAT,
     SEED_FORMAT_VERSION,
     SEED_FORMAT_VERSION_SIN_CLIENTES,
@@ -49,7 +28,28 @@ from facturador.seed_backup import (
     seed_archive_path,
     write_recipients_file,
 )
-from facturador.seed_import import apply_seed, parse_envelope
+from facturador.certificates.certificate import CertificateError
+from facturador.certificates.fiscal_identity import (
+    get_sealed_fiscal_cuit,
+    seal_fiscal_cuit,
+)
+from facturador.certificates.store import store_certificate_pair
+from facturador.constants import ArcaEnvironment
+from facturador.restore.new_pc import (
+    AjustesS3,
+    DatosS3,
+    RestaurarError,
+    abrir_semilla,
+    aplicar_semilla,
+    bajar_semilla_s3,
+    perfil_con_datos,
+    reconstruir_registro_restaurado,
+    restauracion_pendiente,
+)
+from facturador.restore.seed_import import apply_seed, parse_envelope
+from facturador.runtime.config import Config
+from facturador.runtime.profile import EnvironmentProfile
+from facturador.runtime.setup import SetupState, load_setup_state
 from facturador.storage import repo
 from facturador.storage.db import connect
 from facturador.storage.emisor_settings import BACKUP_S3_BUCKET_KEY

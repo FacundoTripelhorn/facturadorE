@@ -17,19 +17,19 @@ from ...certificates.certificate import (
 )
 from ...certificates.fiscal_identity import FiscalIdentityError, get_sealed_fiscal_cuit
 from ...certificates.store import store_certificate_pair
-from ...reconstruct import ReconstructError
-from ...restaurar import (
+from ...restore.new_pc import (
     RestaurarError,
     reconstruir_registro_restaurado,
     restauracion_pendiente,
 )
+from ...restore.reconstruct import ReconstructError
+from ...restore.seed_import import SeedIdentityError
 from ...runtime.profile import EnvironmentProfile
 from ...runtime.setup import SetupState, reconcile_setup_state
 from ...schemas import (
     EmisorCreateIn,
     EmisorUpdateIn,
 )
-from ...seed_import import SeedIdentityError
 from ...server.deps import ServiceDep
 from ...server.pages import Pagina
 from ...service import (

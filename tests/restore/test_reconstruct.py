@@ -8,9 +8,16 @@ import httpx
 import pytest
 
 from facturador.arca.wsfex import CmpNotFoundError, WsfexClient
+from facturador.backup.seed_backup import (
+    assert_seed_has_no_secrets,
+    build_envelope,
+    build_manifest,
+    seed_checksum,
+)
 from facturador.certificates.fiscal_identity import seal_fiscal_cuit
 from facturador.constants import ArcaEnvironment
-from facturador.reconstruct import (
+from facturador.restore.from_seed import catch_up_register
+from facturador.restore.reconstruct import (
     ProfileSnapshot,
     PvTipoTarget,
     ReconstructError,
@@ -18,23 +25,16 @@ from facturador.reconstruct import (
     profile_snapshot_from_conn,
     reconstruct_register,
 )
-from facturador.restore import catch_up_register
-from facturador.runtime.config import Config
-from facturador.runtime.profile import EnvironmentProfile
-from facturador.runtime.setup import SetupState, reconcile_setup_state
-from facturador.seed_backup import (
-    assert_seed_has_no_secrets,
-    build_envelope,
-    build_manifest,
-    seed_checksum,
-)
-from facturador.seed_import import (
+from facturador.restore.seed_import import (
     SeedIdentityError,
     apply_seed,
     assert_profile_ready,
     parse_envelope,
     validate_seed_identity,
 )
+from facturador.runtime.config import Config
+from facturador.runtime.profile import EnvironmentProfile
+from facturador.runtime.setup import SetupState, reconcile_setup_state
 from facturador.storage.db import connect
 from facturador.storage.emisor_settings import (
     Emisor,
@@ -416,7 +416,7 @@ def test_identity_rejects_future_schema(profile_wsfex):
 
 
 def test_parse_envelope_missing_seed_key():
-    from facturador.seed_backup import SeedBackupError
+    from facturador.backup.seed_backup import SeedBackupError
 
     with pytest.raises(SeedBackupError, match="carece de claves obligatorias"):
         parse_envelope(

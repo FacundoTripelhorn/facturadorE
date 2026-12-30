@@ -7,7 +7,7 @@ Orden fijo de rechazo (fail-fast, sin override)::
 El CUIT se valida en tres vías cuando hay DB: **sello == certificado ==
 seed**. Ningún fetch a ARCA ni wipe del registro ocurre hasta que este
 módulo acepta el envelope. El seed restaura config (emisores, clientes, UI).
-El registro lo reconstruye ``facturador.reconstruct`` cuando el certificado ya está
+El registro lo reconstruye ``restore.reconstruct`` cuando el certificado ya está
 (o, en otra PC, cuando se lo carga después). ``apply_seed`` sobrescribe
 la config de emisor/UI del perfil con la del seed.
 """
@@ -20,15 +20,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TypedDict, cast
 
-from .certificates.certificate import CertificateError, load_certificate_metadata
-from .certificates.fiscal_identity import (
-    FiscalIdentityError,
-    get_sealed_fiscal_cuit,
-    resolve_profile_fiscal_cuit,
-)
-from .runtime.profile import EnvironmentProfile
-from .runtime.setup import SetupState, is_ready, reconcile_setup_state
-from .seed_backup import (
+from ..backup.seed_backup import (
     CLAVE_CLIENTES,
     CLAVE_ES_DEFAULT,
     FLAG_DEFAULT,
@@ -46,14 +38,22 @@ from .seed_backup import (
     decrypt_with_identity,
     seed_checksum,
 )
-from .storage import repo
-from .storage.emisor_settings import (
+from ..certificates.certificate import CertificateError, load_certificate_metadata
+from ..certificates.fiscal_identity import (
+    FiscalIdentityError,
+    get_sealed_fiscal_cuit,
+    resolve_profile_fiscal_cuit,
+)
+from ..runtime.profile import EnvironmentProfile
+from ..runtime.setup import SetupState, is_ready, reconcile_setup_state
+from ..storage import repo
+from ..storage.emisor_settings import (
     ACTIVE_EMISOR_KEY,
     BACKUP_PREFIX_DEFAULT,
     CONDICION_IVA_DEFAULT,
 )
-from .storage.migrations import latest_version
-from .storage.repo._common import now
+from ..storage.migrations import latest_version
+from ..storage.repo._common import now
 
 
 class SeedIdentityError(SeedBackupError):

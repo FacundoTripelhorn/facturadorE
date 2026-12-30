@@ -380,14 +380,17 @@ facturador/
   certificates/ # certificate.py (validación y metadata), store.py (guardado
                 #   atómico del par), fiscal_identity.py (CUIT sellado)
   service.py    # lógica de dominio: numeración, idempotencia, estados
-  backup.py     # CLI del seed cifrado; seed_backup.py arma/cifra
-  s3_seed.py    # adapter S3 del seed (seed.age + recipients.txt)
-  restore.py    # seed import + rebuild desde ARCA
-  reconstruct.py # loop FEXGetCMP full/catch-up
-  seed_import.py # identidad cert→env→CUIT→schema→integrity
-  age_identity.py    # identidad age de esta máquina y clave de recuperación en memoria
-  backup_machines.py # máquinas con acceso: alta/baja en recipients.txt
-  backup_access.py   # escribe la lista y genera la clave de recuperación
+  backup/       # archive.py (CLI del seed cifrado, python -m facturador.backup);
+                #   seed_backup.py arma/cifra; s3_seed.py adapter S3 del seed
+                #   (seed.age + recipients.txt); age_identity.py identidad age
+                #   de esta máquina y clave de recuperación en memoria;
+                #   machines.py máquinas con acceso (recipients.txt);
+                #   access.py escribe la lista y genera la clave de recuperación
+  restore/      # from_seed.py (seed import + rebuild desde ARCA,
+                #   python -m facturador.restore); reconstruct.py loop
+                #   FEXGetCMP full/catch-up; seed_import.py identidad
+                #   cert→env→CUIT→schema→integrity; new_pc.py restauración en
+                #   una PC nueva
 docker/         # entrypoint del contenedor (ver Dockerfile y docker-compose.yml)
 packaging/      # ícono, entrada de PyInstaller, smoke de CI compartido
   windows/      # build del exe (PyInstaller) e instalador

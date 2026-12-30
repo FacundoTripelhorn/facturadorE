@@ -8,10 +8,11 @@ import boto3
 import pytest
 from moto import mock_aws
 
-from facturador.aws_credentials import AWS_SHARED_CREDENTIALS_FILE, guardar_credenciales
-from facturador.certificates.fiscal_identity import seal_fiscal_cuit
-from facturador.constants import ArcaEnvironment
-from facturador.s3_seed import (
+from facturador.backup.aws_credentials import (
+    AWS_SHARED_CREDENTIALS_FILE,
+    guardar_credenciales,
+)
+from facturador.backup.s3_seed import (
     CONEXION_BODY,
     Boto3ObjectStore,
     CodigoConexion,
@@ -22,6 +23,8 @@ from facturador.s3_seed import (
     crear_cliente_s3,
     probar_conexion,
 )
+from facturador.certificates.fiscal_identity import seal_fiscal_cuit
+from facturador.constants import ArcaEnvironment
 from facturador.storage import repo
 from facturador.web.view_constants import Accion
 from tests.conftest import TEST_CUIT, with_csrf

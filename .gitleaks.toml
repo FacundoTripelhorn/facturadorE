@@ -35,4 +35,8 @@ regexes = [
 [[allowlists]]
 description = "seed_backup.py lista encabezados PEM para RECHAZAR material privado: son marcadores, no claves. Acotado a esta regla y este archivo."
 targetRules = ["private-key"]
-paths = ['''^facturador/seed_backup\.py$''']
+paths = [
+  '''^facturador/backup/seed_backup\.py$''',
+  # Su ruta antes de pasar a backup/: el chequeo recorre toda la historia.
+  '''^facturador/seed_backup\.py$''',
+]

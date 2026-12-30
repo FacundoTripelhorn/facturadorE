@@ -9,7 +9,7 @@ Uso de desarrollo (backend detenido; perfil ya ``ready``)::
       --seed backups/seed.age --identity ~/.age/key.txt
 
 En una PC nueva el launcher aplica la configuración sin certificado
-(``facturador.restaurar``) y el registro se reconstruye al cargar el
+(``facturador.restore.new_pc``) y el registro se reconstruye al cargar el
 certificado. ``--restore`` sigue siendo el camino de desarrollo sobre un
 perfil que ya está listo: ``apply_seed`` sobrescribe la config y después
 se reconstruye desde ARCA.
@@ -24,14 +24,18 @@ from pathlib import Path
 
 import httpx
 
-from .arca.wsaa import WsaaClient
-from .arca.wsfex import WsfexClient
-from .backup import BackupError, resolve_profile_paths
-from .certificates.certificate import CertificateError, load_certificate_metadata
-from .certificates.fiscal_identity import (
+from ..arca.wsaa import WsaaClient
+from ..arca.wsfex import WsfexClient
+from ..backup.archive import BackupError, resolve_profile_paths
+from ..backup.seed_backup import SeedBackupError, SeedDocument, seed_archive_path
+from ..certificates.certificate import CertificateError, load_certificate_metadata
+from ..certificates.fiscal_identity import (
     FiscalIdentityError,
     resolve_profile_fiscal_cuit,
 )
+from ..runtime.config import Config
+from ..runtime.profile import EnvironmentProfile, ProfileError, parse_environment
+from ..storage.db import connect
 from .reconstruct import (
     ProfileSnapshot,
     ReconstructError,
@@ -42,9 +46,6 @@ from .reconstruct import (
     targets_from_conn,
     targets_from_seed,
 )
-from .runtime.config import Config
-from .runtime.profile import EnvironmentProfile, ProfileError, parse_environment
-from .seed_backup import SeedBackupError, SeedDocument, seed_archive_path
 from .seed_import import (
     SeedIdentityError,
     apply_seed,
@@ -53,7 +54,6 @@ from .seed_import import (
     parse_envelope,
     validate_seed_identity,
 )
-from .storage.db import connect
 
 
 def extract(tar_bytes: bytes, root: Path) -> list[str]:
@@ -66,7 +66,7 @@ def extract(tar_bytes: bytes, root: Path) -> list[str]:
     import stat
     import tarfile
 
-    from .runtime.profile import ProfilePaths
+    from ..runtime.profile import ProfilePaths
 
     extraidos: list[str] = []
     with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:gz") as tar:
@@ -315,7 +315,3 @@ def run_restore(
         identity_path=identity_path,
         wsfex=wsfex,
     )
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
