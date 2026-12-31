@@ -98,7 +98,6 @@ max-statements = 50
 "facturador/web/routes/setup.py" = ["C901", "PLR0912"]
 "scripts/authorize_homo.py" = ["PLR0915"]
 "tests/runtime/test_profile_isolation.py" = ["PLR0915"]
-"tests/test_import_cycles.py" = ["C901"]
 "tests/test_launcher.py" = ["C901"]
 
 [tool.mypy]
