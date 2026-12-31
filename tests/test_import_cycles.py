@@ -68,6 +68,17 @@ def _graph(paths: Iterable[Path]) -> dict[str, set[str]]:
     }
 
 
+def _pop_component(stack: list[str], on_stack: set[str], root: str) -> list[str]:
+    """Pop the strongly connected component whose root is ``root``."""
+    component: list[str] = []
+    while True:
+        member = stack.pop()
+        on_stack.discard(member)
+        component.append(member)
+        if member == root:
+            return component
+
+
 def _cycles(graph: Mapping[str, set[str]]) -> list[list[str]]:
     """Strongly connected components with more than one module (Tarjan)."""
     index: dict[str, int] = {}
@@ -88,13 +99,7 @@ def _cycles(graph: Mapping[str, set[str]]) -> list[list[str]]:
                 low[node] = min(low[node], index[target])
         if low[node] != index[node]:
             return
-        component: list[str] = []
-        while True:
-            member = stack.pop()
-            on_stack.discard(member)
-            component.append(member)
-            if member == node:
-                break
+        component = _pop_component(stack, on_stack, node)
         if len(component) > 1:
             found.append(sorted(component))
 
