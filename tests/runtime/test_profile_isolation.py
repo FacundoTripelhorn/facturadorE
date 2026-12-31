@@ -187,19 +187,8 @@ def test_datos_creados_en_un_ambiente_ausentes_en_el_otro(isolated_pair):
     assert not any(e["razon_social"] == "EMISOR PROD S.A." for e in emisores_homo)
 
 
-def test_artefactos_de_runtime_solo_bajo_el_perfil_seleccionado(isolated_pair):
-    """Acceptance: each runtime artifact is written under the selected profile only."""
-    _, homo, prod = isolated_pair
-    _crear_cliente(homo, "CLIENTE HOMO PDF S.A.")
-    _crear_cliente(prod, "CLIENTE PROD PDF S.A.")
-    factura_homo = _autorizar_factura(homo)
-    factura_prod = _autorizar_factura(prod)
-
-    pdf_homo = homo.client.get(f"/invoices/{factura_homo['id']}/pdf")
-    pdf_prod = prod.client.get(f"/invoices/{factura_prod['id']}/pdf")
-    assert pdf_homo.status_code == 200, pdf_homo.text
-    assert pdf_prod.status_code == 200, pdf_prod.text
-
+def _escribir_marcadores(homo, prod):
+    """Write one marker per runtime artifact in each profile."""
     TicketCache(homo.profile.paths.wsaa_ta_cache).save(
         _marker_ticket(ArcaEnvironment.HOMO, "ta-homo-only")
     )
@@ -227,7 +216,10 @@ def test_artefactos_de_runtime_solo_bajo_el_perfil_seleccionado(isolated_pair):
     staging_prod = prod.profile.paths.backups_dir / "staging-prod.tar.gz.age"
     staging_homo.write_bytes(b"backup-staging-homo")
     staging_prod.write_bytes(b"backup-staging-prod")
+    return staging_homo, staging_prod
 
+
+def _assert_rutas_bajo_su_perfil(homo, prod):
     for world in (homo, prod):
         root = world.profile.paths.root.resolve()
         paths = world.profile.paths
@@ -247,6 +239,8 @@ def test_artefactos_de_runtime_solo_bajo_el_perfil_seleccionado(isolated_pair):
     assert homo.profile.paths.db.resolve() != prod.profile.paths.db.resolve()
     assert homo.profile.paths.cert.resolve() != prod.profile.paths.cert.resolve()
 
+
+def _assert_pdfs_separados(homo, prod):
     pdfs_homo = {p.name for p in homo.profile.paths.pdf_dir.glob("*.pdf")}
     pdfs_prod = {p.name for p in prod.profile.paths.pdf_dir.glob("*.pdf")}
     assert pdfs_homo
@@ -260,6 +254,8 @@ def test_artefactos_de_runtime_solo_bajo_el_perfil_seleccionado(isolated_pair):
     for name in pdfs_prod:
         assert not (homo.profile.paths.pdf_dir / name).exists()
 
+
+def _assert_tickets_separados(homo, prod):
     ta_homo = TicketCache(homo.profile.paths.wsaa_ta_cache).load("homo")
     ta_prod = TicketCache(prod.profile.paths.wsaa_ta_cache).load("prod")
     assert ta_homo is not None and ta_homo.token == "ta-homo-only"
@@ -269,6 +265,26 @@ def test_artefactos_de_runtime_solo_bajo_el_perfil_seleccionado(isolated_pair):
     assert not (prod.profile.paths.root / "data" / "ta-wsfex.json").samefile(
         homo.profile.paths.wsaa_ta_cache
     )
+
+
+def test_artefactos_de_runtime_solo_bajo_el_perfil_seleccionado(isolated_pair):
+    """Acceptance: each runtime artifact is written under the selected profile only."""
+    _, homo, prod = isolated_pair
+    _crear_cliente(homo, "CLIENTE HOMO PDF S.A.")
+    _crear_cliente(prod, "CLIENTE PROD PDF S.A.")
+    factura_homo = _autorizar_factura(homo)
+    factura_prod = _autorizar_factura(prod)
+
+    pdf_homo = homo.client.get(f"/invoices/{factura_homo['id']}/pdf")
+    pdf_prod = prod.client.get(f"/invoices/{factura_prod['id']}/pdf")
+    assert pdf_homo.status_code == 200, pdf_homo.text
+    assert pdf_prod.status_code == 200, pdf_prod.text
+
+    staging_homo, staging_prod = _escribir_marcadores(homo, prod)
+
+    _assert_rutas_bajo_su_perfil(homo, prod)
+    _assert_pdfs_separados(homo, prod)
+    _assert_tickets_separados(homo, prod)
 
     monedas_homo = {m["code"] for m in homo.client.get("/params/moneda").json()}
     monedas_prod = {m["code"] for m in prod.client.get("/params/moneda").json()}

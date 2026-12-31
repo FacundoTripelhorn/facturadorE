@@ -7,9 +7,11 @@ de primer uso de Producción y la ventana nativa pywebview.
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import socket
+import subprocess
 import sys
 import time
 import urllib.request
@@ -40,6 +42,124 @@ from facturador.runtime.profile import (
     ProfilePaths,
     resolve_app_data_root,
 )
+
+
+class _ProcStillRunning:
+    returncode = 0  # a backend process whose wait always times out
+
+    def wait(self, timeout=None):
+        raise subprocess.TimeoutExpired(cmd="fake", timeout=timeout or 1)
+
+
+class _ClosingWindowSupervisor:
+    """Supervisor whose native window the user closes right away."""
+
+    def __init__(self, events, *, environment, **_kwargs):
+        self.events = events
+        self.environment = environment
+        self.process = _ProcStillRunning()
+        self.is_running = True
+        self.open_browser = False
+        self.browser_opener = None
+        self._plan = None
+        self.last_ui_reason = None
+
+    @property
+    def plan(self):
+        if self._plan is None:
+            self._plan = plan_backend_launch(self.environment, port=8399)
+        return self._plan
+
+    @property
+    def base_url(self):
+        return self.plan.base_url
+
+    def start(self):
+        from facturador.launcher.supervisor import LaunchResult
+
+        self.events.append("start")
+        return LaunchResult(plan=self.plan, reused=False)
+
+    def open_ui(self, base_url=None):
+        from facturador.launcher import UiEndReason, UiOpenResult
+
+        del base_url
+        self.events.append("open_ui")
+        self.last_ui_reason = UiEndReason.CLOSED
+        return UiOpenResult(reason=UiEndReason.CLOSED)
+
+    def stop(self):
+        self.events.append("stop")
+        self.is_running = False
+
+    def poll_change_environment_request(self):
+        return None
+
+    def clear_change_environment_request(self):
+        return None
+
+
+class _SwitchingSupervisor:
+    """Supervisor that asks once to leave homo; prod fails to start."""
+
+    def __init__(self, events, session_n, *, environment, **_kwargs):
+        self.events = events
+        self.environment = environment
+        self.process = _ProcStillRunning()
+        self.is_running = True
+        self.open_browser = False
+        self.browser_opener = lambda _url: None
+        self._plan = plan_backend_launch(environment, port=8399)
+        self._polled = False
+        if environment is ArcaEnvironment.HOMO:
+            session_n["homo"] += 1
+            self._session = session_n["homo"]
+        else:
+            self._session = 0
+
+    @property
+    def plan(self):
+        return self._plan
+
+    @property
+    def base_url(self):
+        return self._plan.base_url
+
+    def start(self):
+        from facturador.launcher.supervisor import LaunchResult
+
+        self.events.append(("start", self.environment.value))
+        if self.environment is ArcaEnvironment.PROD:
+            self.is_running = False
+            raise LauncherError(
+                "No se pudo iniciar el backend de Producción: sin certificados."
+            )
+        # Segunda sesión homo: sesión "reused" → main sale 0 sin wait loop.
+        if self._session >= 2:
+            return LaunchResult(plan=self._plan, reused=True)
+        return LaunchResult(plan=self._plan, reused=False)
+
+    def poll_change_environment_request(self):
+        from facturador.runtime.switch import ChangeEnvironmentRequest
+
+        if (
+            self.environment is ArcaEnvironment.HOMO
+            and self._session == 1
+            and not self._polled
+        ):
+            self._polled = True
+            return ChangeEnvironmentRequest(
+                from_environment=ArcaEnvironment.HOMO,
+                requested_at=1.0,
+            )
+        return None
+
+    def clear_change_environment_request(self):
+        self.events.append(("clear", self.environment.value))
+
+    def stop(self):
+        self.events.append(("stop", self.environment.value))
+        self.is_running = False
 
 
 def _free_port() -> int:
@@ -1052,67 +1172,14 @@ def test_main_no_browser_no_abre_ui():
 
 def test_main_cierre_ventana_nativa_apaga_backend():
     """Cerrar la ventana nativa detiene el backend supervisado."""
-    import subprocess
-
-    from facturador.launcher import UiEndReason, UiOpenResult
     from facturador.launcher.__main__ import main
 
     events: list[str] = []
 
-    class _Proc:
-        returncode = 0
-
-        def wait(self, timeout=None):
-            raise subprocess.TimeoutExpired(cmd="fake", timeout=timeout or 1)
-
-    class _FakeSupervisor:
-        def __init__(self, *, environment, **_kwargs):
-            self.environment = environment
-            self.process = _Proc()
-            self.is_running = True
-            self.open_browser = False
-            self.browser_opener = None
-            self._plan = None
-            self.last_ui_reason = None
-
-        @property
-        def plan(self):
-            from facturador.launcher.command import plan_backend_launch
-
-            if self._plan is None:
-                self._plan = plan_backend_launch(self.environment, port=8399)
-            return self._plan
-
-        @property
-        def base_url(self):
-            return self.plan.base_url
-
-        def start(self):
-            from facturador.launcher.supervisor import LaunchResult
-
-            events.append("start")
-            return LaunchResult(plan=self.plan, reused=False)
-
-        def open_ui(self, base_url=None):
-            del base_url
-            events.append("open_ui")
-            self.last_ui_reason = UiEndReason.CLOSED
-            return UiOpenResult(reason=UiEndReason.CLOSED)
-
-        def stop(self):
-            events.append("stop")
-            self.is_running = False
-
-        def poll_change_environment_request(self):
-            return None
-
-        def clear_change_environment_request(self):
-            return None
-
     code = main(
         ["--env", "homo"],
         choose=lambda: (_ for _ in ()).throw(AssertionError("no chooser")),
-        supervisor_factory=_FakeSupervisor,
+        supervisor_factory=functools.partial(_ClosingWindowSupervisor, events),
         report_failure=lambda _msg: None,
     )
     assert code == 0
@@ -1899,84 +1966,17 @@ def test_handle_change_mismo_ambiente_no_reinicia(tmp_path):
 def test_main_switch_stop_antes_de_arrancar_destino_y_fallo_vuelve_chooser():
     """Cambio de ambiente: stop del actual → start del nuevo; fallo vuelve
     al chooser."""
-    import subprocess
-
     from facturador.launcher.__main__ import main
-    from facturador.launcher.command import plan_backend_launch
-    from facturador.launcher.supervisor import LaunchResult
 
     events: list[tuple[str, str]] = []
     # 1ª = arranque homo; 2ª = chooser del cambio → prod; 3ª = tras fallo → homo.
     picks = iter([ArcaEnvironment.HOMO, ArcaEnvironment.PROD, ArcaEnvironment.HOMO])
     session_n = {"homo": 0}
 
-    class _Proc:
-        returncode = 0
-
-        def wait(self, timeout=None):
-            raise subprocess.TimeoutExpired(cmd="fake", timeout=timeout or 1)
-
-    class _FakeSupervisor:
-        def __init__(self, *, environment, **_kwargs):
-            self.environment = environment
-            self.process = _Proc()
-            self.is_running = True
-            self.open_browser = False
-            self.browser_opener = lambda _url: None
-            self._plan = plan_backend_launch(environment, port=8399)
-            self._polled = False
-            if environment is ArcaEnvironment.HOMO:
-                session_n["homo"] += 1
-                self._session = session_n["homo"]
-            else:
-                self._session = 0
-
-        @property
-        def plan(self):
-            return self._plan
-
-        @property
-        def base_url(self):
-            return self._plan.base_url
-
-        def start(self):
-            events.append(("start", self.environment.value))
-            if self.environment is ArcaEnvironment.PROD:
-                self.is_running = False
-                raise LauncherError(
-                    "No se pudo iniciar el backend de Producción: sin certificados."
-                )
-            # Segunda sesión homo: sesión "reused" → main sale 0 sin wait loop.
-            if self._session >= 2:
-                return LaunchResult(plan=self._plan, reused=True)
-            return LaunchResult(plan=self._plan, reused=False)
-
-        def poll_change_environment_request(self):
-            from facturador.runtime.switch import ChangeEnvironmentRequest
-
-            if (
-                self.environment is ArcaEnvironment.HOMO
-                and self._session == 1
-                and not self._polled
-            ):
-                self._polled = True
-                return ChangeEnvironmentRequest(
-                    from_environment=ArcaEnvironment.HOMO,
-                    requested_at=1.0,
-                )
-            return None
-
-        def clear_change_environment_request(self):
-            events.append(("clear", self.environment.value))
-
-        def stop(self):
-            events.append(("stop", self.environment.value))
-            self.is_running = False
-
     code = main(
         [],
         choose=lambda: next(picks),
-        supervisor_factory=_FakeSupervisor,
+        supervisor_factory=functools.partial(_SwitchingSupervisor, events, session_n),
         report_failure=lambda _msg: None,
     )
     assert code == 0
