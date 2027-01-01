@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from ..schemas import ClientIn, ClientOut
+from ..invoicing.schemas import ClientIn, ClientOut
 from ..server.deps import ServiceDep
 from ..storage import repo
 

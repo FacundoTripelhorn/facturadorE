@@ -25,17 +25,17 @@ from facturador.backup.seed_backup_sync import (
 )
 from facturador.certificates.fiscal_identity import seal_fiscal_cuit
 from facturador.constants import ArcaEnvironment
-from facturador.runtime.config import Config
-from facturador.runtime.profile import EnvironmentProfile
-from facturador.schemas import (
+from facturador.invoicing.schemas import (
     BackupSettingsIn,
     ClientIn,
     EmisorCreateIn,
     EmisorUpdateIn,
     InvoiceCreate,
 )
+from facturador.invoicing.service import BACKUP_REASON_CLIENT, InvoiceService
+from facturador.runtime.config import Config
+from facturador.runtime.profile import EnvironmentProfile
 from facturador.server.localhost_policy import loopback_base_url
-from facturador.service import BACKUP_REASON_CLIENT, InvoiceService
 from facturador.storage import db, repo
 from facturador.storage.emisor_settings import (
     Emisor,

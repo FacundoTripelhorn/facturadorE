@@ -1,5 +1,5 @@
 """No import cycles between the modules of ``runtime/``, ``storage/``,
-``certificates/``, ``backup/`` and ``restore/``.
+``certificates/``, ``backup/``, ``restore/`` and ``invoicing/``.
 
 Every import counts, including the ones inside a function: a deferred import
 hides a cycle from Python at load time, but the two modules still depend on
@@ -17,7 +17,14 @@ PACKAGE_NAME = PACKAGE_DIR.name
 INIT_MODULE = "__init__"
 
 # Packages whose modules must form an acyclic graph among themselves.
-ACYCLIC_PACKAGES = ("runtime", "storage", "certificates", "backup", "restore")
+ACYCLIC_PACKAGES = (
+    "runtime",
+    "storage",
+    "certificates",
+    "backup",
+    "restore",
+    "invoicing",
+)
 
 
 def _module_name(path: Path) -> str:

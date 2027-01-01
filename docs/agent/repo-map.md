@@ -32,9 +32,9 @@ flowchart TB
   subgraph app["Application package (facturador/)"]
     APP["facturador/app.py<br/>FastAPI wiring"]
     SERVER["facturador/server/<br/>deps, CSRF, localhost, setup guard, page routes"]
-    SVC["facturador/service.py<br/>InvoiceService, state machine"]
-    MAP["facturador/mappers.py"]
-    SCH["facturador/schemas.py"]
+    SVC["facturador/invoicing/service.py<br/>InvoiceService, state machine"]
+    MAP["facturador/invoicing/mappers.py"]
+    SCH["facturador/invoicing/schemas.py"]
     REPO["facturador/storage/repo/<br/>SQLite queries"]
     CERTS["facturador/certificates/<br/>validate, store, sealed CUIT"]
     ARCA["facturador/arca/<br/>WSAA + WSFEX SOAP"]
@@ -145,9 +145,9 @@ flowchart TB
 | REST: ARCA param tables & cotización | `facturador/api/params.py` |
 | REST: health + ARCA connectivity | `facturador/api/health.py` |
 | REST: setup status (`GET /setup`) | `facturador/api/setup.py` |
-| Request/response Pydantic models | `facturador/schemas.py` |
-| Domain logic, state machine, authorize lock | `facturador/service.py` |
-| Row ↔ WSFEX `Invoice` mapping | `facturador/mappers.py` |
+| Request/response Pydantic models | `facturador/invoicing/schemas.py` |
+| Domain logic, state machine, authorize lock | `facturador/invoicing/service.py` |
+| Row ↔ WSFEX `Invoice` mapping | `facturador/invoicing/mappers.py` |
 | Contract tests | `tests/test_api.py`, `tests/test_authorize.py` |
 | Host/Origin policy | `tests/server/test_localhost_policy.py` |
 | CSRF forms | `tests/server/test_csrf.py`, `tests/test_web.py` |
@@ -173,7 +173,7 @@ OpenAPI is served by FastAPI at `/docs` when the app is running.
 | WSFEX unit tests | `tests/test_wsfex.py` |
 | Manual homologación checks (local only) | `scripts/get_ta.py`, `scripts/check_wsfex.py`, `scripts/authorize_homo.py` |
 
-`InvoiceService.authorize()` serializes concurrent calls (`_AUTHORIZE_LOCK` in `service.py`) because ARCA numbering is strictly sequential.
+`InvoiceService.authorize()` serializes concurrent calls (`_AUTHORIZE_LOCK` in `invoicing/service.py`) because ARCA numbering is strictly sequential.
 
 ### UI / HTMX
 
@@ -190,8 +190,8 @@ OpenAPI is served by FastAPI at `/docs` when the app is running.
 | Clients page | `clients.html` |
 | Settings page: four tabs chosen by `?tab=` (`TabConfiguracion`: emisores, backup, maquinas, s3; unknown or missing falls back to emisores; each action redirects back to its tab with `url_configuracion`) | `configuracion.html` (shell and tab bar), `_configuracion_emisores.html`, `_configuracion_backup.html`, `_configuracion_maquinas.html`, `_configuracion_s3.html`, `tests/test_web_configuracion_tabs.py` |
 | Invoice list (`?page=`, `?limit=` 10/25/50 with 10 default, keeps the `estado` tab) | `facturador/web/routes/comprobantes.py`, `comprobantes.html`, `_listado.html`, `tests/test_web_comprobantes.py` |
-| Orden de pago del banco (menú Orden de pago → elegir cliente → tildar sus autorizadas → une Facturas E + invoices de la recaudadora con pypdf; nada subido se guarda) | `facturador/orden_pago.py` (nombres, normalización, unión), `InvoiceService.*orden_pago*` en `facturador/service.py`, `facturador/web/routes/orden_pago.py` (pantalla `/orden-de-pago/nueva` y resultado), `facturador/server/upload_limit.py` (tope 413 + sin spool a disco), `orden_pago_nueva.html` (cliente + facturas), `orden_pago.html` (resultado), `_descarga_pdf.html` (también para `<form>`), `tests/test_orden_pago.py`, `tests/test_web_orden_pago.py` |
-| Billing summary (Comprobantes → Resumen: authorized totals per month, client and currency, server-side SVG chart) | `facturador/resumen.py`, `facturador/web/grafico.py`, `resumen.html`, `_vistas_comprobantes.html`, `tests/test_resumen.py` |
+| Orden de pago del banco (menú Orden de pago → elegir cliente → tildar sus autorizadas → une Facturas E + invoices de la recaudadora con pypdf; nada subido se guarda) | `facturador/invoicing/payment_order.py` (nombres, normalización, unión), `InvoiceService.*orden_pago*` en `facturador/invoicing/service.py`, `facturador/web/routes/orden_pago.py` (pantalla `/orden-de-pago/nueva` y resultado), `facturador/server/upload_limit.py` (tope 413 + sin spool a disco), `orden_pago_nueva.html` (cliente + facturas), `orden_pago.html` (resultado), `_descarga_pdf.html` (también para `<form>`), `tests/invoicing/test_payment_order.py`, `tests/test_web_orden_pago.py` |
+| Billing summary (Comprobantes → Resumen: authorized totals per month, client and currency, server-side SVG chart) | `facturador/invoicing/resumen.py`, `facturador/web/grafico.py`, `resumen.html`, `_vistas_comprobantes.html`, `tests/invoicing/test_resumen.py` |
 | Base layout | `base.html`, `home.html` |
 | Frontend tests | `tests/test_web.py` |
 | Style guard (no `<style>`, no colors outside tokens) | `tests/test_estilos.py` |
@@ -232,7 +232,7 @@ split between `emisores` and global backup `settings` is easy to miss.
 | Schema migrations + FK pragma | `facturador/storage/migrations/`, `facturador/storage/db.py` |
 | Migration / integrity tests | `tests/storage/test_migrations.py` |
 | Config UI | `facturador/web/routes/configuracion.py` (page), `emisores.py`, `backups.py` (actions), `configuracion.html` and its `_configuracion_*.html` tab partials |
-| Runtime emisor resolution | `facturador/service.py` / `load_settings(conn)` |
+| Runtime emisor resolution | `facturador/invoicing/service.py` / `load_settings(conn)` |
 | Tests | `tests/storage/test_emisor_settings.py` |
 
 **Current behavior (not a bug):**
@@ -277,7 +277,7 @@ which one operates; PV selection when more than one is enabled. See
 | S3 seed adapter (`seed.age` + `recipients.txt`) | `facturador/backup/s3_seed.py`, `tests/backup/test_s3_seed.py` |
 | Profile diagnostics page | `facturador/runtime/diagnostics.py`, `facturador/app_version.py` (installed tag, also the footer), `facturador/update_check.py` (published version, only when Diagnóstico asks), `facturador/web/templates/diagnostico.html`, `tests/runtime/test_diagnostics.py`, `tests/test_update_check.py` |
 | Seed backup trigger / retry state | `facturador/backup/seed_backup_sync.py`, `facturador/api/backup.py`, `tests/backup/test_seed_backup_sync.py` |
-| Configuración → Backups: this machine's age identity (`<app-data>/age/key.txt`, private part never read), recovery key (generated in memory, private half shown once and never stored; public half in `recipients.txt` as `# Recuperación`), machines with access (`recipients.txt` add/remove keeping comments), "Hacer backup ahora" | `facturador/backup/age_identity.py`, `facturador/backup/age_process.py` (no console window on Windows), `facturador/backup/machines.py`, `facturador/backup/access.py`, `facturador/service.py`, `facturador/web/routes/backups.py`, `facturador/web/routes/configuracion.py`, `configuracion.html` and `_configuracion_backup.html` / `_configuracion_maquinas.html` / `_configuracion_s3.html`, `tests/backup/test_machines.py`, `tests/backup/test_age_process.py`, `tests/test_web_configuracion_tabs.py` |
+| Configuración → Backups: this machine's age identity (`<app-data>/age/key.txt`, private part never read), recovery key (generated in memory, private half shown once and never stored; public half in `recipients.txt` as `# Recuperación`), machines with access (`recipients.txt` add/remove keeping comments), "Hacer backup ahora" | `facturador/backup/age_identity.py`, `facturador/backup/age_process.py` (no console window on Windows), `facturador/backup/machines.py`, `facturador/backup/access.py`, `facturador/invoicing/service.py`, `facturador/web/routes/backups.py`, `facturador/web/routes/configuracion.py`, `configuracion.html` and `_configuracion_backup.html` / `_configuracion_maquinas.html` / `_configuracion_s3.html`, `tests/backup/test_machines.py`, `tests/backup/test_age_process.py`, `tests/test_web_configuracion_tabs.py` |
 | Rebuild from ARCA / catch-up | `facturador/restore/reconstruct.py`, `facturador/restore/seed_import.py`, `facturador/restore/from_seed.py`, `facturador/restore/new_pc.py` (config sin certificado; el registro, al cargar el certificado), `facturador/launcher/restore_flow.py`, `facturador/launcher/restore_wizard.py`, `facturador/api/registry.py` |
 | Gap vs error (WSFEX 1521) | [`docs/wsfex-gap-vs-error.md`](../wsfex-gap-vs-error.md) |
 | Restore CLI (seed + rebuild) | `facturador/restore/__main__.py` → `facturador/restore/from_seed.py` (`python -m facturador.restore`) |
@@ -323,10 +323,10 @@ in-process hot-switch).
 | Profiles / isolation | `tests/runtime/test_profile.py`, `tests/runtime/test_profile_isolation.py` |
 | Schema migrations / FK integrity | `tests/storage/test_migrations.py` |
 | Launcher | `tests/test_launcher.py` |
-| Mappers, constants, backup | `tests/test_mappers.py`, `tests/test_constants.py`, `tests/backup/test_archive.py` |
+| Mappers, constants, backup | `tests/invoicing/test_mappers.py`, `tests/test_constants.py`, `tests/backup/test_archive.py` |
 | Module name guard (no repeated file names in `facturador/` except the same feature across `api/`, `storage/repo/`, `web/routes/`; known repeats listed) | `tests/test_module_names.py` |
 | Import direction guard (ruff `TID251`: nothing below the HTTP and launcher layers imports `app`, `api`, `web`, `server` or `launcher`) | `pyproject.toml` (`banned-api`, `per-file-ignores`), `tests/test_import_boundaries.py` |
-| Import cycle guard (no cycles among the modules of `runtime/`, `storage/`, `certificates/`, `backup/` and `restore/`, deferred imports included) | `tests/test_import_cycles.py` |
+| Import cycle guard (no cycles among the modules of `runtime/`, `storage/`, `certificates/`, `backup/`, `restore/` and `invoicing/`, deferred imports included) | `tests/test_import_cycles.py` |
 | Function limits guard (ruff `C901`, `PLR0912`, `PLR0915` at the values of `thresholds.md`; the files already over them listed in `per-file-ignores`, a list that only shrinks) | `pyproject.toml` (`mccabe`, `pylint`, `per-file-ignores`), `tests/test_complexity_rules.py` |
 
 Run from repo root: `uv run pytest`. CI mirrors lint/types/tests in `.github/workflows/ci.yml`.

@@ -72,13 +72,13 @@ from ..certificates.fiscal_identity import (
     seal_fiscal_cuit,
 )
 from ..constants import ArcaEnvironment
+from ..invoicing.schemas import BackupSettingsIn, CredencialesAwsIn
 from ..runtime.profile import EnvironmentProfile
 from ..runtime.setup import (
     certificate_pair_is_usable,
     evaluate_setup_state,
     save_setup_state,
 )
-from ..schemas import BackupSettingsIn, CredencialesAwsIn
 from ..storage.db import connect
 from ..storage.emisor_settings import (
     BACKUP_PREFIX_DEFAULT,
@@ -347,7 +347,7 @@ def reconstruir_registro_restaurado(
     ``InvoiceService`` ya supera el tope de líneas, así que el lock vive
     acá y no se le agrega un método.
     """
-    from ..service import _AUTHORIZE_LOCK
+    from ..invoicing.service import _AUTHORIZE_LOCK
 
     with _AUTHORIZE_LOCK:
         conn = connect(profile.paths.db)

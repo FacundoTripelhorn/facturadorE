@@ -14,15 +14,15 @@ from ...constants import (
     TIPO_DOC_CUIT,
     InvoiceStatus,
 )
-from ...server.deps import ServiceDep
-from ...server.pages import Pagina
-from ...service import (
+from ...invoicing.service import (
     ArcaUnavailableError,
     ConflictError,
     DomainError,
     NotFoundError,
     ServiceError,
 )
+from ...server.deps import ServiceDep
+from ...server.pages import Pagina
 from ...storage import repo
 from ..numeros import parse_importe
 from ._comun import (

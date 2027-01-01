@@ -6,7 +6,7 @@ import httpx
 from fastapi import APIRouter, HTTPException, Query
 
 from ..arca.wsfex import PARAM_METHODS, WsfexError
-from ..schemas import ParamOut, RateOut
+from ..invoicing.schemas import ParamOut, RateOut
 from ..server.deps import ServiceDep
 
 router = APIRouter(prefix="/params", tags=["params"])

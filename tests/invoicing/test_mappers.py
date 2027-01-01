@@ -5,7 +5,7 @@ persistidos en la DB tienen que seguir cargando."""
 from decimal import Decimal
 
 from facturador.arca.wsfex import Invoice, InvoiceItem
-from facturador.mappers import raw_to_wsfex_invoice, wsfex_invoice_to_raw
+from facturador.invoicing.mappers import raw_to_wsfex_invoice, wsfex_invoice_to_raw
 
 
 def _factura(**overrides) -> Invoice:

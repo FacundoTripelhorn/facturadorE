@@ -8,8 +8,8 @@ from dataclasses import dataclass
 
 import pytest
 
-from facturador.orden_pago import RutaOrdenPago
-from tests.test_orden_pago import (
+from facturador.invoicing.payment_order import RutaOrdenPago
+from tests.invoicing.test_payment_order import (
     OTRO_CLIENTE,
     _autorizada,
     _client_id,

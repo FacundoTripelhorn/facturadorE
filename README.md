@@ -379,7 +379,10 @@ facturador/
                 #   emisor_settings.py (configuración de dominio en la DB)
   certificates/ # certificate.py (validación y metadata), store.py (guardado
                 #   atómico del par), fiscal_identity.py (CUIT sellado)
-  service.py    # lógica de dominio: numeración, idempotencia, estados
+  invoicing/    # comprobantes: service.py (lógica de dominio: numeración,
+                #   idempotencia, estados), schemas.py (entrada y salida),
+                #   mappers.py (fila ↔ WSFEX), resumen.py (totales del año),
+                #   payment_order.py (orden de pago del banco)
   backup/       # archive.py (CLI del seed cifrado, python -m facturador.backup);
                 #   seed_backup.py arma/cifra; s3_seed.py adapter S3 del seed
                 #   (seed.age + recipients.txt); age_identity.py identidad age

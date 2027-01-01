@@ -12,13 +12,13 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from ...constants import (
     InvoiceStatus,
 )
-from ...server.deps import ServiceDep
-from ...server.pages import Pagina
-from ...service import (
+from ...invoicing.service import (
     NotFoundError,
     ServiceError,
     StaleRegistryError,
 )
+from ...server.deps import ServiceDep
+from ...server.pages import Pagina
 from ...storage import repo
 from ..view_constants import REVISAR, Accion, AvisoInicio, AvisoRegistro
 from ._comun import (
