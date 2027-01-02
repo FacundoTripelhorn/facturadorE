@@ -7,7 +7,7 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
-from ..service import InvoiceService
+from ..invoicing.service import InvoiceService
 
 
 def _get_service(request: Request) -> InvoiceService:

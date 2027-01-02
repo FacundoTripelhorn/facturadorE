@@ -37,7 +37,7 @@ flowchart TB
     direction TB
     API["api/<br/>JSON routes"]
     WEB["web/<br/>Jinja + HTMX + badge"]
-    SVC["service.py<br/>InvoiceService"]
+    SVC["invoicing/service.py<br/>InvoiceService"]
     REPO["storage/repo/<br/>SQLite queries"]
     PDF["pdf/<br/>fpdf2 + QR"]
     ARCA["arca/<br/>WsaaClient + WsfexClient + WscdcClient"]
@@ -110,10 +110,11 @@ flowchart LR
     SRV["server/*<br/>deps, CSRF, localhost, setup guard, page routes"]
   end
 
-  subgraph domain["Domain"]
+  subgraph domain["Domain (invoicing/)"]
     SVC["service.py<br/>validation, state machine,<br/>numeración, idempotencia"]
     MAP["mappers.py"]
     SCH["schemas.py"]
+    PAY["payment_order.py · resumen.py"]
   end
 
   subgraph persistence["Persistence (storage/)"]
@@ -154,6 +155,7 @@ flowchart LR
   WEB --> SVC
   SVC --> MAP
   SVC --> SCH
+  SVC --> PAY
   SVC --> REPO
   SVC --> WSFEX
   SVC --> SET
@@ -177,7 +179,7 @@ flowchart LR
 | `app.py` | Assemble FastAPI: middlewares, error mapping, routers | Domain logic |
 | `api/` / `web/` | HTTP, routing, thin handlers | Domain validation, SOAP, SQL; import each other |
 | `server/` | HTTP plumbing shared by `api/` and `web/` | Import `api/` or `web/` |
-| `service.py` | Business rules, authorize flow | Raw XML, template rendering |
+| `invoicing/` | Business rules, authorize flow, request models, payment order, billing summary | Raw XML, template rendering; import cycles among its modules |
 | `storage/` | SQLite: connection, schema, migrations, `repo/` CRUD, emisor settings | ARCA calls, HTTP |
 | `certificates/` | Validate and store the ARCA pair, seal the profile's CUIT | Log or return key material; import cycles among its modules |
 | `arca/` | WSAA/WSFEX SOAP | Invoice state machine |
@@ -199,7 +201,7 @@ flowchart TB
   subgraph allowed["Allowed (top → bottom)"]
     direction TB
     PRES["api/ · web/"]
-    DOM["service.py"]
+    DOM["invoicing/"]
     PER["storage/repo/ · pdf/"]
     INT["arca/"]
     EXT["ARCA SOAP"]
@@ -212,7 +214,7 @@ flowchart TB
   subgraph forbidden["Forbidden (never add)"]
     direction LR
     F1["arca/ → storage/repo/"]
-    F2["arca/ → service.py"]
+    F2["arca/ → invoicing/"]
     F3["storage/repo/ → arca/"]
     F4["anything below → app · api/ · web/ · server/ · launcher/<br/>(ruff TID251)"]
     F5["pdf/ → arca/"]

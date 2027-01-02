@@ -24,8 +24,12 @@ Here `just build` builds the Docker image, and `just test` needs `age` and
 - **Modules:** `app.py` assembles FastAPI from `web` (UI) and `api` (JSON),
   which do not import each other; both use `server` (service dependency,
   CSRF, localhost policy, setup guard, upload limit, page routes) and call
-  `service` → `arca` (WSAA/WSFEX clients), `storage` (SQLite: `db`,
+  `invoicing` → `arca` (WSAA/WSFEX clients), `storage` (SQLite: `db`,
   `schema.sql`, `migrations/`, `repo/`, `emisor_settings`), `pdf`.
+  `invoicing` holds the invoice domain: `service` (`InvoiceService`:
+  numbering, idempotency, the state machine), `schemas` (request and
+  response models), `mappers` (row ↔ WSFEX `Invoice`), `resumen` (the
+  year's totals) and `payment_order` (the bank's payment order).
   `runtime` holds what one process is: `profile` (per-environment data
   paths), `config`, `setup`, `production_ack`, `diagnostics`, `switch` (the
   environment change request between the UI and the launcher) and `bundle`
@@ -45,11 +49,14 @@ Here `just build` builds the Docker image, and `just test` needs `age` and
   `per-file-ignores` only for those layers, the entry point, tests,
   packaging and scripts. A lower module that needs something from above
   returns data instead (diagnostics names a `Destino`; `web` builds the
-  link). The modules of `runtime`, `storage`, `certificates`, `backup` and
-  `restore` import each other without cycles, deferred imports included;
-  `tests/test_import_cycles.py` enforces it. `runtime/diagnostics` is the
-  one `runtime` module that reads `arca` and `backup`: it reports on every
-  part of the profile, and no module in `arca` or `backup` imports it.
+  link). The modules of `runtime`, `storage`, `certificates`, `backup`,
+  `restore` and `invoicing` import each other without cycles, deferred
+  imports included; `tests/test_import_cycles.py` enforces it.
+  `runtime/diagnostics` is the one `runtime` module that reads `arca` and
+  `backup`: it reports on every part of the profile, and no module in
+  `arca` or `backup` imports it. `restore/new_pc` is the one `restore`
+  module that reads `invoicing` (its request models and the authorize
+  lock), and `invoicing` does not import it.
 - **Module names:** different things get different file names inside
   `facturador/`. The same name is allowed only for the same feature in
   another layer (`api/`, `storage/repo/`, `web/routes/`, as in

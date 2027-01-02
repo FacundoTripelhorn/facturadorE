@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
+from ...invoicing.service import InvoiceService
 from ...runtime.diagnostics import (
     Destino,
     diagnosticar_arca,
@@ -13,7 +14,6 @@ from ...runtime.diagnostics import (
 )
 from ...server.deps import ServiceDep
 from ...server.pages import Pagina
-from ...service import InvoiceService
 from ...update_check import UpdateResult, UpdateStatus, check_update
 from ..view_constants import HEADER_HTMX, HTMX_REQUEST, TabConfiguracion
 from ._comun import (

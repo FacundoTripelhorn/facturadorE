@@ -30,7 +30,6 @@ KNOWN_REPEATS: dict[str, frozenset[str]] = {
     "clients": frozenset({"api/clients.py", "storage/repo/clients.py"}),
     "emisores": frozenset({"storage/repo/emisores.py", "web/routes/emisores.py"}),
     "invoices": frozenset({"api/invoices.py", "storage/repo/invoices.py"}),
-    "orden_pago": frozenset({"orden_pago.py", "web/routes/orden_pago.py"}),
     "params": frozenset({"api/params.py", "storage/repo/params.py"}),
     "production_ack": frozenset(
         {"launcher/production_ack.py", "runtime/production_ack.py"}

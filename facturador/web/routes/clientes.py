@@ -12,14 +12,14 @@ from ...certificates.certificate import CertificateError
 from ...constants import (
     MONEDA_DOL,
 )
-from ...schemas import (
+from ...invoicing.schemas import (
     ClientIn,
+)
+from ...invoicing.service import (
+    ServiceError,
 )
 from ...server.deps import ServiceDep
 from ...server.pages import Pagina
-from ...service import (
-    ServiceError,
-)
 from ...storage import repo
 from ..view_constants import Accion
 from ._comun import (

@@ -19,7 +19,7 @@ from fpdf import FPDF
 from pypdf import PdfReader, PdfWriter
 from starlette import formparsers
 
-from facturador.orden_pago import (
+from facturador.invoicing.payment_order import (
     MAX_UPLOAD_BYTES,
     OrdenPagoError,
     PdfSubido,

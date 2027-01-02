@@ -6,7 +6,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 
 from ..arca.wsfex import WsfexError
-from ..schemas import HealthOut
+from ..invoicing.schemas import HealthOut
 from ..server.deps import ServiceDep
 
 router = APIRouter(prefix="/health", tags=["health"])

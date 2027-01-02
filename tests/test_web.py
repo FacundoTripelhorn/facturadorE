@@ -569,7 +569,7 @@ def test_db_desactualizada_reabre_revision_con_force(api, arca):
 
 def test_ui_catch_up_sin_invoice_id_muestra_error_en_listado(api, monkeypatch):
     """Ítem 6 review: POST catch-up sin invoice_id → error visible en /comprobantes."""
-    from facturador.service import ConflictError, InvoiceService
+    from facturador.invoicing.service import ConflictError, InvoiceService
 
     def boom(self):
         raise ConflictError("fallo de prueba catch-up")

@@ -19,11 +19,11 @@ from ...backup.seed_backup_sync import (
     SeedBackupState,
     SeedBackupStatus,
 )
-from ...server.deps import ServiceDep
-from ...server.pages import Pagina
-from ...service import (
+from ...invoicing.service import (
     DomainError,
 )
+from ...server.deps import ServiceDep
+from ...server.pages import Pagina
 from ...storage import repo
 from ...storage.emisor_settings import get_active_emisor_id
 from ..view_constants import (

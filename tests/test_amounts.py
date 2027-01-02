@@ -22,7 +22,7 @@ from facturador.arca.amounts import (
     validar_importe,
 )
 from facturador.arca.wsfex import Invoice, InvoiceItem, _dec, build_cmp_element
-from facturador.schemas import InvoiceCreate, ItemIn
+from facturador.invoicing.schemas import InvoiceCreate, ItemIn
 from facturador.storage import repo
 from tests.conftest import with_csrf
 

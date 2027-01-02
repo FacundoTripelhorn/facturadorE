@@ -80,7 +80,7 @@
     var aviso = document.getElementById("aviso-orden");
     var max = parseInt(form.getAttribute("data-max"), 10);
 
-    // Misma regla que facturador/orden_pago.py::mismo_cliente (el backend la
+    // Misma regla que facturador/invoicing/payment_order.py::mismo_cliente (el backend la
     // repite): un solo client_id y, si alguna factura no lo tiene (reconstruida
     // desde ARCA), además el mismo receptor en el snapshot de todas.
     function actualizar() {

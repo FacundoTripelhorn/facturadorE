@@ -15,7 +15,7 @@ from starlette.formparsers import MultiPartParser
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from ..orden_pago import MAX_UPLOAD_BYTES
+from ..invoicing.payment_order import MAX_UPLOAD_BYTES
 
 UPLOAD_PREFIX = "/ui/orden-de-pago/"
 

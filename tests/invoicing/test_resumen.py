@@ -11,7 +11,7 @@ import itertools
 from decimal import Decimal
 
 from facturador.constants import InvoiceStatus
-from facturador.resumen import resumir
+from facturador.invoicing.resumen import resumir
 from facturador.storage import repo
 from facturador.web.grafico import grafico_por_mes
 

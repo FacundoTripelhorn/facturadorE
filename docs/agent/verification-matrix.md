@@ -45,21 +45,21 @@ finishing.
 
 | Task type | Likely paths | Narrow verification |
 |-----------|--------------|---------------------|
-| REST API / invoice service | `facturador/api/`, `facturador/service.py`, `facturador/schemas.py` | `uv run pytest tests/test_api.py tests/test_authorize.py` |
+| REST API / invoice service | `facturador/api/`, `facturador/invoicing/service.py`, `facturador/invoicing/schemas.py` | `uv run pytest tests/test_api.py tests/test_authorize.py` |
 | Localhost Host/Origin policy | `facturador/server/localhost_policy.py`, `facturador/app.py` | `uv run pytest tests/server/test_localhost_policy.py` |
 | CSRF browser forms | `facturador/server/csrf.py`, `facturador/web/` | `uv run pytest tests/server/test_csrf.py tests/test_web.py` |
 | ARCA clients (WSAA / WSFEX) | `facturador/arca/` | `uv run pytest tests/test_wsaa.py tests/test_wsfex.py` |
 | HTMX / HTML UI | `facturador/web/` | `uv run pytest tests/test_web.py tests/test_estilos.py tests/test_update_check.py` |
 | Styles | `facturador/web/static/app.css` | `uv run pytest tests/test_estilos.py`; compare before/after screenshots of the affected pages |
 | PDF layout / QR | `facturador/pdf/` | `uv run pytest tests/test_pdf.py` (fpdf2, pure Python; nothing to install beyond `uv sync`) |
-| Row ↔ SOAP mapping | `facturador/mappers.py`, `facturador/constants.py` | `uv run pytest tests/test_mappers.py tests/test_constants.py` |
+| Row ↔ SOAP mapping | `facturador/invoicing/mappers.py`, `facturador/constants.py` | `uv run pytest tests/invoicing/test_mappers.py tests/test_constants.py` |
 | Bootstrap config / profiles | `facturador/runtime/config.py`, `facturador/runtime/profile.py` | `uv run pytest tests/runtime/test_config.py tests/runtime/test_profile.py` |
 | Certificate pair / sealed CUIT | `facturador/certificates/` | `uv run pytest tests/certificates/ tests/runtime/test_setup.py tests/test_wsaa.py` |
 | Setup state / onboarding guard | `facturador/runtime/setup.py`, `facturador/server/setup_guard.py`, `facturador/api/setup.py`, `facturador/app.py` | `uv run pytest tests/runtime/test_setup.py tests/runtime/test_config.py` |
 | SQLite settings / emisor | `facturador/storage/emisor_settings.py`, `facturador/storage/repo/settings.py`, `facturador/storage/repo/emisores.py` | `uv run pytest tests/storage/test_emisor_settings.py` |
 | Seed backup / restore + rebuild | `facturador/backup/seed_backup.py`, `facturador/backup/archive.py`, `facturador/backup/age_process.py`, `facturador/restore/from_seed.py`, `facturador/restore/new_pc.py`, `facturador/restore/reconstruct.py`, `facturador/restore/seed_import.py`, `facturador/launcher/restore_wizard.py` | `uv run pytest tests/backup/test_seed_backup.py tests/backup/test_archive.py tests/backup/test_age_process.py tests/restore/test_reconstruct.py tests/restore/test_new_pc.py` |
 | S3 seed storage adapter | `facturador/backup/s3_seed.py`, `facturador/backup/aws_credentials.py` | `uv run pytest tests/backup/test_s3_seed.py tests/backup/test_s3_moto.py tests/backup/test_aws_credentials.py` |
-| Seed backup trigger / retry | `facturador/backup/seed_backup_sync.py`, `facturador/api/backup.py`, `facturador/service.py` | `uv run pytest tests/backup/test_seed_backup_sync.py` |
+| Seed backup trigger / retry | `facturador/backup/seed_backup_sync.py`, `facturador/api/backup.py`, `facturador/invoicing/service.py` | `uv run pytest tests/backup/test_seed_backup_sync.py` |
 | Schema / migrations | `facturador/storage/schema.sql`, `facturador/storage/migrations/`, `facturador/storage/db.py` | `uv run pytest tests/storage/test_migrations.py` then full `uv run pytest` (many modules touch the DB) |
 | Docker / launchers / profiles | `Dockerfile`, `docker-compose.yml`, `docker/`, `facturador/launcher/`, `facturador/runtime/profile.py`, `scripts/launch.*` | `uv run pytest tests/test_launcher.py tests/test_launcher_tema.py tests/test_launcher_progreso.py tests/test_launcher_ventanas.py tests/runtime/test_profile.py tests/runtime/test_profile_isolation.py` (the window tests skip without Tk or a display; run them under Xvfb with a Python that has Tk); `docker build -t facturador:ci .` if image/entrypoint changed |
 | Windows exe packaging | `packaging/windows/`, `packaging/*` (shared: entry, icon, smoke, release), `facturador/launcher/frozen.py`, `facturador/runtime/bundle.py`, `.github/workflows/windows.yml` | `uv run pytest tests/test_launcher_frozen.py tests/test_launcher.py tests/test_packaging.py tests/test_make_icon.py`; the real build, the headless smoke and the installer check (install, upgrade, uninstall) only run on the Windows CI job; manual checklist in `docs/smoke-test.md` (common part and Windows section) |

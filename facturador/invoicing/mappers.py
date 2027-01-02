@@ -9,7 +9,7 @@ from __future__ import annotations
 import sqlite3
 from decimal import Decimal
 
-from .arca.wsfex import Invoice, InvoiceItem
+from ..arca.wsfex import Invoice, InvoiceItem
 
 
 def dec(value: Decimal) -> str:

@@ -8,16 +8,16 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from .arca.amounts import (
+from ..arca.amounts import (
     IMP_TOTAL,
     MONEDA_CTZ,
     PRO_PRECIO_UNI,
     PRO_QTY,
     validar_importe,
 )
-from .backup.aws_credentials import validar_access_key_id, validar_secret
-from .constants import MONEDA_DOL, UMED_UNIDADES
-from .storage.emisor_settings import BACKUP_PREFIX_DEFAULT, CONDICION_IVA_DEFAULT
+from ..backup.aws_credentials import validar_access_key_id, validar_secret
+from ..constants import MONEDA_DOL, UMED_UNIDADES
+from ..storage.emisor_settings import BACKUP_PREFIX_DEFAULT, CONDICION_IVA_DEFAULT
 
 _FECHA_RE = re.compile(r"^\d{8}$")
 

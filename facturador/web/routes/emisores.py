@@ -8,14 +8,14 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
-from ...schemas import (
+from ...invoicing.schemas import (
     EmisorCreateIn,
     EmisorUpdateIn,
 )
-from ...server.deps import ServiceDep
-from ...service import (
+from ...invoicing.service import (
     ServiceError,
 )
+from ...server.deps import ServiceDep
 from ...storage import repo
 from ...storage.emisor_settings import CONDICION_IVA_DEFAULT
 from ..view_constants import Accion, AvisoConfiguracion, TabConfiguracion

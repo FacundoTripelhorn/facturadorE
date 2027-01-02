@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import HTMLResponse
 
-from ...resumen import MESES, resumir
+from ...invoicing.resumen import MESES, resumir
 from ...server.deps import ServiceDep
 from ...server.pages import Pagina
 from ...storage import repo

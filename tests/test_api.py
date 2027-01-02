@@ -12,8 +12,8 @@ import threading
 import pytest
 from pydantic import ValidationError
 
-from facturador.schemas import EmisorCreateIn, EmisorUpdateIn
-from facturador.service import StaleRegistryError
+from facturador.invoicing.schemas import EmisorCreateIn, EmisorUpdateIn
+from facturador.invoicing.service import StaleRegistryError
 from facturador.storage import repo
 
 CLIENTE = {

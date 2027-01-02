@@ -19,7 +19,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from ..orden_pago import RutaOrdenPago
+from ..invoicing.payment_order import RutaOrdenPago
 from ..runtime.setup import SetupState, SetupStateProvider, is_ready
 from .pages import Pagina
 
