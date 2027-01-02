@@ -1,430 +1,97 @@
-# facturador
+# FacturadorE
 
-Aplicación local para emitir **Factura E (exportación)** contra **ARCA** (ex AFIP)
-desde tu propia computadora, como Responsable Inscripto. Reemplaza el flujo manual
-de Comprobantes en Línea: el día del cobro abrís la app, ingresás el monto,
-confirmás, y obtenés el CAE con el PDF descargable. La app además **es el
-registro**: todos los comprobantes quedan persistidos con su estado, CAE y PDF.
+[![CI](https://github.com/FacundoTripelhorn/facturadorE/actions/workflows/ci.yml/badge.svg)](https://github.com/FacundoTripelhorn/facturadorE/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/FacundoTripelhorn/facturadorE)](https://github.com/FacundoTripelhorn/facturadorE/releases/latest)
+[![Plataformas](https://img.shields.io/badge/plataformas-Windows%20%7C%20macOS-blue)](#instalar)
+[![Licencia](https://img.shields.io/github/license/FacundoTripelhorn/facturadorE)](LICENSE)
 
-Qué incluye:
+Emití **Factura E (exportación)** contra **ARCA** desde tu computadora, sin
+entrar a Comprobantes en Línea. Para Responsables Inscriptos que facturan al
+exterior: ingresás el monto, revisás, confirmás y tenés el CAE y
+el PDF. La app además es tu registro: cada comprobante queda guardado con su
+estado, CAE y PDF.
 
-- **Cliente ARCA propio**: autenticación WSAA (firma CMS, cache del ticket de
-  acceso) y WSFEXv1 (autorización, numeración, tablas de parámetros, cotización).
-- **API JSON** (FastAPI) con emisión idempotente, máquina de estados y
-  reconciliación ante timeouts.
-- **Frontend web** (Jinja2 + HTMX) servido por la misma app: form precargado con
-  el cliente habitual, revisión antes de enviar, listado y detalle read-only.
-- **PDF del comprobante** con QR según RG 4892 (fpdf2, Python puro, sin browser).
-- **SQLite** como única fuente de verdad local; sin servicios externos.
-- **App de Windows con instalador** y **app de macOS** (Apple Silicon, en un
-  `.dmg`): se instalan por usuario, sin administrador y sin Python ni Docker
-  (ver [Uso en Windows](#uso-en-windows-recomendado) y
-  [Uso en macOS](#uso-en-macos)).
-- **Empaquetado Docker** (misma imagen para Windows y macOS) con el puerto
-  publicado solo en `127.0.0.1`, y launchers de doble click.
-- **Seed cifrado** del lado del cliente ([age](https://age-encryption.org)):
-  solo la config que ARCA no puede reproducir; DB/PDFs se regeneran.
+![Pantalla de nueva factura de FacturadorE](docs/images/nueva-factura.png)
 
-> El diseño completo, las decisiones tomadas y el mapeo campo por campo contra
-> WSFEX están documentados en [`docs/design.md`](docs/design.md).
+## Qué hace
 
-## Requisitos
+- **Emite Factura E** por WSFEX, con la cotización de ARCA para la fecha de pago.
+- **Revisás antes de enviar:** nada viaja a ARCA sin pasar por la pantalla de revisión.
+- **PDF con QR** (RG 4892), listo para mandar al cliente.
+- **Homologación y Producción** en la misma app, cada una con sus datos aislados.
+- **Se recupera sola** ante un timeout: reconcilia el comprobante contra ARCA.
+- **Backup cifrado en S3** y restauración en otra PC.
+- **Local:** escucha solo en `127.0.0.1`; la única conexión de red es hacia ARCA.
 
-- **Windows:** solo el instalador de FacturadorE (Windows 10/11 de 64 bits). Ver
-  [Uso en Windows](#uso-en-windows-recomendado).
-- **macOS:** solo la app de FacturadorE (Mac con Apple Silicon, M1 o
-  posterior). Ver [Uso en macOS](#uso-en-macos).
-- **Docker / desarrollo:** **Docker Desktop**, o bien **Python ≥ 3.12** +
-  [uv](https://docs.astral.sh/uv/) para correr sin Docker. El PDF no necesita
-  nada más que `uv sync`: se genera con fpdf2 en Python puro.
-- **Desarrollo:** **[just](https://just.systems) 1.59.0**, la misma versión
-  que usa CI (`just check`, `just test`…): `uv tool install rust-just==1.59.0`
-  en cualquier sistema, o `winget install Casey.Just --version 1.59.0` en
-  Windows.
-- **Certificado ARCA** autorizado al servicio `wsfex` (ver más abajo).
-- **Reloj sincronizado** (NTP): el WSAA rechaza pedidos con clock skew. macOS y
-  la mayoría de las distros Linux lo traen activo por defecto.
-- **Backups de la app instalada:** nada más que el Setup. La guía está en
-  [`docs/backups-y-pcs.md`](docs/backups-y-pcs.md).
-- **Desarrollo:** **[age](https://age-encryption.org)** y `age-keygen` en el
-  PATH (`winget install FiloSottile.age` / `brew install age`). Los usa
-  `just test`.
+## Instalar
 
-## Ambientes: una sola app
+| Sistema | Descargá del [último Release](https://github.com/FacundoTripelhorn/facturadorE/releases/latest) | Después |
+|---|---|---|
+| Windows 10/11 (64 bits) | `FacturadorE-Setup-<versión>.exe` | Abrilo; si SmartScreen avisa, **Más información → Ejecutar de todas formas**. No pide administrador. |
+| macOS (Apple Silicon) | `FacturadorE-macOS-<versión>.dmg` | Arrastrá **FacturadorE** a **Aplicaciones**. La primera vez: **Ajustes del Sistema → Privacidad y seguridad → Abrir igual**. |
 
-**FacturadorE** es una sola aplicación con dos ambientes de negocio:
-**Homologación** (prueba, sin efecto fiscal) y **Producción** (comprobantes
-reales). Al abrirla, el launcher te deja elegir cuál usar. Cada ambiente
-tiene su propio estado aislado (base, certificados, PDFs, caches, backups);
-no hace falta instalar dos copias ni administrar dos directorios a mano.
-
-Cambiar de ambiente **reinicia** el backend con el otro perfil: no hay cambio
-en caliente dentro del mismo proceso. El ambiente activo se ve siempre en la
-app (badge). Contrato completo: [`docs/design.md`](docs/design.md),
-§2.5, "Contrato de ambientes".
-
-Guías paso a paso:
-
-- **[Backups y PCs con Windows](docs/backups-y-pcs.md)** — app instalada:
-  primera PC, recuperarse, sumar otra y retirar una, con backup en S3.
-- **[Homologación](docs/setup-homologacion.md)** — trámite del certificado
-  vía WSASS, autorización al servicio `wsfex`, y el camino de desarrollo o
-  Docker.
-- **[Producción](docs/setup-produccion.md)** — certificado productivo,
-  asociación a "Facturación Electrónica de Exportación", punto de venta RECE,
-  smoke test y primera factura real, más cuidados operativos.
-
-## Uso en Windows (recomendado)
-
-1. Descargar `FacturadorE-Setup-<versión>.exe` del último **Release** del
-   repo.
-2. Abrir el instalador. Como no está firmado, SmartScreen puede mostrar
-   "Windows protegió su PC": **Más información → Ejecutar de todas formas**.
-   No pide administrador: instala para tu usuario en
-   `%LOCALAPPDATA%\Programs\FacturadorE`.
-3. Abrir **FacturadorE** desde el menú Inicio.
-
-Al abrirlo aparece el selector Homologación / Producción y después la ventana
-de la app. **Cerrar la ventana cierra todo**. Abrirlo de nuevo con la app en
-marcha reabre la misma sesión, sin levantar otra copia.
-
-- **Datos:** todo vive en `%LOCALAPPDATA%\FacturadorE` (un perfil por
-  ambiente, más `launcher.log`). La carpeta del programa no guarda nada.
-- **Actualizar:** ejecutar el instalador de la versión nueva encima. Cierra
-  la app si está abierta. Los datos no se tocan.
-- **Desinstalar:** desde Configuración → Aplicaciones. Borra solo el
-  programa: `%LOCALAPPDATA%\FacturadorE` (certificados y base) queda como
-  estaba. Hacé backup antes de borrar esa carpeta a mano.
-- **Ventana:** usa Microsoft Edge WebView2, que viene con Windows 11 y con
-  Edge actualizado. Si la ventana no puede abrir, la app avisa y se abre en
-  el navegador: ver
-  [La ventana no abre y se abre el navegador](#la-ventana-no-abre-y-se-abre-el-navegador).
-- **Backups:** la app trae `age` y `age-keygen`; el recorrido está en
-  [`docs/backups-y-pcs.md`](docs/backups-y-pcs.md).
-- **Si algo falla al abrir:** un diálogo explica el error. El detalle queda
-  en `%LOCALAPPDATA%\FacturadorE\launcher.log` y en los logs del perfil.
-
-El instalador lo arma CI en Windows al publicar un tag `v*`
-([`.github/workflows/windows.yml`](.github/workflows/windows.yml)). Para
-armarlo a mano en una PC con Windows, uv e
-[Inno Setup](https://jrsoftware.org/isinfo.php):
-`powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1`.
-Prueba manual antes de usar una versión nueva:
-[`docs/smoke-test.md`](docs/smoke-test.md).
+Al abrirla elegís **Homologación** o **Producción**. Dónde quedan los datos,
+cómo actualizar y desinstalar: [docs/instalacion.md](docs/instalacion.md).
 
 ### La ventana no abre y se abre el navegador
 
-Si FacturadorE no puede abrir su ventana propia, muestra un aviso y abre la
-app en el navegador (`http://127.0.0.1:8399/`). Funciona igual, con dos
-diferencias: cerrar la pestaña **no** cierra la app (para cerrarla, finalizar
-`FacturadorE.exe` desde el Administrador de tareas), y el motivo queda en
-`%LOCALAPPDATA%\FacturadorE\launcher.log` (botón **Ver registro** del aviso).
+La app funciona igual en el navegador. Las causas conocidas y qué hacer en
+cada una están en
+[docs/instalacion.md](docs/instalacion.md#la-ventana-no-abre-y-se-abre-el-navegador).
 
-Causas conocidas y qué hacer:
+## Primeros pasos
 
-| Causa | Cómo se reconoce | Qué hacer |
-|-------|------------------|-----------|
-| Falta WebView2 | Windows 10 sin Edge actualizado. | Instalar [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) y volver a abrir. |
-| Archivos con la marca de internet | El registro dice `Failed to resolve Python.Runtime.Loader.Initialize`. Pasa si la carpeta del programa se copió a mano desde un zip descargado. | Instalar con `FacturadorE-Setup-<versión>.exe`: lo que escribe el instalador no lleva la marca. |
-| Un antivirus bloqueó o puso en cuarentena una DLL | El registro nombra una DLL de `_internal` que no se pudo cargar, o el antivirus muestra una alerta. | Restaurar el archivo o agregar una excepción para `%LOCALAPPDATA%\Programs\FacturadorE`, y reinstalar. |
-| Instalación incompleta o dañada | Faltan archivos en `_internal`. | Ejecutar el instalador de nuevo encima. |
-
-Si ninguna aplica, **Copiar detalle técnico** en el aviso junta el motivo, el
-ambiente y la versión para reportarlo. Revisalo antes de compartirlo: incluye
-rutas con tu usuario de Windows.
-
-## Uso en macOS
-
-1. Descargar `FacturadorE-macOS-<versión>.dmg` del último **Release** del
-   repo (Mac con Apple Silicon).
-2. Abrir el `.dmg` y arrastrar **FacturadorE** sobre **Applications**.
-3. Abrir **FacturadorE** desde Aplicaciones. Como no está firmada ni
-   notarizada, la primera vez macOS avisa que no puede verificarla y no la
-   abre: **Listo**, después **Ajustes del Sistema → Privacidad y seguridad
-   → Abrir igual** y confirmar. Las veces siguientes abre directo.
-   Descargándola con
-   `gh release download <versión> --repo FacundoTripelhorn/facturadorE --pattern 'FacturadorE-macOS-*.dmg'`
-   no aparece ese aviso (el archivo no queda marcado como venido de
-   internet).
-
-Funciona igual que en Windows: selector Homologación / Producción y después
-la ventana de la app (WebKit). **Cerrar la ventana o Cmd+Q cierra todo**.
-
-- **Datos:** todo vive en `~/Library/Application Support/FacturadorE` (un
-  perfil por ambiente, más `launcher.log`). La app no guarda nada adentro
-  de sí misma.
-- **Actualizar:** con la app cerrada, arrastrar la versión nueva sobre
-  **Applications** → **Reemplazar**. Los datos no se tocan.
-- **Desinstalar:** arrastrar FacturadorE a la Papelera. Borra solo la app:
-  `~/Library/Application Support/FacturadorE` queda como estaba.
-- **Backups:** la app trae `age` y `age-keygen`; no hace falta instalarlos.
-  La identidad de la Mac queda en
-  `~/Library/Application Support/FacturadorE/age/key.txt`, solo legible
-  por tu usuario.
-- **Si algo falla al abrir:** un diálogo explica el error. El detalle queda
-  en `~/Library/Application Support/FacturadorE/launcher.log` y en los logs
-  del perfil.
-
-El `.dmg` lo arma CI en macOS y un tag `v*` lo publica en el mismo Release
-que el instalador de Windows
-([`.github/workflows/macos.yml`](.github/workflows/macos.yml)). Para armarlo
-a mano en una Mac con Apple Silicon y uv: `packaging/macos/build.sh`. Prueba
-manual antes de usar una versión nueva:
-[`docs/smoke-test.md`](docs/smoke-test.md).
-
-## Uso con Docker
-
-El directorio de datos del host (`FACTURADOR_HOME`, default `~/facturador`)
-vive fuera del repo y del contenedor. **La app crea sola** el bootstrap y el
-layout interno por ambiente; lo único que se coloca a mano es el par
-certificado/clave del ambiente que vas a usar (`cert.crt` / `cert.key`, key en
-modo `400`).
-
-Un contenedor corre **un solo ambiente** (el elegido al arrancar). Homologación
-y Producción no comparten base ni certificados. Los scripts de doble click
-**no** muestran el chooser del launcher nativo: hay que fijar el ambiente en
-`<FACTURADOR_HOME>/.env` **antes** del primer `compose up` (compose no pasa
-`ARCA_ENV` del shell del host al contenedor; el entrypoint solo lee ese
-archivo montado):
-
-```dotenv
-# ~/facturador/.env  (obligatorio para Docker)
-ARCA_ENV=homo
-```
-
-Sin `ARCA_ENV` en ese archivo el contenedor no arranca. Para pasar a
-Producción: parar el contenedor, poner `ARCA_ENV=prod` (y el par `cert.*`
-bajo `profiles/prod/secrets/`), y volver a levantar — un reinicio, no un
-cambio en caliente.
-
-En Windows, la app instalada (arriba) reemplaza a Docker como camino
-principal; Docker queda como alternativa.
-
-Levantar: doble click en `scripts/launch.cmd` (Windows) o
-`scripts/launch.command` (macOS) — levanta el contenedor si hace falta y abre
-`http://localhost:8399`. Equivalente manual: `docker compose up -d`. Si
-`FACTURADOR_HOME` no es `~/facturador`, exportarlo en el **shell del host**
-antes de levantar compose (compose interpola esa variable; no se lee del
-`.env` montado). El puerto publicado en el host se cambia igual:
-`export FACTURADOR_PORT=8400` antes de `compose up` / `launch.*` — no pongas
-`FACTURADOR_PORT` en `~/facturador/.env` (adentro del contenedor el puerto
-queda fijo en 8399). Compose propaga ese valor como `FACTURADOR_PUBLIC_PORT`
-para que la política Host/Origin acepte `http://localhost:8400`.
-
-El puerto se publica **solo en `127.0.0.1`**: la app no es accesible desde la
-red. Dentro del contenedor, el entrypoint copia los secretos a un directorio
-interno con `chmod 400` (los bind mounts de Docker Desktop no tienen semántica
-POSIX confiable) y deja datos/backups persistiendo en el host bajo
-`profiles/<env>/`.
-
-## Uso sin Docker
-
-```bash
-git clone <url-del-repo> facturador && cd facturador
-uv sync
-uv run python -m facturador.launcher   # elige Homologación o Producción
-```
-
-El launcher nativo arranca el backend en `http://127.0.0.1:8399` y abre una
-**ventana dedicada** (pywebview: WebView2 en Windows, WebKit en macOS) con el
-título `FacturadorE — Homologación` o `FacturadorE — Producción`. Cerrar esa
-ventana detiene el backend. Si el webview no está disponible, cae al navegador
-del sistema. Para automatización / agents: `--no-browser`.
-
-El PDF se ve y se descarga sin salir de la ventana: "Ver PDF" lo abre en un
-modal con el visor del webview y "Descargar" abre el diálogo de guardado del
-sistema. Si el webview no tiene visor de PDF embebido, el modal ofrece solo
-la descarga.
-
-La app escucha **solo en localhost** por diseño (el host no es configurable):
-la única conexión de red es saliente hacia ARCA.
-
-**Requisitos del webview**
-
-- **Windows:** [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)
-  (suele venir con Windows 11 / Edge; en máquinas mínimas hay que instalarlo).
-- **macOS:** WebKit vía el runtime de pywebview (no hace falta un browser aparte).
-- **Linux (dev):** pywebview usa GTK/Qt según lo disponible; el fallback al
-  browser cubre entornos headless o sin toolkit.
-
-Para desarrollo o scripts sin el chooser:
-`uv run python -m facturador.launcher --env homo` (o `prod`), o
-`ARCA_ENV=homo uv run python -m facturador` (un ambiente explícito por proceso).
-
-### Configuración
-
-La app es dueña de su configuración: casi todo se edita desde la página
-**Configuración** de la UI y se guarda en la DB del ambiente activo (datos del
-emisor que van al PDF, punto de venta, bucket S3 de backups), así viaja
-dentro del seed cifrado.
-
-El ambiente lo elige el **launcher nativo** (Homologación / Producción) o, en
-Docker, `ARCA_ENV` en `<FACTURADOR_HOME>/.env` al arrancar el contenedor.
-Cada proceso backend arranca con exactamente un ambiente inmutable; las URLs
-de ARCA y el par certificado/clave salen de ese perfil. El CUIT emisor se
-extrae del certificado. Sin el par `cert.crt` / `cert.key` (key en
-`400`/`600`), la app se niega a arrancar y muestra dónde colocarlos. Sin
-datos de emisor, la UI dirige a Configuración antes de permitir emitir.
-
-La clave privada va **sin passphrase**: la protegen los permisos `400`, el
-perfil local y el cifrado del backup al salir de la máquina.
-
-### Flujo en la interfaz web
-
-1. **`/configuracion`** — primera vez: completar los datos del emisor (se
-   imprimen en el PDF), punto de venta y, opcionalmente, el bucket de backups.
-2. **`/`** — form de nueva factura, precargado con el cliente default. El caso
-   habitual se reduce a monto + fecha de pago + descripción; la cotización de la
-   moneda la trae ARCA automáticamente para la fecha.
-3. **Revisar** — página que muestra exactamente qué se va a enviar a ARCA. Nada
-   viaja sin pasar por acá.
-4. **Confirmar** — ejecuta la autorización (WSFEX `FEXAuthorize`) y redirige al
-   detalle con el CAE, su vencimiento y los botones para ver (en un modal) y
-   descargar el PDF.
-5. **`/comprobantes`** — listado con tabs por estado (borradores, autorizadas,
-   que requieren atención) y **`/clientes`** para el ABM de clientes.
-
-Estados posibles de una factura: `draft` → `submitting` → `authorized` /
-`rejected` / `unknown` (timeout post-envío; se reconcilia automáticamente
-contra ARCA con `FEXGetCMP` al volver a consultarla).
-
-### API JSON
-
-La misma app expone la API (documentación interactiva en `/docs`):
-
-| Método y ruta | Descripción |
-|---|---|
-| `POST /invoices` | Crea un borrador (valida dominio) |
-| `POST /invoices/{id}/authorize` | Autoriza contra ARCA (idempotente; reintentos reutilizan el mismo Id) |
-| `GET /invoices/{id}` | Estado + CAE (reconcilia `unknown` al consultar) |
-| `GET /invoices/{id}/pdf` | PDF con QR RG 4892 (solo facturas autorizadas) |
-| `GET /invoices` | Listado paginado (`limit`, `offset`) |
-| `GET /clients` / `POST /clients` / `PUT /clients/{id}` | ABM de clientes |
-| `GET /params/{kind}` | Tablas de parámetros de ARCA cacheadas: `moneda`, `pais`, `cuit_pais`, `cbte_tipo`, `umed`, `incoterms`, `idioma`, `tipo_expo` |
-| `GET /params/currency/{id}/rate?date=AAAAMMDD` | Cotización de ARCA para esa fecha |
-| `GET /health` | Liveness local (sin tocar ARCA; la usan Docker y los launchers) |
-| `GET /health/arca` | Estado de los servidores de ARCA (`FEXDummy`) |
-
-### Scripts de diagnóstico
-
-Útiles para verificar la conectividad con ARCA paso a paso (requieren
-`ARCA_ENV` explícito). Con el launcher nativo alcanza eso; si los datos están
-en el layout Docker, sumá `FACTURADOR_APP_DATA=~/facturador/profiles`:
-
-```bash
-ARCA_ENV=homo uv run python scripts/get_ta.py         # ticket WSAA
-ARCA_ENV=homo uv run python scripts/check_wsfex.py    # FEXDummy + params
-ARCA_ENV=homo uv run python scripts/authorize_homo.py # emisión de prueba
-```
+1. **Certificado de homologación** autorizado a `wsfex`:
+   [docs/setup-homologacion.md](docs/setup-homologacion.md).
+2. **Configuración** en la app: datos del emisor y punto de venta.
+3. **Primera factura de prueba** en Homologación.
+4. **Pasar a Producción:** [docs/setup-produccion.md](docs/setup-produccion.md).
+5. **Backup en S3:** [Backups](#backups).
 
 ## Backups
 
 El backup que sale de la PC es un seed de configuración cifrado con
-[age](https://age-encryption.org). Para la app instalada en Windows —primera
-PC, recuperarse, sumar otra y retirar una— seguí
-[`docs/backups-y-pcs.md`](docs/backups-y-pcs.md). El contenido del seed está
-en [`docs/design.md`](docs/design.md).
+[age](https://age-encryption.org) antes de salir, en tu bucket de S3. La base
+y los PDF se vuelven a armar desde ARCA. Primera PC, recuperarse, sumar otra
+y retirar una: [docs/backups-y-pcs.md](docs/backups-y-pcs.md).
 
 ## Desarrollo
 
-```bash
-uv sync                      # instala también el grupo dev
-uv run pytest                # tests (usan un ARCA falso; no requieren red ni certificado)
-uv run ruff check .          # lint
-uv run ruff format --check . # formato (aplicar con: uv run ruff format .)
-uv run mypy                  # type check
-```
-
-El seed local, sin subir a S3, se genera con el CLI. Hace falta `age` en el
-PATH. `--env` resuelve el perfil en el app-data del sistema; en Docker, `--root`
-apunta a la raíz montada en el host:
+Requisitos: Python 3.12, [uv](https://docs.astral.sh/uv/),
+[just](https://just.systems) 1.59.0 y [age](https://age-encryption.org)
+(lo usa `just test`).
 
 ```bash
-uv run python -m facturador.backup --env homo
-uv run python -m facturador.backup --root ~/facturador/profiles/homo
+just dev     # la app con el selector de ambiente (127.0.0.1:8399)
+just check   # ruff, formato y mypy
+just test    # pytest con un ARCA falso: sin red ni certificado
+just build   # imagen Docker
 ```
 
-Escribe `backups/seed.age` (nombre fijo, se pisa) y no lo sube. El upload lo
-hace la app, después de un cambio de configuración del perfil o con **Hacer
-backup ahora**. Correr el CLI sobre un perfil sin cambios no actualiza el
-objeto del bucket (`{prefix}/{cuit}/{env}/seed.age`). Editar `recipients.txt`
-a mano tampoco: después, **Hacer backup ahora** en la app.
+Docker es la alternativa a la app instalada:
+[docs/setup-homologacion.md](docs/setup-homologacion.md). La API JSON se
+documenta sola en `/docs` con la app corriendo.
 
-`--restore` es el mismo camino para un perfil de desarrollo que ya está
-listo (certificado, emisor y punto de venta). Sin `--seed` usa
-`backups/seed.age` del perfil. La app instalada restaura desde el selector;
-está en [`docs/backups-y-pcs.md`](docs/backups-y-pcs.md).
+## Documentación
 
-```bash
-uv run python -m facturador.launcher --restore --env prod \
-    --identity <app-data>/age/key.txt --seed ./seed.age
-```
-
-Estructura del código:
-
-```
-facturador/
-  arca/         # clientes WSAA (auth CMS) y WSFEX (SOAP)
-  api/          # routers FastAPI de la API JSON
-  web/          # frontend Jinja2 + HTMX (routes/: un módulo por pantalla)
-  pdf/          # render del comprobante + QR RG 4892
-  launcher/     # chooser Homologación/Producción + supervisor de proceso
-                #   (frozen.py: entrada de la app de Windows y macOS)
-  runtime/      # un proceso = un ambiente y un perfil
-                #   (profile.py: paths por ambiente; config.py: arranque;
-                #   setup.py, production_ack.py, diagnostics.py, switch.py,
-                #   bundle.py: el exe de PyInstaller y su versión)
-  storage/      # SQLite del perfil: db.py, schema.sql (baseline v1),
-                #   migrations/ (runner versionado), repo/ (acceso a datos),
-                #   emisor_settings.py (configuración de dominio en la DB)
-  certificates/ # certificate.py (validación y metadata), store.py (guardado
-                #   atómico del par), fiscal_identity.py (CUIT sellado)
-  service.py    # lógica de dominio: numeración, idempotencia, estados
-  backup/       # archive.py (CLI del seed cifrado, python -m facturador.backup);
-                #   seed_backup.py arma/cifra; s3_seed.py adapter S3 del seed
-                #   (seed.age + recipients.txt); age_identity.py identidad age
-                #   de esta máquina y clave de recuperación en memoria;
-                #   machines.py máquinas con acceso (recipients.txt);
-                #   access.py escribe la lista y genera la clave de recuperación
-  restore/      # from_seed.py (seed import + rebuild desde ARCA,
-                #   python -m facturador.restore); reconstruct.py loop
-                #   FEXGetCMP full/catch-up; seed_import.py identidad
-                #   cert→env→CUIT→schema→integrity; new_pc.py restauración en
-                #   una PC nueva
-docker/         # entrypoint del contenedor (ver Dockerfile y docker-compose.yml)
-packaging/      # ícono, entrada de PyInstaller, smoke de CI compartido
-  windows/      # build del exe (PyInstaller) e instalador
-  macos/        # build de FacturadorE.app (PyInstaller) y el .dmg
-scripts/        # diagnóstico, flujo de homologación y launchers Docker
-tests/          # pytest (incluye ARCA falso en tests/support/arca_fake.py)
-docs/
-  design.md             # diseño, decisiones y contexto de dominio
-  adr/                  # decisiones de arquitectura (perfiles de ambiente)
-  setup-homologacion.md # guía de setup del ambiente de prueba
-  setup-produccion.md   # guía de pasaje a producción
-  backups-y-pcs.md      # app de Windows: backup en S3, PCs y restauración
-```
+| Documento | Qué cubre |
+|---|---|
+| [docs/design.md](docs/design.md) | Cómo funciona y por qué: WSAA, WSFEX, ambientes, estados |
+| [docs/instalacion.md](docs/instalacion.md) | App de Windows y macOS: datos, actualizar, desinstalar, problemas |
+| [docs/setup-homologacion.md](docs/setup-homologacion.md) | Certificado de prueba, desarrollo y Docker |
+| [docs/setup-produccion.md](docs/setup-produccion.md) | Certificado productivo y primera factura real |
+| [docs/backups-y-pcs.md](docs/backups-y-pcs.md) | Backup en S3, restaurar y sumar o retirar una PC |
+| [AGENTS.md](AGENTS.md) | Reglas para trabajar en el código |
 
 ## Seguridad
 
-- La clave privada equivale a la firma fiscal: **nunca** va al repo (el
-  `.gitignore` excluye `secrets/`, `*.key`, `*.crt`, `.env`) y la app exige
-  permisos `400`/`600` sobre ella.
-- El token/sign del WSAA y el CMS firmado nunca se loguean.
-- Homologación y Producción no se cruzan: cada proceso backend usa un solo
-  ambiente inmutable; URLs y certificados salen del mismo perfil.
-- El seed se cifra del lado del cliente con `age` (recipients por máquina)
-  **antes** de salir; DB, PDFs y la clave fiscal **no** viajan en el bundle.
-- **Usá tu propio certificado** y empezá en **Homologación**: la app emite
-  comprobantes fiscales reales en Producción. Se distribuye sin garantía
-  (ver [Licencia](#licencia)).
-- **Verificá el instalador de Windows** antes de usarlo: cada Release publica una
-  atestación de procedencia que prueba que salió del CI de este repo.
-  Con la [CLI de GitHub](https://cli.github.com/):
+- La clave privada equivale a tu firma fiscal: nunca va al repo y la app
+  exige permisos `400`/`600`.
+- Empezá siempre en Homologación: en Producción los comprobantes son reales.
+- Cada Release trae una atestación de procedencia:
   `gh attestation verify FacturadorE-Setup-<versión>.exe --repo FacundoTripelhorn/facturadorE`.
-- Vulnerabilidades: **no** abras un issue público; ver
-  [`SECURITY.md`](SECURITY.md).
+- Vulnerabilidades: [SECURITY.md](SECURITY.md), no un issue público.
 
 ## Licencia
 
-[MIT](LICENSE).
+[MIT](LICENSE). Se distribuye sin garantía.

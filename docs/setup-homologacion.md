@@ -87,7 +87,12 @@ EOF
 
 Sin `ARCA_ENV` en `~/facturador/.env`, el contenedor no arranca
 (compose no inyecta el `ARCA_ENV` del shell del host). Después: `docker compose up -d` (o doble click en
-`scripts/launch.command` / `launch.cmd`).
+`scripts/launch.command` / `launch.cmd`), que abre `http://localhost:8399`.
+
+Si `FACTURADOR_HOME` no es `~/facturador`, o querés otro puerto en el host
+(`FACTURADOR_PORT=8400`), exportalos en el shell del host antes de levantar
+compose: compose los interpola y no los lee del `.env` montado. El puerto se
+publica solo en `127.0.0.1`.
 
 La app **se niega a arrancar** si falta el par o si la key tiene permisos más
 laxos que `400`/`600`.
