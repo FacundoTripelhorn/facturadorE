@@ -11,7 +11,7 @@ exterior: ingresás el monto, revisás, confirmás y tenés el CAE y
 el PDF. La app además es tu registro: cada comprobante queda guardado con su
 estado, CAE y PDF.
 
-![Pantalla de nueva factura de FacturadorE](docs/images/nueva-factura.png)
+![Listado de comprobantes de FacturadorE en Homologación, con datos de demo](docs/images/comprobantes.png)
 
 ## Qué hace
 
