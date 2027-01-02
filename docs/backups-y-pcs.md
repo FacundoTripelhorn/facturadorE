@@ -32,7 +32,7 @@ no entra.
    reales.
 
 El detalle del instalador, de WebView2 y de dónde quedan los datos está
-en el [README, Uso en Windows](../README.md#uso-en-windows-recomendado).
+en [Instalación, Uso en Windows](instalacion.md#uso-en-windows).
 
 ### Certificado
 

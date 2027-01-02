@@ -9,7 +9,7 @@ to run by task type, see [`verification-matrix.md`](verification-matrix.md).
 ```mermaid
 flowchart TB
   subgraph docs["Documentation"]
-    README["README.md<br/>overview, data layout, Docker"]
+    README["README.md<br/>overview, install, first steps"]
   end
 
   subgraph setup["Setup guides"]
@@ -336,3 +336,4 @@ Run from repo root: `uv run pytest`. CI mirrors lint/types/tests in `.github/wor
 - [`AGENTS.md`](../../AGENTS.md) — agent contract, commands, security rules
 - [`docs/design.md`](../design.md) — authoritative architecture reference
 - [`README.md`](../../README.md) — user-facing overview (one app, two environments)
+- [`docs/instalacion.md`](../instalacion.md) — installed app on Windows and macOS: data, updates, the browser fallback

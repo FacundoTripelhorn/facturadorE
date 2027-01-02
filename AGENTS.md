@@ -16,6 +16,8 @@ Here `just build` builds the Docker image, and `just test` needs `age` and
 | Backend only, for one environment | `ARCA_ENV=homo uv run python -m facturador` |
 | Tool versions, sync, then check and test | `just doctor` |
 | Contract tests against real homologación (local only, needs a real certificate) | `uv run python scripts/get_ta.py`, `uv run python scripts/check_wsfex.py` |
+| Encrypted seed of a profile, written to `backups/seed.age` and not uploaded (needs `age`; `--root <dir>` for a Docker profile) | `uv run python -m facturador.backup --env homo` |
+| Restore a development profile that already has its certificate, emisor and punto de venta | `uv run python -m facturador.launcher --restore --env prod --identity <app-data>/age/key.txt --seed ./seed.age` |
 
 ## Architecture
 
@@ -106,6 +108,7 @@ Here `just build` builds the Docker image, and `just test` needs `age` and
 |---|---|
 | `docs/setup-homologacion.md` | Operator setup for homologación. |
 | `docs/setup-produccion.md` | Operator setup for production. |
+| `docs/instalacion.md` | Installed Windows and macOS app: install, data, update, uninstall, the browser fallback. |
 | `docs/backups-y-pcs.md` | Installed Windows app: first PC, restore, add a PC and retire a PC, with S3 backup. |
 | `docs/smoke-test.md` | The manual Windows and macOS checks CI cannot do. |
 | `docs/wsfex-gap-vs-error.md` | How the rebuild tells a missing voucher from an error. |
