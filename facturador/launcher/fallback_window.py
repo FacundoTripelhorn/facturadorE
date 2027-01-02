@@ -7,7 +7,7 @@ abrirlo, esta ventana lo explica (panel de aviso, no de error) y ofrece:
 - "Ver registro": abre ``launcher.log`` con el programa por defecto (solo si
   el archivo existe).
 - "Copiar detalle técnico": el motivo, el ambiente y la versión de la app.
-- "Ver ayuda": abre en el navegador la sección de ayuda del README.
+- "Ver ayuda": abre en el navegador la ayuda de la guía de instalación.
 
 Esc o la X equivalen a "Abrir en el navegador": cerrar el aviso sin abrir
 nada dejaría la app andando sin ninguna ventana. Con terminal, bajo pytest o
@@ -31,7 +31,7 @@ from .theme import MARGEN
 _log = logging.getLogger(__name__)
 
 HELP_URL = (
-    "https://github.com/FacundoTripelhorn/facturadorE/blob/master/README.md"
+    "https://github.com/FacundoTripelhorn/facturadorE/blob/master/docs/instalacion.md"
     "#la-ventana-no-abre-y-se-abre-el-navegador"
 )
 _TITULO = "No se pudo abrir la ventana de FacturadorE"
